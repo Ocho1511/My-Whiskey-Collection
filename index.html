@@ -76,6 +76,9 @@
 .glass-card { max-height: 100%; overflow-y: auto; box-sizing: border-box; }
 @media (max-height: 520px) { .glass-card { padding: 12px 16px; } .glass-card svg { width: 84px; height: 84px; } .glass-card p { font-size: 13px; margin-bottom: 8px; } .glass-card .glass-title { margin: 0 0 4px; } .glass-card .glass-link { margin-bottom: 8px; } }
 .contact-build { font-size: 11px; color: var(--text-muted); margin-top: 6px; text-align: center; opacity: .85; }
+.photo-wrap { position: relative; display: inline-block; max-width: 100%; }
+.photo-wrap img { max-width: 100%; max-height: 220px; border-radius: 10px; display: block; }
+.photo-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px; border-radius: 10px; background: rgba(0,0,0,0.5); color: #fff; font-size: 13px; font-weight: 700; }
 </style>
 <style>
 :root {
@@ -2762,16 +2765,19 @@ async function handlePhotoPick(e) {
   const file = e.target.files[0];
   e.target.value = '';
   if (!file) return;
+  { const cur = document.getElementById('f-photo').value; if (cur && photoCache.has(cur) && !confirm(t('photo_replace_ask'))) return; }
+  photoBusy('add-modal', true);
   try {
-    const dataUrl = 'data:image/jpeg;base64,' + await imageToBase64(file, 1000);
+    const pr = await photoPrepare(file, 'f-photo-box');
     const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    await photoPut(id, dataUrl);
+    await photoPut(id, pr.url);
     if (formPhotoPending) photoDel(formPhotoPending);   // ein früher gewähltes, nicht gespeichertes Foto verwerfen
     formPhotoPending = id;
     document.getElementById('f-photo').value = id;
     updateFormPhoto();
-    showToast(t('photo_saved'));
-  } catch (err) { showToast(t('photo_fail')); }
+    showToast(t(pr.framed ? 'photo_saved' : 'photo_noframe'));
+  } catch (err) { updateFormPhoto(); showToast(t('photo_fail')); }
+  photoBusy('add-modal', false);
 }
 function removeFormPhoto() {
   if (formPhotoPending) { photoDel(formPhotoPending); formPhotoPending = null; }
@@ -2798,6 +2804,314 @@ async function restorePhotos(map, list) {
     const u = w.photo && map[w.photo];
     if (typeof u === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u) && u.length < 4000000) { try { await photoPut(w.photo, u); } catch (e) {} }
   }
+}
+// ── Eigene Fotos auf die Flasche zuschneiden (KI findet die Flasche, die App schneidet eng darauf zu; ohne Flasche / ohne KI bleibt das Foto unverändert) ──
+function photoLoadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('image')); i.src = src; }); }
+async function photoCrop(dataUrl, rect, maxDim) {
+  const img = await photoLoadImg(dataUrl);
+  const r = rect || { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight };
+  const sc = Math.min(1, maxDim / Math.max(r.w, r.h));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(r.w * sc)); c.height = Math.max(1, Math.round(r.h * sc));
+  c.getContext('2d').drawImage(img, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.88);
+}
+// box = [x1, y1, x2, y2] in Einheiten, in denen die Bildbreite 1000 entspricht (die Höhe ist dann H/W*1000); liefert den Ausschnitt in Pixeln (mit etwas Rand) oder null, wenn nichts zu beschneiden ist
+function photoFrameRect(box, W, H) {
+  if (!Array.isArray(box) || box.length !== 4) return null;
+  const k = W / 1000, HU = H / k;
+  const v = box.map(Number);
+  if (v.some(n => !Number.isFinite(n))) return null;
+  let x1 = Math.max(0, Math.min(v[0], v[2])), x2 = Math.min(1000, Math.max(v[0], v[2])), y1 = Math.max(0, Math.min(v[1], v[3])), y2 = Math.min(HU, Math.max(v[1], v[3]));
+  const bw = x2 - x1, bh = y2 - y1;
+  if (bw < 40 || bh < HU * 0.15) return null;   // unplausibel klein: der KI-Angabe nicht trauen
+  if (bw >= 940 && bh >= HU * 0.7) return null;   // Box umfasst praktisch das ganze Bild
+  const tx = x1, ty = y1, tw = bw, th = bh;   // enge KI-Box (Einheiten)
+  const mx = bw * 0.2, my = bh * 0.08;   // großzügig: die enge Anpassung übernimmt photoRefine
+  x1 = Math.max(0, x1 - mx); x2 = Math.min(1000, x2 + mx); y1 = Math.max(0, y1 - my); y2 = Math.min(HU, y2 + my);
+  if (x2 - x1 >= 940 && y2 - y1 >= HU * 0.94) return null;   // Flasche füllt schon das ganze Bild
+  return { x: Math.round(x1 * k), y: Math.round(y1 * k), w: Math.round((x2 - x1) * k), h: Math.round((y2 - y1) * k), tx: Math.round(tx * k), ty: Math.round(ty * k), tw: Math.round(tw * k), th: Math.round(th * k) };
+}
+// Ausschnitt rect (Pixel von img) enger an die Flasche legen. Zuverlässig nur bei halbwegs ruhigem Hintergrund; sonst bleibt rect unverändert.
+async function photoRefine(dataUrl, rect) {
+  try {
+    const img = await photoLoadImg(dataUrl);
+    const sc = Math.min(1, 240 / Math.max(rect.w, rect.h));
+    const w = Math.max(8, Math.round(rect.w * sc)), h = Math.max(8, Math.round(rect.h * sc));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const cx = c.getContext('2d', { willReadFrequently: true });
+    cx.drawImage(img, rect.x, rect.y, rect.w, rect.h, 0, 0, w, h);
+    const d = cx.getImageData(0, 0, w, h).data;
+    const px = (x, y) => { const i = (y * w + x) * 4; return [d[i], d[i + 1], d[i + 2]]; };
+    const med = (a) => { a.sort((p, q) => p - q); return a[a.length >> 1]; };
+    const border = [];
+    for (let x = 0; x < w; x++) { border.push(px(x, 0), px(x, 1), px(x, h - 1), px(x, h - 2)); }
+    for (let y = 2; y < h - 2; y++) { border.push(px(0, y), px(1, y), px(w - 1, y), px(w - 2, y)); }
+    const bg = [0, 1, 2].map(k => med(border.map(p => p[k])));
+    const dist = (p) => Math.hypot(p[0] - bg[0], p[1] - bg[1], p[2] - bg[2]);
+    const bd = border.map(dist).sort((p, q) => p - q);
+    const thr = Math.max(42, 2.5 * bd[Math.floor(bd.length * 0.9)]);
+    const col = new Array(w).fill(0), row = new Array(h).fill(0);
+    let fg = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (dist(px(x, y)) > thr) { col[x]++; row[y]++; fg++; } }
+    const share = fg / (w * h);
+    if (share < 0.06 || share > 0.85) return rect;   // Hintergrund zu unruhig oder Flasche kaum abgrenzbar
+    // größter zusammenhängender Bereich (Lücken bis 3 Zeilen/Spalten erlaubt) mit genügend Vordergrund
+    const run = (arr, min) => {
+      let best = null, cur = null, gap = 0;
+      for (let i = 0; i < arr.length; i++) {
+        if (arr[i] >= min) { if (!cur) cur = { a: i, b: i, m: 0 }; cur.b = i; cur.m += arr[i]; gap = 0; }
+        else if (cur && ++gap > 3) { if (!best || cur.m > best.m) best = cur; cur = null; gap = 0; }
+      }
+      if (cur && (!best || cur.m > best.m)) best = cur;
+      return best;
+    };
+    const rx = run(col, Math.max(2, h * 0.05)), ry = run(row, Math.max(2, w * 0.05));
+    if (!rx || !ry) return rect;
+    const bw = rx.b - rx.a + 1, bh = ry.b - ry.a + 1;
+    if (bw < w * 0.12 || bh < h * 0.3) return rect;   // zu klein: der Analyse nicht trauen
+    const mx = Math.max(2, bw * 0.05), my = Math.max(2, bh * 0.03);
+    const x1 = Math.max(0, rx.a - mx), x2 = Math.min(w, rx.b + 1 + mx), y1 = Math.max(0, ry.a - my), y2 = Math.min(h, ry.b + 1 + my);
+    return { x: Math.round(rect.x + x1 / sc), y: Math.round(rect.y + y1 / sc), w: Math.round((x2 - x1) / sc), h: Math.round((y2 - y1) / sc) };
+  } catch (e) { return rect; }
+}
+// ── Flasche freistellen, gerade stellen und auf ruhigen Grund setzen ──
+// Ein kleines Modell (lib/u2netp.onnx, Apache-2.0) trennt die Flasche vom Rest; die KI-Box (Position der Flasche) begrenzt, wo gesucht wird,
+// so bleiben Glas, Kerze usw. neben der Flasche draußen. Alles läuft auf dem Gerät, es werden keine Bilder an Dritte gesendet.
+// Gelingt etwas nicht (Modell nicht ladbar, unplausibles Ergebnis), liefert photoStudio null und es bleibt beim Zuschnitt ohne Freistellen.
+var segState = { sess: null, loading: null };
+function segSession() {
+  if (segState.sess) return Promise.resolve(segState.sess);
+  if (!segState.loading) segState.loading = (async () => {
+    await loadScriptOnce('lib/ort.wasm.min.js');
+    ort.env.wasm.wasmPaths = 'lib/'; ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = false;
+    segState.sess = await ort.InferenceSession.create('lib/u2netp.onnx', { executionProviders: ['wasm'] });
+    return segState.sess;
+  })().catch((e) => { segState.loading = null; throw e; });
+  return segState.loading;
+}
+async function photoStudio(dataUrl, rect) {
+  if (!rect || rect.tw == null) return null;
+  const img = await photoLoadImg(dataUrl);
+  const sess = await segSession();
+  // 1) Ausschnitt (großzügig um die KI-Box) für das Modell vorbereiten
+  const S = 320, cin = document.createElement('canvas'); cin.width = S; cin.height = S;
+  const gin = cin.getContext('2d', { willReadFrequently: true });
+  gin.drawImage(img, rect.x, rect.y, rect.w, rect.h, 0, 0, S, S);
+  const d = gin.getImageData(0, 0, S, S).data, mean = [0.485, 0.456, 0.406], std = [0.229, 0.224, 0.225], inp = new Float32Array(3 * S * S);
+  for (let i = 0; i < S * S; i++) for (let k = 0; k < 3; k++) inp[k * S * S + i] = (d[i * 4 + k] / 255 - mean[k]) / std[k];
+  const out = await sess.run({ [sess.inputNames[0]]: new ort.Tensor('float32', inp, [1, 3, S, S]) });
+  const p = out[sess.outputNames[0]].data;
+  let mi = 1e9, ma = -1e9;
+  for (let i = 0; i < p.length; i++) { if (p[i] < mi) mi = p[i]; if (p[i] > ma) ma = p[i]; }
+  // 2) Maske auf Arbeitsgröße hochrechnen (weich), außerhalb der erweiterten KI-Box verwerfen
+  const sc = Math.min(1, 640 / Math.max(rect.w, rect.h)), cw = Math.max(8, Math.round(rect.w * sc)), ch = Math.max(8, Math.round(rect.h * sc));
+  const mc = document.createElement('canvas'); mc.width = S; mc.height = S;
+  const mg = mc.getContext('2d'), mid = mg.createImageData(S, S);
+  for (let i = 0; i < S * S; i++) { mid.data[i * 4] = mid.data[i * 4 + 1] = mid.data[i * 4 + 2] = 255; mid.data[i * 4 + 3] = Math.round(255 * (p[i] - mi) / (ma - mi || 1)); }
+  mg.putImageData(mid, 0, 0);
+  const wc = document.createElement('canvas'); wc.width = cw; wc.height = ch;
+  const wg = wc.getContext('2d', { willReadFrequently: true });
+  wg.imageSmoothingEnabled = true; wg.imageSmoothingQuality = 'high';
+  wg.drawImage(mc, 0, 0, cw, ch);
+  const ad = wg.getImageData(0, 0, cw, ch).data, alpha = new Uint8ClampedArray(cw * ch);
+  const px = (rect.tx - rect.x) * sc, py = (rect.ty - rect.y) * sc, pw = rect.tw * sc, ph = rect.th * sc;
+  const bx1 = px - pw * 0.08, bx2 = px + pw * 1.08, by1 = py - ph * 0.04, by2 = py + ph * 1.04;
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+    if (x < bx1 || x > bx2 || y < by1 || y > by2) continue;
+    const v = ad[(y * cw + x) * 4 + 3] / 255, t = Math.min(1, Math.max(0, (v - 0.35) / 0.3));   // weiche Kante zwischen 0,35 und 0,65
+    alpha[y * cw + x] = Math.round(255 * t * t * (3 - 2 * t));
+  }
+  // 3) größter zusammenhängender Bereich (grobe Zellen) behalten: Reste wie Spiegelungen oder Schatten fliegen raus
+  const cell = 4, gw = Math.ceil(cw / cell), gh = Math.ceil(ch / cell), grid = new Uint8Array(gw * gh);
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) if (alpha[y * cw + x] > 127) grid[((y / cell) | 0) * gw + ((x / cell) | 0)] = 1;
+  const lab = new Int32Array(gw * gh); let best = 0, bestN = 0, nl = 0;
+  for (let i = 0; i < grid.length; i++) {
+    if (!grid[i] || lab[i]) continue;
+    nl++; let n = 0; const st = [i]; lab[i] = nl;
+    while (st.length) { const j = st.pop(); n++; const x = j % gw, y = (j / gw) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue; const k = yy * gw + xx; if (grid[k] && !lab[k]) { lab[k] = nl; st.push(k); } }
+    }
+    if (n > bestN) { bestN = n; best = nl; }
+  }
+  if (!best) return null;
+  const keep = new Uint8Array(gw * gh);   // behaltener Bereich, um eine Zelle erweitert (die weiche Kante bleibt erhalten)
+  for (let i = 0; i < lab.length; i++) if (lab[i] === best) { const x = i % gw, y = (i / gw) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < gw && yy < gh) keep[yy * gw + xx] = 1; } }
+  let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, x1 = cw, x2 = 0, y1 = ch, y2 = 0;
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+    const i = y * cw + x;
+    if (!keep[((y / cell) | 0) * gw + ((x / cell) | 0)]) alpha[i] = 0;
+    if (alpha[i] > 127) { n++; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y; if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y; }
+  }
+  // 4) Plausibilität: die Maske muss zur KI-Box passen, sonst kein Freistellen
+  const bh = y2 - y1 + 1, bw = x2 - x1 + 1;
+  if (n < 50 || bh < ph * 0.6 || bw < pw * 0.25 || n > pw * ph * 1.05) return null;
+  // 5) Neigung aus der Hauptachse der Maske; Flasche aufrichten (Hals nach oben)
+  const mx = sx / n, my = sy / n, cxx = sxx / n - mx * mx, cyy = syy / n - my * my, cxy = sxy / n - mx * my;
+  const tr = cxx + cyy, det = cxx * cyy - cxy * cxy, disc = Math.sqrt(Math.max(0, tr * tr / 4 - det)), l1 = tr / 2 + disc, l2 = Math.max(1e-6, tr / 2 - disc);
+  let rot = 0;   // Drehung im Uhrzeigersinn in Grad
+  if (Math.sqrt(l1 / l2) >= 1.6) {
+    const ang = 0.5 * Math.atan2(2 * cxy, cxx - cyy);   // Winkel der Hauptachse zur x-Achse (Bildkoordinaten, y nach unten)
+    let fromVertical = ang * 180 / Math.PI - 90;          // Abweichung der Achse von der Senkrechten
+    while (fromVertical > 90) fromVertical -= 180; while (fromVertical <= -90) fromVertical += 180;
+    rot = -fromVertical;
+    if (Math.abs(rot) < 1.5) rot = 0;
+  }
+  // 6) Freisteller auf Leinwand bauen, drehen, Ränder bestimmen
+  const cut = document.createElement('canvas'); cut.width = cw; cut.height = ch;
+  const cg = cut.getContext('2d', { willReadFrequently: true });
+  cg.drawImage(img, rect.x, rect.y, rect.w, rect.h, 0, 0, cw, ch);
+  const cd = cg.getImageData(0, 0, cw, ch);
+  for (let i = 0; i < cw * ch; i++) cd.data[i * 4 + 3] = alpha[i];
+  cg.putImageData(cd, 0, 0);
+  const diag = Math.ceil(Math.hypot(cw, ch)) + 4, rc = document.createElement('canvas'); rc.width = diag; rc.height = diag;
+  const rg = rc.getContext('2d', { willReadFrequently: true });
+  rg.translate(diag / 2, diag / 2); rg.rotate(rot * Math.PI / 180); rg.drawImage(cut, -mx, -my); rg.setTransform(1, 0, 0, 1, 0, 0);
+  const rd = rg.getImageData(0, 0, diag, diag).data;
+  let a1 = diag, a2 = 0, b1 = diag, b2 = 0;
+  for (let y = 0; y < diag; y++) for (let x = 0; x < diag; x++) if (rd[(y * diag + x) * 4 + 3] > 40) { if (x < a1) a1 = x; if (x > a2) a2 = x; if (y < b1) b1 = y; if (y > b2) b2 = y; }
+  if (a2 <= a1 || b2 <= b1) return null;
+  // Steht die Flasche auf dem Kopf (breiteres Ende oben)? Dann um 180° drehen.
+  let upside = false;
+  { const band = Math.max(3, Math.round((b2 - b1) * 0.15)), wid = (y0, y1b) => { let tot = 0, rows = 0; for (let y = y0; y < y1b; y++) { let c = 0; for (let x = a1; x <= a2; x++) if (rd[(y * diag + x) * 4 + 3] > 127) c++; tot += c; rows++; } return rows ? tot / rows : 0; };
+    // nur bei liegenden bzw. stark gekippten Flaschen prüfen (Hals oben?); aufrecht stehende Flaschen werden nie umgedreht, auch wenn der Hals im Bild fehlt
+    upside = Math.abs(rot) > 35 && wid(b1, b1 + band) > wid(b2 - band, b2 + 1) * 1.25; }
+  // 7) Szene: ruhiger heller Grund mit Weichzeichner-Schatten, Flasche mittig in einem Hochformat-Rahmen 2:3
+  const FW = 667, FH = 1000, out2 = document.createElement('canvas'); out2.width = FW; out2.height = FH;
+  const g = out2.getContext('2d');
+  const bgr = g.createLinearGradient(0, 0, 0, FH); bgr.addColorStop(0, '#f6f3ee'); bgr.addColorStop(1, '#e8e3da');
+  g.fillStyle = bgr; g.fillRect(0, 0, FW, FH);
+  const sw = a2 - a1 + 1, sh = b2 - b1 + 1, scale = Math.min(FH * 0.84 / sh, FW * 0.9 / sw), dw = sw * scale, dh = sh * scale, dx = (FW - dw) / 2, dy = (FH - dh) / 2 - FH * 0.01;
+  const shadow = g.createRadialGradient(FW / 2, dy + dh, 1, FW / 2, dy + dh, dw * 0.75);
+  shadow.addColorStop(0, 'rgba(60,45,30,0.30)'); shadow.addColorStop(1, 'rgba(60,45,30,0)');
+  g.save(); g.translate(FW / 2, dy + dh); g.scale(1, 0.18); g.translate(-FW / 2, -(dy + dh)); g.fillStyle = shadow; g.beginPath(); g.arc(FW / 2, dy + dh, dw * 0.75, 0, Math.PI * 2); g.fill(); g.restore();
+  if (upside) { g.save(); g.translate(FW / 2, FH / 2); g.rotate(Math.PI); g.translate(-FW / 2, -FH / 2); g.drawImage(rc, a1, b1, sw, sh, FW - dx - dw, FH - dy - dh, dw, dh); g.restore(); }
+  else g.drawImage(rc, a1, b1, sw, sh, dx, dy, dw, dh);
+  return out2.toDataURL('image/jpeg', 0.9);
+}
+// Flasche (Rechteck rect in Pixeln von dataUrl) mittig in einen ruhigen Rahmen im Hochformat setzen (längste Seite maxDim)
+async function photoCompose(dataUrl, rect, maxDim) {
+  const img = await photoLoadImg(dataUrl), W = img.naturalWidth, H = img.naturalHeight;
+  const cx = rect.x + rect.w / 2, cy = rect.y + rect.h / 2;
+  const fh = rect.h * 1.12, fw = Math.max(fh * 2 / 3, rect.w * 1.35);   // Hochformat 2:3, bei sehr breiten Flaschen entsprechend breiter
+  const fx = cx - fw / 2, fy = cy - fh / 2;
+  const sc = maxDim / Math.max(fw, fh);
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(fw * sc)); c.height = Math.max(1, Math.round(fh * sc));
+  const g = c.getContext('2d', { willReadFrequently: true });
+  // Hintergrundfarbe: Mittelwert (Median) aus dem äußeren Rand des ganzen Fotos
+  let bg = [128, 128, 128], tiny = null;
+  try {
+    const t = document.createElement('canvas'); t.width = 64; t.height = Math.max(8, Math.round(64 * H / W));
+    const tg = t.getContext('2d', { willReadFrequently: true }); tg.drawImage(img, 0, 0, t.width, t.height);
+    const d = tg.getImageData(0, 0, t.width, t.height).data, ring = [];
+    for (let y = 0; y < t.height; y++) for (let x = 0; x < t.width; x++) if (x < 3 || y < 3 || x >= t.width - 3 || y >= t.height - 3) ring.push((y * t.width + x) * 4);
+    const med = (k) => { const a = ring.map(i => d[i + k]).sort((p, q) => p - q); return a[a.length >> 1]; };
+    bg = [med(0), med(1), med(2)];
+    tiny = { d, w: t.width, h: t.height };
+  } catch (e) {}
+  g.fillStyle = 'rgb(' + bg.join(',') + ')'; g.fillRect(0, 0, c.width, c.height);
+  // sichtbarer Teil des Fotos innerhalb des Rahmens
+  const sx = Math.max(0, fx), sy = Math.max(0, fy), ex = Math.min(W, fx + fw), ey = Math.min(H, fy + fh);
+  if (ex > sx && ey > sy) {
+    const dx = (sx - fx) * sc, dy = (sy - fy) * sc, dw = (ex - sx) * sc, dh = (ey - sy) * sc;
+    g.drawImage(img, sx, sy, ex - sx, ey - sy, dx, dy, dw, dh);
+    // Fehlender Rand (Flasche nahe am Fotorand): Randpixel des Fotos nach außen fortsetzen, damit keine harte Kante entsteht.
+    // Berührt die Flasche selbst den Fotorand, bleibt es bei der Hintergrundfarbe (sonst würde die Flasche verschmiert).
+    // Randstreifen (je 2 Pixel im kleinen Abbild) gelten nur dann als Hintergrund, wenn ihre Farbe nah an der Hintergrundfarbe liegt
+    const edgeBg = (x0, y0, x1, y1) => {
+      if (!tiny) return false;
+      const k = tiny.w / W, a = Math.max(0, Math.floor(x0 * k)), b = Math.min(tiny.w, Math.max(a + 1, Math.ceil(x1 * k))), cc = Math.max(0, Math.floor(y0 * k)), dd = Math.min(tiny.h, Math.max(cc + 1, Math.ceil(y1 * k)));
+      let r = 0, gg = 0, bl = 0, n = 0;
+      for (let y = cc; y < dd; y++) for (let x = a; x < b; x++) { const i = (y * tiny.w + x) * 4; r += tiny.d[i]; gg += tiny.d[i + 1]; bl += tiny.d[i + 2]; n++; }
+      return n > 0 && Math.hypot(r / n - bg[0], gg / n - bg[1], bl / n - bg[2]) < 60;
+    };
+    const tw = tiny ? tiny.w : 64;
+    const okL = edgeBg(0, sy, 3 * W / tw, ey) && rect.x > W * 0.005, okR = edgeBg(W - 3 * W / tw, sy, W, ey) && rect.x + rect.w < W * 0.995;
+    const okT = edgeBg(sx, 0, ex, 3 * W / tw) && rect.y > H * 0.005, okB = edgeBg(sx, H - 3 * W / tw, ex, H) && rect.y + rect.h < H * 0.995;
+    const right = dx + dw, bottom = dy + dh, S = 4;
+    const strip = (a, b, c2, d2, e2, f2, g2, h2) => { if (g2 > 0.5 && h2 > 0.5) g.drawImage(img, a, b, c2, d2, e2, f2, g2, h2); };
+    if (dx > 0.5 && okL) strip(0, sy, S, ey - sy, 0, dy, dx, dh);
+    if (right < c.width - 0.5 && okR) strip(W - S, sy, S, ey - sy, right, dy, c.width - right, dh);
+    if (dy > 0.5 && okT) strip(sx, 0, ex - sx, S, dx, 0, dw, dy);
+    if (bottom < c.height - 0.5 && okB) strip(sx, H - S, ex - sx, S, dx, bottom, dw, c.height - bottom);
+    if (dx > 0.5 && dy > 0.5 && okL && okT) strip(0, 0, S, S, 0, 0, dx, dy);
+    if (right < c.width - 0.5 && dy > 0.5 && okR && okT) strip(W - S, 0, S, S, right, 0, c.width - right, dy);
+    if (dx > 0.5 && bottom < c.height - 0.5 && okL && okB) strip(0, H - S, S, S, 0, bottom, dx, c.height - bottom);
+    if (right < c.width - 0.5 && bottom < c.height - 0.5 && okR && okB) strip(W - S, H - S, S, S, right, bottom, c.width - right, c.height - bottom);
+  }
+  return c.toDataURL('image/jpeg', 0.88);
+}
+// Zusatz für den Prompt des Etikett-Scans: die KI liefert im selben Aufruf auch die Position der Flasche (kein zweiter KI-Aufruf nötig)
+function photoBoxPrompt(HU) {
+  return ' Zusätzlich bottle: ein Objekt mit found (true, wenn die Flasche als Ganzes zu sehen ist, sonst false) und box (vier ganze Zahlen [x1, y1, x2, y2]; links oben ist 0,0). Die Koordinaten sind Einheiten, in denen die Bildbreite genau 1000 entspricht; die Bildhöhe ist dann ' + HU + ' Einheiten. Die Box umschließt die auffälligste Flasche vollständig und eng, von der Kapsel oder dem Hals bis zum Boden und von Rand zu Rand der Flasche, ohne Gläser, Tisch oder Hintergrund.';
+}
+// Foto des Etikett-Scans als eigenes Foto des Getränks übernehmen (auf die Flasche zugeschnitten und mittig gesetzt, wenn die KI die Flasche gefunden hat).
+// Hat der Wein im Formular schon ein Foto, wird gefragt. Fehler hier dürfen den Scan nie stören.
+async function scanPhotoFromLabel(big, bottle, W, H) {
+  try {
+    const cur = document.getElementById('f-photo').value;
+    if (cur && photoCache.has(cur) && !confirm(t('photo_replace_ask'))) return;
+    let rect = null;
+    try { rect = photoFrameRect(bottle && bottle.found === true ? bottle.box : null, W, H); } catch (e) { rect = null; }
+    let url = null;
+    if (rect) { try { url = await photoStudio(big, rect); } catch (e) { url = null; } }
+    if (!url && rect) { let tight = rect; try { tight = await photoRefine(big, rect); } catch (e) {} url = await photoCompose(big, tight, 1000); }
+    if (!url) url = await photoCrop(big, null, 1000);
+    const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await photoPut(id, url);
+    if (formPhotoPending) photoDel(formPhotoPending);
+    formPhotoPending = id;
+    document.getElementById('f-photo').value = id;
+    updateFormPhoto();
+  } catch (e) { /* kein Foto übernommen, der Scan selbst ist davon unberührt */ }
+}
+async function photoBottleBox(dataUrl, W, H) {
+  const HU = Math.round(H * 1000 / W);
+  const resp = await aiFetch(SCAN_PROXY_URL, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6', max_tokens: 150,
+      system: 'Du findest Flaschen auf Fotos. Antworte NUR mit einem JSON-Objekt ohne Markdown. Felder: found (true, wenn eine Whiskey- oder andere Flasche klar zu sehen ist, sonst false) und box (vier ganze Zahlen [x1, y1, x2, y2]; links oben ist 0,0). Die Koordinaten sind Einheiten, in denen die Bildbreite genau 1000 entspricht; die Bildhöhe ist dann ' + HU + ' Einheiten. Die Box umschließt die auffälligste Flasche vollständig und eng: von der Kapsel oder dem Hals bis zum Boden und von Rand zu Rand der Flasche, ohne Gläser, Tisch oder Hintergrund. Sind mehrere Flaschen zu sehen, umschließe nur die auffälligste.',
+      messages: [{ role: 'user', content: [
+        { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: dataUrl.split(',')[1] } },
+        { type: 'text', text: 'Wo steht die Flasche?' }
+      ] }]
+    })
+  });
+  const info = aiJsonFrom(await aiJson(resp));
+  return info && info.found === true ? info.box : null;
+}
+// Vorschau-Kasten: sofort nach "Bild verwenden" das Foto zeigen, mit Hinweis, dass die KI es gerade zuschneidet
+function photoShowWaiting(boxId, dataUrl) {
+  const box = document.getElementById(boxId);
+  if (!box) return;
+  box.innerHTML = '<div class="photo-wrap"><img src="' + dataUrl + '" alt=""><div class="photo-wait">' + esc(t('photo_framing')) + '</div></div>';
+  box.style.display = 'block';
+}
+// Foto aus dem Auswahldialog -> { url: fertige Daten-URL (längste Seite höchstens 1000 px), framed: wurde auf die Flasche zugeschnitten }
+async function photoPrepare(file, boxId) {
+  const big = 'data:image/jpeg;base64,' + await imageToBase64(file, 1600);
+  const small = await photoCrop(big, null, 900);
+  if (boxId) photoShowWaiting(boxId, small);
+  let rect = null;
+  try {
+    const si = await photoLoadImg(small), bi = await photoLoadImg(big);
+    const box = await photoBottleBox(small, si.naturalWidth, si.naturalHeight);
+    rect = photoFrameRect(box, bi.naturalWidth, bi.naturalHeight);
+  } catch (e) { rect = null; }
+  if (!rect) return { url: await photoCrop(big, null, 1000), framed: false };
+  let studio = null;
+  try { studio = await photoStudio(big, rect); } catch (e) { studio = null; }
+  if (studio) return { url: studio, framed: true };
+  let tight = rect;
+  try { tight = await photoRefine(big, rect); } catch (e) {}
+  return { url: await photoCompose(big, tight, 1000), framed: true };
+}
+// Speichern-Knopf eines Fensters sperren, solange das Foto noch bearbeitet wird (sonst ginge es beim schnellen Speichern verloren)
+function photoBusy(modalId, on) { const b = document.querySelector('#' + modalId + ' .btn-primary, #' + modalId + ' #add-save-btn'); if (b) b.disabled = !!on; }
+function aiJsonFrom(data) {   // erstes JSON-Objekt aus der Textantwort der KI
+  const text = ((data && data.content) || []).filter(b => b.type === 'text').map(b => b.text).join('');
+  try { return JSON.parse(text.replace(/```json?|```/g, '').match(/\{[\s\S]*\}/)[0]); } catch (e) { return {}; }
 }
 photoLoadAll();
 
@@ -3580,6 +3894,9 @@ async function enrichAllWines() {
 // ═══════════════════════════════════════
 const I18N = {
 de: {
+  photo_replace_ask: "Es ist schon ein Foto gespeichert. Soll das neue Foto es ersetzen?\n\nOK = ersetzen\nAbbrechen = altes Foto behalten",
+  photo_noframe: "Foto übernommen – ohne Zuschnitt (keine Flasche erkannt)",
+  photo_framing: "Foto wird auf die Flasche zugeschnitten …",
   sx_need_name: "Bitte erst den Namen eintragen",
   sx_busy: "⏳ Empfehlung wird gesucht…",
   sx_none: "Keine Empfehlung gefunden",
@@ -4266,6 +4583,9 @@ de: {
   pdf_sub: "{n} Whiskeys · Stand: {d}"
 },
 en: {
+  photo_replace_ask: "A photo is already saved. Replace it with the new photo?\n\nOK = replace\nCancel = keep the old photo",
+  photo_noframe: "Photo saved – not cropped (no bottle recognised)",
+  photo_framing: "Cropping the photo to the bottle …",
   sx_need_name: "Please enter the name first",
   sx_busy: "⏳ Looking for a recommendation…",
   sx_none: "No recommendation found",
@@ -4952,6 +5272,9 @@ en: {
   pdf_sub: "{n} whiskeys · as of {d}"
 },
 es: {
+  photo_replace_ask: "Ya hay una foto guardada. ¿Sustituirla por la nueva?\n\nAceptar = sustituir\nCancelar = conservar la foto anterior",
+  photo_noframe: "Foto guardada, sin recorte (no se reconoció ninguna botella)",
+  photo_framing: "Recortando la foto a la botella …",
   sx_need_name: "Primero introduce el nombre",
   sx_busy: "⏳ Buscando una recomendación…",
   sx_none: "No se encontró ninguna recomendación",
@@ -5638,6 +5961,9 @@ es: {
   pdf_sub: "{n} whiskies · a fecha: {d}",
 },
 sv: {
+  photo_replace_ask: "Ett foto är redan sparat. Ska det nya fotot ersätta det?\n\nOK = ersätt\nAvbryt = behåll det gamla fotot",
+  photo_noframe: "Foto sparat utan beskärning (ingen flaska hittades)",
+  photo_framing: "Beskär fotot kring flaskan …",
   sx_need_name: "Ange namnet först",
   sx_busy: "⏳ Letar efter en rekommendation…",
   sx_none: "Ingen rekommendation hittades",
@@ -6324,6 +6650,9 @@ sv: {
   pdf_sub: "{n} whiskyer · Datum: {d}",
 },
 da: {
+  photo_replace_ask: "Der er allerede gemt et foto. Skal det nye foto erstatte det?\n\nOK = erstat\nAnnuller = behold det gamle foto",
+  photo_noframe: "Foto gemt uden beskæring (ingen flaske fundet)",
+  photo_framing: "Beskærer fotoet til flasken …",
   sx_need_name: "Indtast først navnet",
   sx_busy: "⏳ Leder efter en anbefaling…",
   sx_none: "Ingen anbefaling fundet",
@@ -7010,6 +7339,9 @@ da: {
   pdf_sub: "{n} whiskyer · Dato: {d}",
 },
 fi: {
+  photo_replace_ask: "Kuva on jo tallennettu. Korvataanko se uudella kuvalla?\n\nOK = korvaa\nPeruuta = säilytä vanha kuva",
+  photo_noframe: "Kuva tallennettu ilman rajausta (pulloa ei tunnistettu)",
+  photo_framing: "Rajataan kuva pullon ympärille …",
   sx_need_name: "Anna ensin nimi",
   sx_busy: "⏳ Etsitään suositusta…",
   sx_none: "Suositusta ei löytynyt",
@@ -7696,6 +8028,9 @@ fi: {
   pdf_sub: "{n} viskiä · Päiväys: {d}",
 },
 ru: {
+  photo_replace_ask: "Фото уже сохранено. Заменить его новым?\n\nOK = заменить\nОтмена = оставить старое фото",
+  photo_noframe: "Фото сохранено без обрезки (бутылка не найдена)",
+  photo_framing: "Фото обрезается по бутылке …",
   sx_need_name: "Сначала введите название",
   sx_busy: "⏳ Ищу рекомендацию…",
   sx_none: "Рекомендация не найдена",
@@ -8382,6 +8717,9 @@ ru: {
   pdf_sub: "Виски: {n} · Дата: {d}",
 },
 it: {
+  photo_replace_ask: "È già salvata una foto. Sostituirla con la nuova?\n\nOK = sostituisci\nAnnulla = mantieni la foto precedente",
+  photo_noframe: "Foto salvata senza ritaglio (nessuna bottiglia riconosciuta)",
+  photo_framing: "Ritaglio della foto sulla bottiglia …",
   sx_need_name: "Inserisci prima il nome",
   sx_busy: "⏳ Cerco un consiglio…",
   sx_none: "Nessun consiglio trovato",
@@ -9068,6 +9406,9 @@ it: {
   pdf_sub: "{n} whisky · Data: {d}",
 },
 fr: {
+  photo_replace_ask: "Une photo est déjà enregistrée. La remplacer par la nouvelle ?\n\nOK = remplacer\nAnnuler = garder l’ancienne photo",
+  photo_noframe: "Photo enregistrée sans recadrage (aucune bouteille reconnue)",
+  photo_framing: "Recadrage de la photo sur la bouteille …",
   sx_need_name: "Saisissez d'abord le nom",
   sx_busy: "⏳ Recherche d'une recommandation…",
   sx_none: "Aucune recommandation trouvée",
@@ -9754,6 +10095,9 @@ fr: {
   pdf_sub: "{n} whiskies · Date : {d}",
 },
 pl: {
+  photo_replace_ask: "Zdjęcie jest już zapisane. Zastąpić je nowym?\n\nOK = zastąp\nAnuluj = zachowaj stare zdjęcie",
+  photo_noframe: "Zdjęcie zapisane bez przycięcia (nie rozpoznano butelki)",
+  photo_framing: "Przycinanie zdjęcia do butelki …",
   sx_need_name: "Najpierw wpisz nazwę",
   sx_busy: "⏳ Szukam rekomendacji…",
   sx_none: "Nie znaleziono rekomendacji",
@@ -10440,6 +10784,9 @@ pl: {
   pdf_sub: "{n} whisky · Data: {d}",
 },
 hu: {
+  photo_replace_ask: "Már van elmentett fotó. Lecseréli az újra?\n\nOK = csere\nMégse = a régi fotó marad",
+  photo_noframe: "A fotó mentve vágás nélkül (nem találtam üveget)",
+  photo_framing: "A fotó az üvegre vágása …",
   sx_need_name: "Előbb add meg a nevet",
   sx_busy: "⏳ Ajánlást keresek…",
   sx_none: "Nem található ajánlás",
@@ -11126,6 +11473,9 @@ hu: {
   pdf_sub: "{n} whisky · Dátum: {d}",
 },
 cs: {
+  photo_replace_ask: "Fotka je již uložena. Nahradit ji novou?\n\nOK = nahradit\nZrušit = ponechat starou fotku",
+  photo_noframe: "Fotka uložena bez oříznutí (láhev nebyla rozpoznána)",
+  photo_framing: "Fotka se ořezává na láhev …",
   sx_need_name: "Nejprve zadejte název",
   sx_busy: "⏳ Hledám doporučení…",
   sx_none: "Žádné doporučení nenalezeno",
@@ -11812,6 +12162,9 @@ cs: {
   pdf_sub: "{n} whisky · Datum: {d}",
 },
 sk: {
+  photo_replace_ask: "Fotka je už uložená. Nahradiť ju novou?\n\nOK = nahradiť\nZrušiť = ponechať starú fotku",
+  photo_noframe: "Fotka uložená bez orezania (fľaša nebola rozpoznaná)",
+  photo_framing: "Fotka sa orezáva na fľašu …",
   sx_need_name: "Najprv zadajte názov",
   sx_busy: "⏳ Hľadám odporúčanie…",
   sx_none: "Nenašlo sa žiadne odporúčanie",
@@ -12498,6 +12851,9 @@ sk: {
   pdf_sub: "{n} whisky · Dátum: {d}",
 },
 ro: {
+  photo_replace_ask: "Există deja o fotografie salvată. O înlocuiți cu cea nouă?\n\nOK = înlocuiește\nAnulare = păstrează fotografia veche",
+  photo_noframe: "Fotografie salvată fără decupare (nicio sticlă recunoscută)",
+  photo_framing: "Se decupează fotografia pe sticlă …",
   sx_need_name: "Introdu mai întâi numele",
   sx_busy: "⏳ Caut o recomandare…",
   sx_none: "Nu s-a găsit nicio recomandare",
@@ -13184,6 +13540,9 @@ ro: {
   pdf_sub: "{n} whisky-uri · Data: {d}",
 },
 hr: {
+  photo_replace_ask: "Fotografija je već spremljena. Zamijeniti je novom?\n\nOK = zamijeni\nOdustani = zadrži staru fotografiju",
+  photo_noframe: "Fotografija spremljena bez obrezivanja (boca nije prepoznata)",
+  photo_framing: "Fotografija se obrezuje na bocu …",
   sx_need_name: "Najprije unesite naziv",
   sx_busy: "⏳ Tražim preporuku…",
   sx_none: "Preporuka nije pronađena",
@@ -13870,6 +14229,9 @@ hr: {
   pdf_sub: "{n} viskija · Datum: {d}",
 },
 pt: {
+  photo_replace_ask: "Já existe uma foto guardada. Substituí-la pela nova?\n\nOK = substituir\nCancelar = manter a foto antiga",
+  photo_noframe: "Foto guardada sem recorte (nenhuma garrafa reconhecida)",
+  photo_framing: "A recortar a foto na garrafa …",
   sx_need_name: "Introduza primeiro o nome",
   sx_busy: "⏳ A procurar uma recomendação…",
   sx_none: "Nenhuma recomendação encontrada",
@@ -14556,6 +14918,9 @@ pt: {
   pdf_sub: "{n} uísques · Data: {d}",
 },
 no: {
+  photo_replace_ask: "Et bilde er allerede lagret. Skal det nye bildet erstatte det?\n\nOK = erstatt\nAvbryt = behold det gamle bildet",
+  photo_noframe: "Bildet er lagret uten beskjæring (ingen flaske funnet)",
+  photo_framing: "Beskjærer bildet rundt flasken …",
   sx_need_name: "Skriv inn navnet først",
   sx_busy: "⏳ Leter etter en anbefaling…",
   sx_none: "Ingen anbefaling funnet",
@@ -15242,6 +15607,9 @@ no: {
   pdf_sub: "{n} whiskyer · per {d}",
 },
 nl: {
+  photo_replace_ask: "Er is al een foto opgeslagen. Vervangen door de nieuwe?\n\nOK = vervangen\nAnnuleren = oude foto behouden",
+  photo_noframe: "Foto opgeslagen zonder bijsnijden (geen fles herkend)",
+  photo_framing: "Foto wordt bijgesneden op de fles …",
   sx_need_name: "Voer eerst de naam in",
   sx_busy: "⏳ Aanbeveling zoeken…",
   sx_none: "Geen aanbeveling gevonden",
@@ -15928,6 +16296,9 @@ nl: {
   pdf_sub: "{n} whisky's · per {d}",
 },
 el: {
+  photo_replace_ask: "Υπάρχει ήδη αποθηκευμένη φωτογραφία. Να αντικατασταθεί με τη νέα;\n\nOK = αντικατάσταση\nΑκύρωση = διατήρηση της παλιάς φωτογραφίας",
+  photo_noframe: "Η φωτογραφία αποθηκεύτηκε χωρίς περικοπή (δεν αναγνωρίστηκε μπουκάλι)",
+  photo_framing: "Περικοπή της φωτογραφίας στο μπουκάλι …",
   sx_need_name: "Εισαγάγετε πρώτα το όνομα",
   sx_busy: "⏳ Αναζήτηση πρότασης…",
   sx_none: "Δεν βρέθηκε πρόταση",
@@ -16614,6 +16985,9 @@ el: {
   pdf_sub: "{n} ουίσκι · στις {d}",
 },
 uk: {
+  photo_replace_ask: "Фото вже збережено. Замінити його новим?\n\nOK = замінити\nСкасувати = залишити старе фото",
+  photo_noframe: "Фото збережено без обрізання (пляшку не знайдено)",
+  photo_framing: "Фото обрізається за пляшкою …",
   sx_need_name: "Спершу введіть назву",
   sx_busy: "⏳ Шукаю рекомендацію…",
   sx_none: "Рекомендацію не знайдено",
@@ -17300,6 +17674,9 @@ uk: {
   pdf_sub: "{n} віскі · станом на {d}",
 },
 ja: {
+  photo_replace_ask: "すでに写真が保存されています。新しい写真に置き換えますか？\n\nOK = 置き換える\nキャンセル = 元の写真を残す",
+  photo_noframe: "写真を保存しました（ボトルが見つからず、トリミングなし）",
+  photo_framing: "ボトルに合わせて写真をトリミング中 …",
   sx_need_name: "先に名前を入力してください",
   sx_busy: "⏳ おすすめを探しています…",
   sx_none: "おすすめが見つかりませんでした",
@@ -17986,6 +18363,9 @@ ja: {
   pdf_sub: "{n}件のウイスキー · {d}時点",
 },
 ko: {
+  photo_replace_ask: "이미 저장된 사진이 있어요. 새 사진으로 바꿀까요?\n\n확인 = 바꾸기\n취소 = 기존 사진 유지",
+  photo_noframe: "사진을 저장했어요(병을 찾지 못해 자르지 않음)",
+  photo_framing: "병에 맞춰 사진을 자르는 중 …",
   sx_need_name: "먼저 이름을 입력해 주세요",
   sx_busy: "⏳ 추천을 찾는 중…",
   sx_none: "추천을 찾지 못했어요",
@@ -18672,6 +19052,9 @@ ko: {
   pdf_sub: "위스키 {n}종 · {d} 기준",
 },
 zh: {
+  photo_replace_ask: "已保存了一张照片。要用新照片替换吗？\n\n确定 = 替换\n取消 = 保留旧照片",
+  photo_noframe: "照片已保存，未裁剪（未识别到酒瓶）",
+  photo_framing: "正在按酒瓶裁剪照片 …",
   sx_need_name: "请先输入名称",
   sx_busy: "⏳ 正在寻找推荐…",
   sx_none: "未找到推荐",
@@ -19358,6 +19741,9 @@ zh: {
   pdf_sub: "{n} 款威士忌 · 截至 {d}",
 },
 hi: {
+  photo_replace_ask: "एक फ़ोटो पहले से सहेजी हुई है। क्या नई फ़ोटो से बदलें?\n\nठीक है = बदलें\nरद्द करें = पुरानी फ़ोटो रखें",
+  photo_noframe: "फ़ोटो सहेजी गई, बिना क्रॉप किए (बोतल नहीं मिली)",
+  photo_framing: "फ़ोटो को बोतल के अनुसार काटा जा रहा है …",
   sx_need_name: "कृपया पहले नाम दर्ज करें",
   sx_busy: "⏳ सुझाव खोजा जा रहा है…",
   sx_none: "कोई सुझाव नहीं मिला",
@@ -21354,13 +21740,15 @@ async function handleScan0(e) {
   showBarcodeMiss(false);
   try {
     const base64 = await imageToBase64(file);
+    const big = 'data:image/jpeg;base64,' + base64;
+    const bi = await photoLoadImg(big), HU = Math.round(bi.naturalHeight * 1000 / bi.naturalWidth);
     const resp = await aiFetch(AI_PROXY_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: 'claude-sonnet-4-6',
         max_tokens: 1000,
-        system: 'Du bist ein Whiskey-Etikett-Experte. Antworte NUR mit einem JSON-Objekt ohne Markdown-Backticks. Felder: name (Destillerie + Whiskeyname inkl. Zusatz wie Single Malt/Cask Strength), year (Abfüll- oder Destillationsjahr als Zahl oder null), type (rot = Single Malt, bmalt = Blended Malt, rosé = Blended Scotch/Blended, weiß = Bourbon/American, rye = Rye, tenn = Tennessee, irish = Irish Whiskey, jap = Japanese, sekt = World-Whisky z. B. Indian/Taiwan/Australia, other = sonstige), region (Whisky-Region wie Speyside, Islay, Highlands, Kentucky oder null), land (Herkunftsland auf ' + aiLangName() + ', z.B. Schottland, oder null), grape (Destillerie oder null), age (Altersangabe in Jahren als Zahl oder null), abv (Alkoholgehalt in Prozent als Zahl oder null), cask (Fass/Reifung, z.B. Sherry, Bourbon, Port, oder null), tempFrom und tempTo (empfohlene Trinktemperatur als untere und obere Grenze in °C, ganze Zahlen, z. B. 16 und 18, passend zu Whisky-Stil und Destillerie, oder null). Zusätzlich art (welche Art Getränk auf dem Etikett steht: gin, whiskey, wine oder other). Wenn etwas nicht erkennbar ist oder keine sinnvolle Schätzung möglich ist, nutze null.',
+        system: 'Du bist ein Whiskey-Etikett-Experte. Antworte NUR mit einem JSON-Objekt ohne Markdown-Backticks. Felder: name (Destillerie + Whiskeyname inkl. Zusatz wie Single Malt/Cask Strength), year (Abfüll- oder Destillationsjahr als Zahl oder null), type (rot = Single Malt, bmalt = Blended Malt, rosé = Blended Scotch/Blended, weiß = Bourbon/American, rye = Rye, tenn = Tennessee, irish = Irish Whiskey, jap = Japanese, sekt = World-Whisky z. B. Indian/Taiwan/Australia, other = sonstige), region (Whisky-Region wie Speyside, Islay, Highlands, Kentucky oder null), land (Herkunftsland auf ' + aiLangName() + ', z.B. Schottland, oder null), grape (Destillerie oder null), age (Altersangabe in Jahren als Zahl oder null), abv (Alkoholgehalt in Prozent als Zahl oder null), cask (Fass/Reifung, z.B. Sherry, Bourbon, Port, oder null), tempFrom und tempTo (empfohlene Trinktemperatur als untere und obere Grenze in °C, ganze Zahlen, z. B. 16 und 18, passend zu Whisky-Stil und Destillerie, oder null). Zusätzlich art (welche Art Getränk auf dem Etikett steht: gin, whiskey, wine oder other). Wenn etwas nicht erkennbar ist oder keine sinnvolle Schätzung möglich ist, nutze null.' + photoBoxPrompt(HU),
         messages: [{ role: 'user', content: [
           { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64 } },
           { type: 'text', text: 'Analysiere dieses Whiskey-Etikett.' }
@@ -21382,6 +21770,7 @@ async function handleScan0(e) {
     if (info.cask) document.getElementById('f-cask').value = info.cask;
     if (info.tempFrom != null) document.getElementById('f-temp-from').value = tempToDisplay(info.tempFrom);
     if (info.tempTo != null) document.getElementById('f-temp-to').value = tempToDisplay(info.tempTo);
+    await scanPhotoFromLabel(big, info.bottle, bi.naturalWidth, bi.naturalHeight);
     showToast(t('toast_label'));
   } catch {
     showToast(t('toast_scanfail'));
