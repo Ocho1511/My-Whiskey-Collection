@@ -427,6 +427,11 @@ a.wine-type-grape { cursor: pointer; padding: 4px; margin: -4px; }
 .loc-picker-on .input-with-scan { justify-content: flex-start; margin-top: 8px; }
 @keyframes locFlash { 0% { box-shadow: 0 0 0 0 rgba(212,175,90,.9); } 100% { box-shadow: 0 0 0 14px rgba(212,175,90,0); } }
 .loc-flash { animation: locFlash 1.2s ease-out 1; border-radius: 12px; }
+.rating-missing { outline: 2px solid var(--red-alert, #d9534f); outline-offset: 4px; border-radius: 10px; }
+.taste-box { margin-top: 8px; }
+.taste-box img { max-width: 100%; max-height: 200px; border-radius: 10px; display: block; }
+.hist-note { font-size: 12px; font-style: italic; color: var(--text); margin-top: 4px; line-height: 1.4; white-space: pre-wrap; }
+.hist-thumb { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; margin-top: 6px; cursor: pointer; display: block; }
 .wine-count-badge {
   margin-left: auto;
   background: var(--surface);
@@ -2015,6 +2020,26 @@ input[type="file"] { display: none; }
       <label data-i18n="dm_with">Mit wem getrunken?</label>
       <input id="drink-with" type="text" placeholder="z.B. Anna, Ben" data-i18n-ph="dm_with_ph">
     </div>
+    <div id="drink-rate-wrap">
+    <div class="form-group">
+      <label data-i18n="dm_tnote">Verkostungsnotiz (optional)</label>
+      <textarea id="drink-tnote" maxlength="1000" style="height:72px" placeholder="Duft, Geschmack, Eindruck…" data-i18n-ph="dm_tnote_ph"></textarea>
+      <div id="drink-tphoto-box" class="taste-box" style="display:none"></div>
+      <input type="file" id="drink-tphoto-input" accept="image/*" style="display:none" onchange="tastePick('drink', event)">
+      <button type="button" class="scan-btn" style="margin-top:8px" onclick="document.getElementById('drink-tphoto-input').click()" data-i18n="photo_btn">📷  Foto aufnehmen / auswählen</button>
+      <button type="button" class="btn-secondary" id="drink-tphoto-rm" onclick="tasteRemove('drink')" style="display:none;margin-top:8px" data-i18n="photo_remove">Foto entfernen</button>
+    </div>
+    <div class="form-group">
+      <label data-i18n="dm_rating">Bewertung (Pflicht)</label>
+      <div class="star-select" id="drink-rating">
+        <button type="button" class="star-btn" onclick="rateSet('drink', 1)">★</button>
+        <button type="button" class="star-btn" onclick="rateSet('drink', 2)">★</button>
+        <button type="button" class="star-btn" onclick="rateSet('drink', 3)">★</button>
+        <button type="button" class="star-btn" onclick="rateSet('drink', 4)">★</button>
+        <button type="button" class="star-btn" onclick="rateSet('drink', 5)">★</button>
+      </div>
+    </div>
+    </div>
     <div class="form-group">
       <label data-i18n="dm_occasion">Anlass</label>
       <div class="occ-wrap" id="drink-occasions">
@@ -2044,6 +2069,24 @@ input[type="file"] { display: none; }
     <div class="form-group">
       <label data-i18n="dm_with">Mit wem getrunken?</label>
       <input id="hist-edit-with" type="text" placeholder="z.B. Anna, Ben" data-i18n-ph="dm_with_ph">
+    </div>
+        <div class="form-group">
+      <label data-i18n="dm_tnote">Verkostungsnotiz (optional)</label>
+      <textarea id="hist-edit-tnote" maxlength="1000" style="height:72px" placeholder="Duft, Geschmack, Eindruck…" data-i18n-ph="dm_tnote_ph"></textarea>
+      <div id="hist-edit-tphoto-box" class="taste-box" style="display:none"></div>
+      <input type="file" id="hist-edit-tphoto-input" accept="image/*" style="display:none" onchange="tastePick('hist-edit', event)">
+      <button type="button" class="scan-btn" style="margin-top:8px" onclick="document.getElementById('hist-edit-tphoto-input').click()" data-i18n="photo_btn">📷  Foto aufnehmen / auswählen</button>
+      <button type="button" class="btn-secondary" id="hist-edit-tphoto-rm" onclick="tasteRemove('hist-edit')" style="display:none;margin-top:8px" data-i18n="photo_remove">Foto entfernen</button>
+    </div>
+    <div class="form-group">
+      <label data-i18n="l_rating">Bewertung</label>
+      <div class="star-select" id="hist-edit-rating">
+        <button type="button" class="star-btn" onclick="rateSet('hist-edit', 1)">★</button>
+        <button type="button" class="star-btn" onclick="rateSet('hist-edit', 2)">★</button>
+        <button type="button" class="star-btn" onclick="rateSet('hist-edit', 3)">★</button>
+        <button type="button" class="star-btn" onclick="rateSet('hist-edit', 4)">★</button>
+        <button type="button" class="star-btn" onclick="rateSet('hist-edit', 5)">★</button>
+      </div>
     </div>
     <div class="form-group">
       <label data-i18n="dm_occasion">Anlass</label>
@@ -2273,6 +2316,7 @@ function cleanDrunk(arr) {
     cl: cleanCl(d.cl), size: d.size ? cleanSize(d.size) : null, empty: !!d.empty,
     rating: Math.min(5, Math.max(0, parseInt(d.rating) || 0)),
     companions: cleanStr(d.companions, 300),
+    tnote: cleanStr(d.tnote, 1000), tphoto: ID_RE.test(String(d.tphoto || '')) ? String(d.tphoto) : null, tcloud: !!d.tcloud && ID_RE.test(String(d.tphoto || '')),
     occasions: Array.isArray(d.occasions) ? d.occasions.filter(o => typeof o === 'string' && /^[a-z]{2,20}$/.test(o)).slice(0, 10) : [],
     date: Number.isFinite(Date.parse(d.date)) ? new Date(Date.parse(d.date)).toISOString() : new Date().toISOString()
   }));
@@ -2397,7 +2441,7 @@ function touchData() {
 // CLOUD-SYNC (newest wins)
 // ═══════════════════════════════════════
 function collectData() {
-  return { dv: 7, wines, wishes, drunkWines, tastings, gone: settings.gone || {}, racks: settings.racks || [], cellars: settings.cellars || [], owner: settings.owner || '', prefs: collectPrefs(), recipes: settings.recipes || [], favRecipes: settings.favRecipes || [], herbs: settings.herbs || [] };
+  return { dv: 8, wines, wishes, drunkWines, tastings, gone: settings.gone || {}, racks: settings.racks || [], cellars: settings.cellars || [], owner: settings.owner || '', prefs: collectPrefs(), recipes: settings.recipes || [], favRecipes: settings.favRecipes || [], herbs: settings.herbs || [] };
 }
 // Einstellungen, die mit in die Cloud gehen (gerätegebundenes bleibt draußen: Sync-Code und Speicherort, E-Mail, KI-Einwilligung, Gerätekennung)
 const PREF_KEYS = ['lang', 'currency', 'font', 'celeb', 'tempUnit'];
@@ -2526,7 +2570,7 @@ async function photoCall(op, extra) {
 async function photoSyncCycle() {
   if (!photoCloudOn()) return;
   const remote = new Set((await photoCall('list')).ids || []);
-  const want = wines.filter(w => w.photo && w.photoCloud);
+  const want = wines.filter(w => w.photo && w.photoCloud).map(w => ({ photo: w.photo })).concat(drunkWines.filter(d => d.tphoto && d.tcloud).map(d => ({ photo: d.tphoto })));
   let got = false;
   for (const w of want) {
     const id = w.photo;
@@ -2961,6 +3005,8 @@ async function photoLoadAll() {
 // Nicht mehr verwendete Fotos löschen (Wein gelöscht, Foto ersetzt oder entfernt)
 function photoGC() {
   const used = new Set(wines.map(w => w.photo).filter(Boolean));
+  drunkWines.forEach(d => { if (d.tphoto) used.add(d.tphoto); });
+  Object.keys(tasteCur).forEach(p => { const c = tasteCur[p]; if (c) { if (c.id) used.add(c.id); if (c.orig) used.add(c.orig); } });
   if (formPhotoPending) used.add(formPhotoPending);
   [...photoCache.keys()].forEach(id => { if (!used.has(id)) photoDel(id); });
 }
@@ -3018,6 +3064,66 @@ async function bulkAssign() {
   await bulkNext();
 }
 async function bulkSkip() { bulkQueue.shift(); bulkCur = null; await bulkNext(); }
+var ratingVal = { 'drink': 0, 'hist-edit': 0 };
+function rateSet(p, n) {
+  ratingVal[p] = n;
+  document.querySelectorAll('#' + p + '-rating .star-btn').forEach((b, i) => b.classList.toggle('active', i < n));
+  const box = document.getElementById(p + '-rating'); if (box) box.classList.remove('rating-missing');
+}
+// ── Foto zur Verkostungsnotiz (im Trinken-Fenster und beim Bearbeiten eines Historieneintrags) ──
+// tasteCur[Fenster] = { id: gewähltes Foto, orig: Foto, das schon im Eintrag steht, fresh: in dieser Sitzung neu angelegte Fotos }
+var tasteCur = {};
+function tasteOpen(p, id) { tasteCur[p] = { id: id || null, orig: id || null, fresh: [] }; tasteRender(p); }
+function tasteRender(p) {
+  const c = tasteCur[p] || {}, u = c.id && photoCache.get(c.id);
+  const box = document.getElementById(p + '-tphoto-box'), rm = document.getElementById(p + '-tphoto-rm');
+  if (!box || !rm) return;
+  box.innerHTML = u ? '<img src="' + u + '" alt="">' : '';
+  box.style.display = u ? 'block' : 'none';
+  rm.style.display = u ? '' : 'none';
+}
+function tasteDropFresh(c, id) {
+  const i = c.fresh.indexOf(id);
+  if (i >= 0) { c.fresh.splice(i, 1); photoDel(id); }
+}
+async function tastePick(p, e) {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const c = tasteCur[p] || (tasteCur[p] = { id: null, orig: null, fresh: [] });
+  const modalId = p === 'drink' ? 'drink-modal' : 'hist-edit-modal';
+  if (c.id && photoCache.has(c.id) && !confirm(t('photo_replace_ask'))) return;
+  photoBusy(modalId, true);
+  try {
+    const pr = await photoPrepare(file, p + '-tphoto-box');
+    const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await photoPut(id, pr.url);
+    if (c.id) tasteDropFresh(c, c.id);   // ein in dieser Sitzung zuvor gewähltes Foto verwerfen
+    c.fresh.push(id); c.id = id;
+    tasteRender(p);
+    showToast(t(pr.framed ? 'photo_saved' : 'photo_noframe'));
+  } catch (err) { tasteRender(p); showToast(t('photo_fail')); }
+  photoBusy(modalId, false);
+}
+function tasteRemove(p) {
+  const c = tasteCur[p]; if (!c) return;
+  if (c.id) tasteDropFresh(c, c.id);
+  c.id = null;
+  tasteRender(p);
+}
+// Speichern: liefert die Foto-ID des Eintrags (oder null); ein ersetztes altes Foto räumt photoGC beim Speichern weg
+function tasteCommit(p) {
+  const c = tasteCur[p], id = c ? c.id : null;
+  if (c) c.fresh = c.fresh.filter(x => x === id);
+  tasteCur[p] = null;
+  return id;
+}
+// Fenster ohne Speichern geschlossen: in dieser Sitzung neu gewählte Fotos wieder löschen
+function tasteDiscard(p) {
+  const c = tasteCur[p]; if (!c) return;
+  c.fresh.forEach(id => photoDel(id));
+  tasteCur[p] = null;
+}
 async function handlePhotoPick(e) {
   const file = e.target.files[0];
   e.target.value = '';
@@ -3058,8 +3164,8 @@ function showPhoto(id) {
 async function restorePhotos(map, list) {
   if (!map || typeof map !== 'object' || !list) return;
   for (const w of list) {
-    const u = w.photo && map[w.photo];
-    if (typeof u === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u) && u.length < 4000000) { try { await photoPut(w.photo, u); } catch (e) {} }
+    const pid = w.photo || w.tphoto, u = pid && map[pid];
+    if (typeof u === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u) && u.length < 4000000) { try { await photoPut(pid, u); } catch (e) {} }
   }
 }
 // ── Eigene Fotos auf die Flasche zuschneiden (KI findet die Flasche, die App schneidet eng darauf zu; ohne Flasche / ohne KI bleibt das Foto unverändert) ──
@@ -4860,6 +4966,10 @@ de: {
   shelf_moveall_done: "{n} Flasche(n) verschoben ✓",
   photo_label: "Eigenes Foto",
   photo_btn: "📷  Foto aufnehmen / auswählen",
+  dm_rating: "Bewertung (Pflicht)",
+  rating_need: "Bitte zuerst eine Bewertung geben (1–5 Sterne)",
+  dm_tnote: "Verkostungsnotiz (optional)",
+  dm_tnote_ph: "Duft, Geschmack, Eindruck…",
   photo_where: "Foto speichern",
   photo_where_cloud: "☁️ In der Cloud (auf allen Geräten)",
   photo_where_local: "📱 Nur auf diesem Handy",
@@ -5652,6 +5762,10 @@ en: {
   shelf_moveall_done: "{n} bottle(s) moved ✓",
   photo_label: "Own photo",
   photo_btn: "📷  Take / choose photo",
+  dm_rating: "Rating (required)",
+  rating_need: "Please give a rating first (1–5 stars)",
+  dm_tnote: "Tasting note (optional)",
+  dm_tnote_ph: "Aroma, taste, impression…",
   photo_where: "Save photo",
   photo_where_cloud: "☁️ In the cloud (on all devices)",
   photo_where_local: "📱 Only on this phone",
@@ -6444,6 +6558,10 @@ es: {
   shelf_moveall_done: "{n} botella(s) movida(s) ✓",
   photo_label: "Foto propia",
   photo_btn: "📷  Hacer / elegir foto",
+  dm_rating: "Valoración (obligatoria)",
+  rating_need: "Indica primero una valoración (1–5 estrellas)",
+  dm_tnote: "Nota de cata (opcional)",
+  dm_tnote_ph: "Aroma, sabor, impresión…",
   photo_where: "Guardar foto",
   photo_where_cloud: "☁️ En la nube (en todos los dispositivos)",
   photo_where_local: "📱 Solo en este móvil",
@@ -7236,6 +7354,10 @@ sv: {
   shelf_moveall_done: "{n} flaska/flaskor flyttade ✓",
   photo_label: "Eget foto",
   photo_btn: "📷  Ta / välj foto",
+  dm_rating: "Betyg (obligatoriskt)",
+  rating_need: "Ge först ett betyg (1–5 stjärnor)",
+  dm_tnote: "Provningsanteckning (valfritt)",
+  dm_tnote_ph: "Doft, smak, intryck…",
   photo_where: "Spara foto",
   photo_where_cloud: "☁️ I molnet (på alla enheter)",
   photo_where_local: "📱 Bara på den här telefonen",
@@ -8028,6 +8150,10 @@ da: {
   shelf_moveall_done: "{n} flaske(r) flyttet ✓",
   photo_label: "Eget foto",
   photo_btn: "📷  Tag / vælg foto",
+  dm_rating: "Bedømmelse (påkrævet)",
+  rating_need: "Giv først en bedømmelse (1–5 stjerner)",
+  dm_tnote: "Smagsnote (valgfrit)",
+  dm_tnote_ph: "Duft, smag, indtryk…",
   photo_where: "Gem foto",
   photo_where_cloud: "☁️ I skyen (på alle enheder)",
   photo_where_local: "📱 Kun på denne telefon",
@@ -8820,6 +8946,10 @@ fi: {
   shelf_moveall_done: "{n} pulloa siirretty ✓",
   photo_label: "Oma kuva",
   photo_btn: "📷  Ota / valitse kuva",
+  dm_rating: "Arvio (pakollinen)",
+  rating_need: "Anna ensin arvio (1–5 tähteä)",
+  dm_tnote: "Maistelumuistiinpano (valinnainen)",
+  dm_tnote_ph: "Tuoksu, maku, vaikutelma…",
   photo_where: "Tallenna kuva",
   photo_where_cloud: "☁️ Pilveen (kaikille laitteille)",
   photo_where_local: "📱 Vain tälle puhelimelle",
@@ -9612,6 +9742,10 @@ ru: {
   shelf_moveall_done: "Перемещено бутылок: {n} ✓",
   photo_label: "Своё фото",
   photo_btn: "📷  Сделать / выбрать фото",
+  dm_rating: "Оценка (обязательно)",
+  rating_need: "Сначала поставьте оценку (1–5 звёзд)",
+  dm_tnote: "Заметка о дегустации (необязательно)",
+  dm_tnote_ph: "Аромат, вкус, впечатление…",
   photo_where: "Сохранить фото",
   photo_where_cloud: "☁️ В облаке (на всех устройствах)",
   photo_where_local: "📱 Только на этом телефоне",
@@ -10404,6 +10538,10 @@ it: {
   shelf_moveall_done: "Bottiglie spostate: {n} ✓",
   photo_label: "Foto personale",
   photo_btn: "📷  Scatta / scegli foto",
+  dm_rating: "Valutazione (obbligatoria)",
+  rating_need: "Dai prima una valutazione (1–5 stelle)",
+  dm_tnote: "Nota di degustazione (facoltativa)",
+  dm_tnote_ph: "Profumo, gusto, impressione…",
   photo_where: "Salva foto",
   photo_where_cloud: "☁️ Nel cloud (su tutti i dispositivi)",
   photo_where_local: "📱 Solo su questo telefono",
@@ -11196,6 +11334,10 @@ fr: {
   shelf_moveall_done: "{n} bouteille(s) déplacée(s) ✓",
   photo_label: "Photo personnelle",
   photo_btn: "📷  Prendre / choisir une photo",
+  dm_rating: "Note (obligatoire)",
+  rating_need: "Donnez d’abord une note (1 à 5 étoiles)",
+  dm_tnote: "Note de dégustation (facultatif)",
+  dm_tnote_ph: "Arôme, goût, impression…",
   photo_where: "Enregistrer la photo",
   photo_where_cloud: "☁️ Dans le cloud (sur tous les appareils)",
   photo_where_local: "📱 Uniquement sur ce téléphone",
@@ -11988,6 +12130,10 @@ pl: {
   shelf_moveall_done: "Przeniesiono butelki: {n} ✓",
   photo_label: "Własne zdjęcie",
   photo_btn: "📷  Zrób / wybierz zdjęcie",
+  dm_rating: "Ocena (wymagana)",
+  rating_need: "Najpierw wystaw ocenę (1–5 gwiazdek)",
+  dm_tnote: "Notatka z degustacji (opcjonalnie)",
+  dm_tnote_ph: "Aromat, smak, wrażenia…",
   photo_where: "Zapisz zdjęcie",
   photo_where_cloud: "☁️ W chmurze (na wszystkich urządzeniach)",
   photo_where_local: "📱 Tylko na tym telefonie",
@@ -12780,6 +12926,10 @@ hu: {
   shelf_moveall_done: "{n} palack áthelyezve ✓",
   photo_label: "Saját fotó",
   photo_btn: "📷  Fotó készítése / kiválasztása",
+  dm_rating: "Értékelés (kötelező)",
+  rating_need: "Előbb adj értékelést (1–5 csillag)",
+  dm_tnote: "Kóstolási jegyzet (nem kötelező)",
+  dm_tnote_ph: "Illat, íz, benyomás…",
   photo_where: "Fotó mentése",
   photo_where_cloud: "☁️ A felhőben (minden eszközön)",
   photo_where_local: "📱 Csak ezen a telefonon",
@@ -13572,6 +13722,10 @@ cs: {
   shelf_moveall_done: "Přesunuto lahví: {n} ✓",
   photo_label: "Vlastní foto",
   photo_btn: "📷  Vyfotit / vybrat foto",
+  dm_rating: "Hodnocení (povinné)",
+  rating_need: "Nejprve zadejte hodnocení (1–5 hvězdiček)",
+  dm_tnote: "Poznámka z degustace (nepovinné)",
+  dm_tnote_ph: "Vůně, chuť, dojem…",
   photo_where: "Uložit fotku",
   photo_where_cloud: "☁️ V cloudu (na všech zařízeních)",
   photo_where_local: "📱 Jen v tomto telefonu",
@@ -14364,6 +14518,10 @@ sk: {
   shelf_moveall_done: "Presunuté fľaše: {n} ✓",
   photo_label: "Vlastné foto",
   photo_btn: "📷  Odfotiť / vybrať foto",
+  dm_rating: "Hodnotenie (povinné)",
+  rating_need: "Najprv zadajte hodnotenie (1–5 hviezdičiek)",
+  dm_tnote: "Poznámka z degustácie (nepovinné)",
+  dm_tnote_ph: "Vôňa, chuť, dojem…",
   photo_where: "Uložiť fotku",
   photo_where_cloud: "☁️ V cloude (na všetkých zariadeniach)",
   photo_where_local: "📱 Iba v tomto telefóne",
@@ -15156,6 +15314,10 @@ ro: {
   shelf_moveall_done: "Sticle mutate: {n} ✓",
   photo_label: "Fotografie proprie",
   photo_btn: "📷  Fă / alege o fotografie",
+  dm_rating: "Evaluare (obligatorie)",
+  rating_need: "Acordă mai întâi o evaluare (1–5 stele)",
+  dm_tnote: "Notă de degustare (opțional)",
+  dm_tnote_ph: "Aromă, gust, impresie…",
   photo_where: "Salvează fotografia",
   photo_where_cloud: "☁️ În cloud (pe toate dispozitivele)",
   photo_where_local: "📱 Doar pe acest telefon",
@@ -15948,6 +16110,10 @@ hr: {
   shelf_moveall_done: "Premješteno boca: {n} ✓",
   photo_label: "Vlastita fotografija",
   photo_btn: "📷  Snimi / odaberi fotografiju",
+  dm_rating: "Ocjena (obavezna)",
+  rating_need: "Prvo dodijelite ocjenu (1–5 zvjezdica)",
+  dm_tnote: "Bilješka s kušanja (neobavezno)",
+  dm_tnote_ph: "Miris, okus, dojam…",
   photo_where: "Spremi fotografiju",
   photo_where_cloud: "☁️ U oblaku (na svim uređajima)",
   photo_where_local: "📱 Samo na ovom telefonu",
@@ -16740,6 +16906,10 @@ pt: {
   shelf_moveall_done: "{n} garrafa(s) movida(s) ✓",
   photo_label: "Foto própria",
   photo_btn: "📷  Tirar / escolher foto",
+  dm_rating: "Avaliação (obrigatória)",
+  rating_need: "Dê primeiro uma avaliação (1–5 estrelas)",
+  dm_tnote: "Nota de prova (opcional)",
+  dm_tnote_ph: "Aroma, sabor, impressão…",
   photo_where: "Guardar foto",
   photo_where_cloud: "☁️ Na nuvem (em todos os dispositivos)",
   photo_where_local: "📱 Apenas neste telemóvel",
@@ -17532,6 +17702,10 @@ no: {
   shelf_moveall_done: "{n} flaske(r) flyttet ✓",
   photo_label: "Eget bilde",
   photo_btn: "📷  Ta / velg bilde",
+  dm_rating: "Vurdering (påkrevd)",
+  rating_need: "Gi først en vurdering (1–5 stjerner)",
+  dm_tnote: "Smaksnotat (valgfritt)",
+  dm_tnote_ph: "Duft, smak, inntrykk…",
   photo_where: "Lagre bilde",
   photo_where_cloud: "☁️ I skyen (på alle enheter)",
   photo_where_local: "📱 Bare på denne telefonen",
@@ -18324,6 +18498,10 @@ nl: {
   shelf_moveall_done: "{n} fles(sen) verplaatst ✓",
   photo_label: "Eigen foto",
   photo_btn: "📷  Foto maken / kiezen",
+  dm_rating: "Beoordeling (verplicht)",
+  rating_need: "Geef eerst een beoordeling (1–5 sterren)",
+  dm_tnote: "Proefnotitie (optioneel)",
+  dm_tnote_ph: "Geur, smaak, indruk…",
   photo_where: "Foto opslaan",
   photo_where_cloud: "☁️ In de cloud (op alle apparaten)",
   photo_where_local: "📱 Alleen op deze telefoon",
@@ -19116,6 +19294,10 @@ el: {
   shelf_moveall_done: "Μετακινήθηκαν μπουκάλια: {n} ✓",
   photo_label: "Δική μου φωτογραφία",
   photo_btn: "📷  Λήψη / επιλογή φωτογραφίας",
+  dm_rating: "Βαθμολογία (υποχρεωτική)",
+  rating_need: "Δώστε πρώτα μια βαθμολογία (1–5 αστέρια)",
+  dm_tnote: "Σημείωση γευστικής δοκιμής (προαιρετικό)",
+  dm_tnote_ph: "Άρωμα, γεύση, εντύπωση…",
   photo_where: "Αποθήκευση φωτογραφίας",
   photo_where_cloud: "☁️ Στο cloud (σε όλες τις συσκευές)",
   photo_where_local: "📱 Μόνο σε αυτό το κινητό",
@@ -19908,6 +20090,10 @@ uk: {
   shelf_moveall_done: "Переміщено пляшок: {n} ✓",
   photo_label: "Власне фото",
   photo_btn: "📷  Зробити / вибрати фото",
+  dm_rating: "Оцінка (обов’язково)",
+  rating_need: "Спершу поставте оцінку (1–5 зірок)",
+  dm_tnote: "Нотатка про дегустацію (необов’язково)",
+  dm_tnote_ph: "Аромат, смак, враження…",
   photo_where: "Зберегти фото",
   photo_where_cloud: "☁️ У хмарі (на всіх пристроях)",
   photo_where_local: "📱 Лише на цьому телефоні",
@@ -20700,6 +20886,10 @@ ja: {
   shelf_moveall_done: "{n}本のボトルを移動しました ✓",
   photo_label: "自分の写真",
   photo_btn: "📷  写真を撮る / 選ぶ",
+  dm_rating: "評価（必須）",
+  rating_need: "先に評価をつけてください（星1〜5）",
+  dm_tnote: "テイスティングメモ（任意）",
+  dm_tnote_ph: "香り、味わい、印象…",
   photo_where: "写真の保存先",
   photo_where_cloud: "☁️ クラウド（すべてのデバイス）",
   photo_where_local: "📱 このスマホのみ",
@@ -21492,6 +21682,10 @@ ko: {
   shelf_moveall_done: "{n}병 이동 완료 ✓",
   photo_label: "내 사진",
   photo_btn: "📷  사진 촬영 / 선택",
+  dm_rating: "평점(필수)",
+  rating_need: "먼저 평점을 남겨 주세요(별 1~5개)",
+  dm_tnote: "테이스팅 노트(선택)",
+  dm_tnote_ph: "향, 맛, 인상…",
   photo_where: "사진 저장",
   photo_where_cloud: "☁️ 클라우드(모든 기기)",
   photo_where_local: "📱 이 휴대폰에만",
@@ -22284,6 +22478,10 @@ zh: {
   shelf_moveall_done: "已移动 {n} 瓶 ✓",
   photo_label: "自己的照片",
   photo_btn: "📷  拍照 / 选择照片",
+  dm_rating: "评分（必填）",
+  rating_need: "请先评分（1–5 星）",
+  dm_tnote: "品鉴笔记（可选）",
+  dm_tnote_ph: "香气、口感、印象…",
   photo_where: "保存照片",
   photo_where_cloud: "☁️ 云端（所有设备）",
   photo_where_local: "📱 仅此手机",
@@ -23076,6 +23274,10 @@ hi: {
   shelf_moveall_done: "{n} बोतल(ें) स्थानांतरित ✓",
   photo_label: "अपनी फ़ोटो",
   photo_btn: "📷  फ़ोटो लें / चुनें",
+  dm_rating: "रेटिंग (अनिवार्य)",
+  rating_need: "कृपया पहले रेटिंग दें (1–5 सितारे)",
+  dm_tnote: "टेस्टिंग नोट (वैकल्पिक)",
+  dm_tnote_ph: "सुगंध, स्वाद, अनुभव…",
   photo_where: "फ़ोटो सहेजें",
   photo_where_cloud: "☁️ क्लाउड में (सभी डिवाइस पर)",
   photo_where_local: "📱 केवल इस फ़ोन पर",
@@ -24174,6 +24376,9 @@ function drinkOne(id, presetRef) {
   if (!w) return;
   drinkId = id;
   document.getElementById('drink-with').value = '';
+  rateSet('drink', w.rating || 0);   // bisherige Bewertung vorbelegen; ohne Bewertung muss eine gewählt werden
+  document.getElementById('drink-tnote').value = '';
+  tasteOpen('drink', null);
   document.querySelectorAll('#drink-occasions .occ-chip').forEach(c => c.classList.remove('active'));
   document.getElementById('drink-modal-wine').textContent = w.name + (w.year ? ' · ' + w.year : '');
   document.getElementById('drink-cl').value = Number(settings.dramCl) > 0 ? settings.dramCl : 4;
@@ -24190,6 +24395,7 @@ function setDrinkMode(mode) {
   const empty = mode === 'empty';
   document.getElementById('drink-amount-wrap').style.display = empty ? 'none' : 'block';
   document.getElementById('drink-empty-wrap').style.display = empty ? 'block' : 'none';
+  const rw = document.getElementById('drink-rate-wrap'); if (rw) rw.style.display = empty ? 'none' : 'block';
   document.querySelector('#drink-modal h2').textContent = t(empty ? 'dm_empty_title' : 'dm_title');
   document.getElementById('drink-confirm-btn').textContent = t(empty ? 'btn_empty_confirm' : 'btn_drink_confirm');
 }
@@ -24253,6 +24459,12 @@ function confirmDrink() {
   const size = w.size || 70;
   const cl = cleanCl(document.getElementById('drink-cl').value);
   if (!cl) { showToast(t('toast_amount')); return; }
+  if (!ratingVal.drink) {   // Bewertung ist Pflicht
+    const box = document.getElementById('drink-rating'); if (box) { box.classList.add('rating-missing'); try { box.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }
+    showToast(t('rating_need')); return;
+  }
+  w.rating = ratingVal.drink;   // gilt auch für den Eintrag selbst (neueste Einschätzung) und kommt in die Historie
+  const tnote = document.getElementById('drink-tnote').value.trim().slice(0, 1000), tphoto = tasteCommit('drink');
   const wantEmpty = document.getElementById('drink-empty').checked;
   const cur = currentBottle(w);
   const poured = Math.min(cl, cur.left);
@@ -24267,7 +24479,7 @@ function confirmDrink() {
   let removed = false;
   if (finishing) removed = removeBottleFromStock(w, cur, ref);
   if (!removed) w.opened = cleanOpened(w.opened, w.count || 1, size);
-  recordDrunk(w, companions, occasions, where, { cl: poured, size, empty: finishing });
+  recordDrunk(w, companions, occasions, where, { cl: poured, size, empty: finishing, tnote, tphoto });
   drinkAfter(w, removed, finishing, finishing ? t('toast_prost') : t('toast_dram_left', { n: newLeft }));
 }
 
@@ -24294,7 +24506,7 @@ function recordDrunk(w, companions, occasions, locText, extra) {
     region: w.region||'', country: w.country||'', grape: w.grape||'', location: locText != null ? locText : formatLocation(w),
     price: w.price||0, rating: w.rating||0,
     cl: extra && extra.cl ? extra.cl : null, size: extra && extra.size ? extra.size : null, empty: !!(extra && extra.empty),
-    companions: companions||'', occasions: occasions||[],
+    companions: companions||'', tnote: (extra && extra.tnote) || '', tphoto: (extra && extra.tphoto) || null, tcloud: !!(extra && extra.tphoto) && photoCloudOn(), occasions: occasions||[],
     date: new Date().toISOString()
   });
 }
@@ -24659,7 +24871,7 @@ function openAddModal() {
   document.getElementById('add-modal').classList.add('show');
 }
 
-function closeModal(id) { if (id === 'bulk-modal') { bulkQueue = []; bulkCur = null; renderKeller(); } if (id === 'add-modal') { storeFromScan = false; const sb = document.getElementById('add-save-btn'); if (sb) { sb.dataset.i18n = 'btn_save'; sb.textContent = t('btn_save'); } formToken++; if (formPhotoPending) { photoDel(formPhotoPending); formPhotoPending = null; } } document.getElementById(id).classList.remove('show'); }
+function closeModal(id) { if (id === 'drink-modal') tasteDiscard('drink'); if (id === 'hist-edit-modal') tasteDiscard('hist-edit'); if (id === 'bulk-modal') { bulkQueue = []; bulkCur = null; renderKeller(); } if (id === 'add-modal') { storeFromScan = false; const sb = document.getElementById('add-save-btn'); if (sb) { sb.dataset.i18n = 'btn_save'; sb.textContent = t('btn_save'); } formToken++; if (formPhotoPending) { photoDel(formPhotoPending); formPhotoPending = null; } } document.getElementById(id).classList.remove('show'); }
 
 // Fenster per Wischen nach unten schließen (wie iOS-Sheets). Gilt nur am Griff und am oberen Rand des Fensters (und nur ganz oben im Fenster),
 // damit das Scrollen im Fenster nie versehentlich schließt. Das Fenster folgt dem Finger, bei zu kurzem Zug schnappt es zurück.
@@ -25438,7 +25650,7 @@ function renderHistory() {
       const d = okDt ? hfD.format(dt) : '';
       const time = okDt ? hfT.format(dt) : '';
       return `<div class="stats-card hist-entry" onclick="editHistory('${w.id}')" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer">
-        <div><div style="font-size:13px">${esc(w.name)} <span style="font-size:11px;color:var(--text-dim)">✏️</span></div><div style="font-size:11px;color:var(--text-muted)">${w.year||''}${w.grape?' · '+esc(w.grape):''}${w.cl?' · 🥃 '+t('hist_cl',{n:w.cl}):''}${w.empty?' · 🏁 '+t('hist_empty'):''}${w.location?' · 📍 '+esc(w.location):''}${w.companions?' · 👥 '+esc(w.companions):''}${(w.occasions&&w.occasions.length)?' · 🎉 '+esc(occLabels(w.occasions)):''}</div></div>
+        <div><div style="font-size:13px">${esc(w.name)} <span style="font-size:11px;color:var(--text-dim)">✏️</span></div><div style="font-size:11px;color:var(--text-muted)">${w.year||''}${w.grape?' · '+esc(w.grape):''}${w.cl?' · 🥃 '+t('hist_cl',{n:w.cl}):''}${w.empty?' · 🏁 '+t('hist_empty'):''}${w.location?' · 📍 '+esc(w.location):''}${w.companions?' · 👥 '+esc(w.companions):''}${w.rating?' · '+'★'.repeat(w.rating):''}${(w.occasions&&w.occasions.length)?' · 🎉 '+esc(occLabels(w.occasions)):''}</div>${w.tnote?'<div class="hist-note">'+esc(w.tnote)+'</div>':''}${(w.tphoto&&photoCache.has(w.tphoto))?'<img class="hist-thumb" loading="lazy" alt="" src="'+photoCache.get(w.tphoto)+'" onclick="event.stopPropagation();showPhoto(\''+esc(w.tphoto)+'\')">':''}</div>
         <div style="font-size:11px;color:var(--text-muted);white-space:nowrap;text-align:right">${d}<br>${time}</div>
       </div>`;
     });
@@ -25453,6 +25665,9 @@ function editHistory(id) {
   histEditId = id;
   document.getElementById('hist-edit-wine').textContent = w.name + (w.year ? ' · ' + w.year : '');
   document.getElementById('hist-edit-with').value = w.companions || '';
+  rateSet('hist-edit', w.rating || 0);
+  document.getElementById('hist-edit-tnote').value = w.tnote || '';
+  tasteOpen('hist-edit', w.tphoto || null);
   document.querySelectorAll('#hist-edit-occasions .occ-chip').forEach(c =>
     c.classList.toggle('active', (w.occasions||[]).includes(c.getAttribute('data-occ'))));
   document.getElementById('hist-edit-modal').classList.add('show');
@@ -25461,6 +25676,10 @@ function saveHistoryEdit() {
   const w = drunkWines.find(x => x.id === histEditId);
   if (!w) { closeModal('hist-edit-modal'); return; }
   w.companions = document.getElementById('hist-edit-with').value.trim();
+  w.rating = ratingVal['hist-edit'] || 0;
+  w.tnote = document.getElementById('hist-edit-tnote').value.trim().slice(0, 1000);
+  const prevPhoto = w.tphoto || null, newPhoto = tasteCommit('hist-edit');
+  w.tphoto = newPhoto; w.tcloud = !!newPhoto && (newPhoto === prevPhoto ? !!w.tcloud : photoCloudOn());
   w.occasions = [...document.querySelectorAll('#hist-edit-occasions .occ-chip.active')].map(c => c.getAttribute('data-occ'));
   saveDrunk();
   closeModal('hist-edit-modal');
@@ -26959,7 +27178,7 @@ async function exportPDF() {
 
 function buildBackupObject(withPhotos) {
   const o = { app: 'mywhiskey', version: 2, dv: 2, exportedAt: new Date().toISOString(), wines, wishes, drunkWines, tastings, racks: settings.racks || [], cellars: settings.cellars || [], owner: settings.owner || '' };
-  o.photos = withPhotos === false ? {} : Object.fromEntries(wines.filter(w => w.photo && photoCache.has(w.photo)).map(w => [w.photo, photoCache.get(w.photo)]));
+  o.photos = withPhotos === false ? {} : Object.fromEntries(wines.map(w => w.photo).concat(drunkWines.map(d => d.tphoto)).filter(id => id && photoCache.has(id)).map(id => [id, photoCache.get(id)]));
   return o;
 }
 async function exportJSON() {
@@ -27003,7 +27222,7 @@ function importBackupData(data) {
       if (nw) { wines = nw; save(); restorePhotos(data.photos, nw).then(() => { try { rerenderActive(); } catch (e) {} }); }
       if (nwish) { wishes = nwish; saveWishes(); }
       if (Array.isArray(data.tastings)) { tastings = cleanTastings(data.tastings); saveTastings(); }
-      if (nd) { drunkWines = nd; saveDrunk(); }
+      if (nd) { drunkWines = nd; saveDrunk(); restorePhotos(data.photos, nd).then(() => { try { rerenderActive(); } catch (e) {} }); }
       if (Array.isArray(data.racks)) { settings.cellars = cleanCellars(data.cellars); settings.racks = cleanRacks(data.racks); fixRackCellars(); saveSettings(); }
       if (typeof data.owner === 'string') { settings.owner = cleanStr(data.owner, 60); saveSettings(); }
       renderKeller();
