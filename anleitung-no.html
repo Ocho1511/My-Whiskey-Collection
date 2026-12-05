@@ -285,6 +285,7 @@
 </ul>
 <h3>Lagringssted</h3>
 <p><em>Kun denne enheten</em> eller <em>Sky</em> (synk-kode, <a href="#sync">avsnitt 13</a>).</p>
+<!--cloud--><p>Med <em>Sky</em> valgt finner du her også <em>Skyversjoner</em>, som henter tilbake tidligere versjoner fra de siste 30 dagene (<a href="#sync">avsnitt 13</a>).</p>
 <h3>KI-kreditter (bare iPhone-appen)</h3>
 <p>Viser gjenværende KI-skanninger, enhets-ID-en og – ved behov – <em>Legg til kreditter</em> eller en opplåsingskode. Se <a href="#privacy">avsnitt 14</a>.</p>
 <h3>Whiskydatabase</h3>
@@ -298,6 +299,7 @@
 
 <!-- ───────────────── 13 ───────────────── -->
 <h2 id="sync">13. Synkronisere to enheter</h2>
+<p><strong>Skysikkerhetskopi:</strong> Ved oppstart foreslår appen å sikkerhetskopiere samlingen din i skyen (<em>Slå på sikkerhetskopi i skyen</em>). Det opprettes automatisk en tilfeldig synk-kode, så du trenger ikke skrive inn noe. Med <em>Senere</em> spør appen på nytt etter 14 dager, med <em>Ikke spør igjen</em> aldri mer, og med <em>Jeg har allerede en kode</em> skriver du inn en eksisterende kode. Du kan også sette opp skyen manuelt når som helst (trinn nedenfor).</p>
 
 <ol>
 <li><strong>Første enhet:</strong> Oppsett → Lagringssted → <em>Sky</em> → <em>Opprett ny synk-kode</em>. Koden vises på skjermen; med <em>Lagre koden via e-post</em> sender du den til deg selv.</li>
@@ -305,6 +307,12 @@
 <li>Etter det synkroniserer begge enhetene automatisk (f.eks. når appen åpnes); <em>Synkroniser nå</em> utløser det for hånd. Regelen er: <strong>den siste endringen vinner</strong>.</li>
 </ol>
 <p>Whiskyer, ønskeliste, historikk, hyller og innstillinger som språk og valuta synkroniseres. Egne oppskrifter, favoritter og ingredienshyllen synkroniseres også. <strong>Synkroniseres ikke</strong> gjør egne bilder og enhetsspesifikke data. Alle som kjenner koden din kan se whiskyene dine – del den bare med personer du stoler på. Ta også en JSON-sikkerhetskopi.</p>
+<h3>Ny iPhone: finne sikkerhetskopien igjen</h3>
+<p>I iPhone-appen lagres synk-koden i tillegg i iCloud-nøkkelring. Hvis du logger inn på en ny iPhone med samme Apple-ID og iCloud-nøkkelring er slått på, finner appen koden selv og tilbyr å laste inn sikkerhetskopien (<em>Last inn kopi</em>). Det kan ta noen minutter før nøkkelringen er synkronisert. Hvis det ikke fungerer, skriver du inn koden manuelt. Nettversjonen (Safari, Hjem-skjerm) har ikke tilgang til nøkkelringen; der trenger du koden selv.</p>
+<h3>Skyversjoner</h3>
+<p>Skyen beholder tidligere versjoner av samlingen din i 30 dager. Én gang per dag lagrer den tilstanden fra før dagens første endringer som en versjon, og også før et kraftig fall ville overskrive skyen. Du finner listen med dato og antall whiskyer under Oppsett → Lagringssted → <em>Sky</em> → <em>Skyversjoner</em>. Et trykk på en oppføring gjenoppretter den versjonen; appen spør først. Den gjeldende versjonen erstattes og blir selv tilgjengelig som en versjon.</p>
+<h3>Beskyttelse mot datatap</h3>
+<p>Hvis en enhet plutselig har langt færre whiskyer enn skyen (under halvparten), for eksempel etter bytte av enhet med en tom app, overskriver den ikke bare skyen. Appen spør om skyversjonen skal lastes inn på enheten (anbefalt). Bare hvis du avslår og uttrykkelig bekrefter overskriving, erstattes skyen; den forrige versjonen er tilgjengelig i 30 dager. Når skysikkerhetskopi er slått på, erstatter også en JSON-import skyversjonen; appen gjør deg oppmerksom på det.</p>
 
 <!-- ───────────────── 14 ───────────────── -->
 <h2 id="privacy">14. KI, personvern og kostnader</h2>

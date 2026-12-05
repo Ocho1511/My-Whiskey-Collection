@@ -279,6 +279,7 @@
 </ul>
 <h3>Storage</h3>
 <p><em>This device only</em> or <em>Cloud</em> (sync code, <a href="#sync">section 13</a>).</p>
+<!--cloud--><p>With <em>Cloud</em> selected you will also find <em>Cloud versions</em> here, which bring back earlier versions from the last 30 days (<a href="#sync">section 13</a>).</p>
 <h3>AI credits (iPhone app only)</h3>
 <p>Shows the remaining AI scans, the device ID and – when needed – <em>Add credits</em> or an unlock code. See <a href="#privacy">section 14</a>.</p>
 <h3>Whiskey database</h3>
@@ -292,6 +293,7 @@
 
 <!-- ───────────────── 13 ───────────────── -->
 <h2 id="sync">13. Syncing two devices</h2>
+<p><strong>Cloud backup:</strong> At start the app suggests backing up your collection to the cloud (<em>Turn on cloud backup</em>). A random sync code is created automatically, so you do not have to type anything. With <em>Later</em> the app asks again after 14 days, with <em>Don't ask again</em> never again, and with <em>I already have a code</em> you enter an existing code. You can also set up the cloud by hand at any time (steps below).</p>
 
 <ol>
 <li><strong>First device:</strong> Setup → Storage → <em>Cloud</em> → <em>Create new sync code</em>. The code appears on screen; with <em>Save code via email</em> you send it to yourself.</li>
@@ -299,6 +301,12 @@
 <li>After that both devices sync automatically (e.g. when the app is opened); <em>Sync now</em> triggers it by hand. The rule is: <strong>the latest change wins</strong>.</li>
 </ol>
 <p>Whiskeys, wishlist, history, racks, recipes, favourites, ingredient shelf and settings such as language and currency are synchronised. <strong>Not synchronised</strong> are own photos and device-specific data. Anyone who knows your code can see your whiskeys – only share it with people you trust. Also keep a JSON backup.</p>
+<h3>New iPhone: finding your backup again</h3>
+<p>In the iPhone app the sync code is also kept in iCloud Keychain. If you sign in on a new iPhone with the same Apple ID and iCloud Keychain is turned on, the app finds the code by itself and offers to load the backup (<em>Load backup</em>). The Keychain can take a few minutes to sync. If it does not work, enter the code by hand. The web version (Safari, Home Screen) has no Keychain access; there you need the code yourself.</p>
+<h3>Cloud versions</h3>
+<p>The cloud keeps earlier versions of your collection for 30 days. Once a day it stores the state from before that day's first changes as a version, and also before a sharp drop would overwrite the cloud. You find the list with date and number of whiskeys under Setup → Storage → <em>Cloud</em> → <em>Cloud versions</em>. Tapping an entry restores that version; the app asks first. The current version is replaced and itself stays available as a version.</p>
+<h3>Protection against data loss</h3>
+<p>If a device suddenly has far fewer whiskeys than the cloud (less than half), for example after switching devices with an empty app, it does not simply overwrite the cloud. The app asks whether to load the cloud version onto the device (recommended). Only if you decline and explicitly confirm overwriting is the cloud replaced; the previous version stays available for 30 days. With cloud backup on, a JSON import also replaces the cloud version; the app points this out.</p>
 
 <!-- ───────────────── 14 ───────────────── -->
 <h2 id="privacy">14. AI, privacy and costs</h2>

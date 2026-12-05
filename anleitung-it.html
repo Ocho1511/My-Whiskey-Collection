@@ -275,6 +275,7 @@
 </ul>
 <h3>Archiviazione</h3>
 <p><em>Solo questo dispositivo</em> oppure <em>Cloud</em> (codice di sync, <a href="#sync">sezione 13</a>).</p>
+<!--cloud--><p>Con <em>Cloud</em> selezionato trovi qui anche <em>Versioni nel cloud</em>, con cui recuperi le versioni precedenti degli ultimi 30 giorni (<a href="#sync">sezione 13</a>).</p>
 <h3>Crediti IA (solo app per iPhone)</h3>
 <p>Mostra le scansioni IA rimanenti, l'ID del dispositivo e – quando serve – <em>Ricarica crediti</em> o un codice di sblocco. Vedi <a href="#privacy">sezione 14</a>.</p>
 <h3>Database whisky</h3>
@@ -288,6 +289,7 @@
 
 <!-- ───────────────── 11 ───────────────── -->
 <h2 id="sync">13. Sincronizzare due dispositivi</h2>
+<p><strong>Backup nel cloud:</strong> All'avvio l'app ti propone di salvare la tua collezione nel cloud (<em>Attiva il backup nel cloud</em>). Viene creato automaticamente un codice di sync casuale, quindi non devi digitare nulla. Con <em>Più tardi</em> l'app lo richiede dopo 14 giorni, con <em>Non chiedere più</em> mai più, e con <em>Ho già un codice</em> inserisci un codice esistente. Puoi anche configurare il cloud a mano in qualsiasi momento (passaggi qui sotto).</p>
 
 <ol>
 <li><strong>Primo dispositivo:</strong> Opzioni → Archiviazione → <em>Cloud</em> → <em>Crea nuovo codice di sync</em>. Il codice appare sullo schermo; con <em>Salva il codice via e-mail</em> lo invii a te stesso.</li>
@@ -295,6 +297,12 @@
 <li>Poi entrambi i dispositivi si sincronizzano automaticamente (ad es. all'apertura dell'app); <em>Sincronizza ora</em> lo avvia a mano. La regola è: <strong>vince la modifica più recente</strong>.</li>
 </ol>
 <p>Vengono sincronizzati whisky, lista desideri, cronologia, scaffali e impostazioni come lingua e valuta. <strong>Non vengono sincronizzate</strong> le foto personali e i dati specifici del dispositivo. Chiunque conosca il tuo codice può vedere i tuoi whisky – condividilo solo con persone di fiducia. Tieni anche un backup JSON.</p>
+<h3>Nuovo iPhone: ritrovare il backup</h3>
+<p>Nell'app per iPhone il codice di sync viene salvato anche nel Portachiavi iCloud. Se accedi a un nuovo iPhone con lo stesso ID Apple e il Portachiavi iCloud è attivo, l'app trova il codice da sola e si offre di caricare il backup (<em>Carica backup</em>). La sincronizzazione del Portachiavi può richiedere qualche minuto. Se non funziona, inserisci il codice a mano. La versione web (Safari, schermata Home) non ha accesso al Portachiavi; lì il codice ti serve di persona.</p>
+<h3>Versioni nel cloud</h3>
+<p>Il cloud conserva le versioni precedenti della tua collezione per 30 giorni. Una volta al giorno salva come versione lo stato precedente alle prime modifiche di quel giorno, e anche prima che un calo brusco sovrascriva il cloud. Trovi l'elenco con data e numero di whisky in Opzioni → Archiviazione → <em>Cloud</em> → <em>Versioni nel cloud</em>. Toccando una voce si ripristina quella versione; l'app chiede prima conferma. La versione attuale viene sostituita e resta a sua volta disponibile come versione.</p>
+<h3>Protezione contro la perdita di dati</h3>
+<p>Se un dispositivo ha all'improvviso molti meno whisky del cloud (meno della metà), per esempio dopo un cambio di dispositivo con l'app vuota, non sovrascrive semplicemente il cloud. L'app chiede se caricare lo stato del cloud sul dispositivo (consigliato). Solo se rifiuti e confermi esplicitamente la sovrascrittura, il cloud viene sostituito; lo stato precedente resta disponibile come versione per 30 giorni. Con il backup nel cloud attivo, anche un'importazione JSON sostituisce la versione nel cloud; l'app te lo segnala.</p>
 
 <!-- ───────────────── 12 ───────────────── -->
 <h2 id="privacy">14. IA, privacy e costi</h2>

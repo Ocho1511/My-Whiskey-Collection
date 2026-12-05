@@ -285,6 +285,7 @@
 </ul>
 <h3>Armazenamento</h3>
 <p><em>Apenas este dispositivo</em> ou <em>Nuvem</em> (código de sincronização, <a href="#sync">secção 13</a>).</p>
+<!--cloud--><p>Com <em>Nuvem</em> selecionada, encontra aqui também as <em>Versões da nuvem</em>, que recuperam versões anteriores dos últimos 30 dias (<a href="#sync">secção 13</a>).</p>
 <h3>Créditos de IA (apenas app para iPhone)</h3>
 <p>Mostra as digitalizações de IA restantes, o ID do dispositivo e – quando necessário – <em>Carregar créditos</em> ou um código de desbloqueio. Ver <a href="#privacy">secção 14</a>.</p>
 <h3>Base de dados de whiskies</h3>
@@ -298,6 +299,7 @@
 
 <!-- ───────────────── 13 ───────────────── -->
 <h2 id="sync">13. Sincronizar dois dispositivos</h2>
+<p><strong>Cópia de segurança na nuvem:</strong> Ao iniciar, a app sugere guardar a sua coleção na nuvem (<em>Ativar cópia de segurança na nuvem</em>). É criado automaticamente um código de sincronização aleatório, por isso não tem de escrever nada. Com <em>Mais tarde</em>, a app volta a perguntar passados 14 dias, com <em>Não perguntar novamente</em> nunca mais, e com <em>Já tenho um código</em> introduz um código existente. Também pode configurar a nuvem manualmente a qualquer momento (passos abaixo).</p>
 
 <ol>
 <li><strong>Primeiro dispositivo:</strong> Definições → Armazenamento → <em>Nuvem</em> → <em>Criar novo código de sincronização</em>. O código aparece no ecrã; com <em>Guardar código por e-mail</em> envia-o a si próprio.</li>
@@ -305,6 +307,12 @@
 <li>Depois os dois dispositivos sincronizam automaticamente (p. ex. ao abrir a app); <em>Sincronizar agora</em> aciona-o à mão. A regra é: <strong>ganha a última alteração</strong>.</li>
 </ol>
 <p>São sincronizados whiskies, lista de desejos, histórico, prateleiras e definições como idioma e moeda. Também são sincronizados as suas receitas, os favoritos e a prateleira de ingredientes. <strong>Não são sincronizados</strong> as fotos próprias nem os dados específicos do dispositivo. Quem souber o seu código pode ver os seus whiskies – partilhe-o apenas com pessoas de confiança. Guarde também uma cópia JSON.</p>
+<h3>Novo iPhone: voltar a encontrar a cópia de segurança</h3>
+<p>Na app para iPhone, o código de sincronização é também guardado no Porta-chaves do iCloud. Se iniciar sessão num novo iPhone com o mesmo ID Apple e o Porta-chaves do iCloud estiver ativado, a app encontra o código sozinha e propõe carregar a cópia de segurança (<em>Carregar cópia</em>). A sincronização do Porta-chaves pode demorar alguns minutos. Se não funcionar, introduza o código manualmente. A versão web (Safari, ecrã principal) não tem acesso ao Porta-chaves; aí precisa de ter o código consigo.</p>
+<h3>Versões da nuvem</h3>
+<p>A nuvem guarda versões anteriores da sua coleção durante 30 dias. Uma vez por dia, guarda como versão o estado anterior às primeiras alterações desse dia, e também antes de uma redução acentuada substituir a nuvem. Encontra a lista com a data e o número de whiskies em Definições → Armazenamento → <em>Nuvem</em> → <em>Versões da nuvem</em>. Tocar numa entrada restaura essa versão; a app pergunta primeiro. A versão atual é substituída e fica ela própria disponível como versão.</p>
+<h3>Proteção contra perda de dados</h3>
+<p>Se um dispositivo tiver de repente muito menos whiskies do que a nuvem (menos de metade), por exemplo após mudar de dispositivo com a app vazia, não substitui simplesmente a nuvem. A app pergunta se deve carregar a versão da nuvem para o dispositivo (recomendado). Só se recusar e confirmar expressamente a substituição é que a nuvem é substituída; a versão anterior fica disponível durante 30 dias. Com a cópia de segurança na nuvem ativada, uma importação JSON também substitui a versão da nuvem; a app avisa-o disso.</p>
 
 <!-- ───────────────── 14 ───────────────── -->
 <h2 id="privacy">14. IA, privacidade e custos</h2>

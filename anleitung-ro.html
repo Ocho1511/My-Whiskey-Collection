@@ -272,6 +272,7 @@
 </ul>
 <h3>Stocare</h3>
 <p><em>Doar acest dispozitiv</em> sau <em>Cloud</em> (cod de sincronizare, <a href="#sync">secțiunea 13</a>).</p>
+<!--cloud--><p>Cu <em>Cloud</em> selectat, găsești aici și <em>Versiuni în cloud</em>, cu care readuci stări anterioare din ultimele 30 de zile (<a href="#sync">secțiunea 13</a>).</p>
 <h3>Credite IA (doar aplicația pentru iPhone)</h3>
 <p>Arată scanările IA rămase, ID-ul dispozitivului și – la nevoie – <em>Reîncarcă credite</em> sau un cod de deblocare. Vezi <a href="#privacy">secțiunea 14</a>.</p>
 <h3>Bază de date whisky</h3>
@@ -285,6 +286,7 @@
 
 <!-- ───────────────── 13 ───────────────── -->
 <h2 id="sync">13. Sincronizarea a două dispozitive</h2>
+<p><strong>Backup în cloud:</strong> La pornire, aplicația îți propune să salvezi colecția în cloud (<em>Activează backup-ul în cloud</em>). Un cod de sincronizare aleatoriu este creat automat, deci nu trebuie să tastezi nimic. Cu <em>Mai târziu</em> aplicația întreabă din nou după 14 zile, cu <em>Nu mă mai întreba</em> niciodată, iar cu <em>Am deja un cod</em> introduci un cod existent. Poți configura cloudul și manual oricând (pașii de mai jos).</p>
 
 <ol>
 <li><strong>Primul dispozitiv:</strong> Setări → Stocare → <em>Cloud</em> → <em>Creează un cod de sincronizare nou</em>. Codul apare pe ecran; cu <em>Salvează codul prin e-mail</em> ți-l trimiți ție.</li>
@@ -292,6 +294,12 @@
 <li>După aceea, ambele dispozitive se sincronizează automat (de ex. la deschiderea aplicației); <em>Sincronizează acum</em> o declanșează manual. Regula este: <strong>câștigă cea mai recentă modificare</strong>.</li>
 </ol>
 <p>Whisky-urile, lista de dorințe, istoricul, rafturile și setări precum limba și moneda sunt sincronizate. <strong>Nu sunt sincronizate</strong> fotografiile proprii și datele specifice dispozitivului. Oricine îți cunoaște codul îți poate vedea whisky-urile – partajează-l doar cu persoane în care ai încredere. Păstrează și un backup JSON.</p>
+<h3>iPhone nou: regăsirea backup-ului</h3>
+<p>În aplicația pentru iPhone, codul de sincronizare este păstrat suplimentar în iCloud Keychain. Dacă te conectezi pe un iPhone nou cu același Apple ID și iCloud Keychain este activat, aplicația găsește singură codul și se oferă să încarce backup-ul (<em>Încarcă backup-ul</em>). Sincronizarea Keychain poate dura câteva minute. Dacă nu funcționează, introdu codul manual. Versiunea web (Safari, ecranul principal) nu are acces la Keychain; acolo ai nevoie tu însuți de cod.</p>
+<h3>Versiuni în cloud</h3>
+<p>Cloudul păstrează stări anterioare ale colecției tale timp de 30 de zile. O dată pe zi salvează ca versiune starea dinaintea primelor modificări ale zilei respective, precum și înainte ca o scădere bruscă să suprascrie cloudul. Găsești lista cu data și numărul de whisky-uri la Setări → Stocare → <em>Cloud</em> → <em>Versiuni în cloud</em>. O atingere pe o intrare restaurează acea stare; aplicația te întreabă mai întâi. Starea curentă este înlocuită și rămâne ea însăși disponibilă ca versiune.</p>
+<h3>Protecție împotriva pierderii datelor</h3>
+<p>Dacă un dispozitiv are brusc mult mai puține whisky-uri decât cloudul (mai puțin de jumătate), de exemplu după schimbarea dispozitivului cu o aplicație goală, nu suprascrie pur și simplu cloudul. Aplicația întreabă dacă să încarce starea din cloud pe dispozitiv (recomandat). Doar dacă refuzi și confirmi explicit suprascrierea, cloudul este înlocuit; starea anterioară rămâne disponibilă 30 de zile ca versiune. Cu backup-ul în cloud activat, un import JSON înlocuiește și el starea din cloud; aplicația te avertizează în acest sens.</p>
 
 <!-- ───────────────── 14 ───────────────── -->
 <h2 id="privacy">14. IA, confidențialitate și costuri</h2>

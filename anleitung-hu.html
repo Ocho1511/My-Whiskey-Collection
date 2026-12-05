@@ -290,6 +290,7 @@
 </ul>
 <h3>Tárolás helye</h3>
 <p><em>Csak ezen az eszközön</em> vagy <em>Felhő</em> (szinkronkód, <a href="#sync">13. fejezet</a>).</p>
+<!--cloud--><p>Ha a <em>Felhő</em> van kiválasztva, itt találod a <em>Felhőverziók</em> funkciót is, amellyel visszahozhatod a legutóbbi 30 nap korábbi állapotait (<a href="#sync">13. fejezet</a>).</p>
 <h3>MI-kreditek (csak az iPhone-alkalmazásban)</h3>
 <p>Mutatja a hátralévő MI-beolvasásokat, az eszközazonosítót és – szükség esetén – a <em>Kredit feltöltése</em> lehetőséget vagy egy feloldó kódot. Lásd a <a href="#privacy">14. fejezetet</a>.</p>
 <h3>Whiskyadatbázis</h3>
@@ -304,6 +305,7 @@
 
 <!-- ───────────────── 13 ───────────────── -->
 <h2 id="sync">13. Két eszköz szinkronizálása</h2>
+<p><strong>Felhős mentés:</strong> Indításkor az alkalmazás felajánlja, hogy a gyűjteményedet a felhőbe mentse (<em>Felhős biztonsági mentés bekapcsolása</em>). Automatikusan létrejön egy véletlenszerű szinkronkód, nem kell semmit begépelned. A <em>Később</em> választásakor az alkalmazás 14 nap múlva újra rákérdez, a <em>Ne kérdezd többé</em> esetén soha többé, a <em>Már van kódom</em> gombbal pedig egy meglévő kódot adhatsz meg. A felhőt bármikor kézzel is beállíthatod (lépések lent).</p>
 
 <ol>
 <li><strong>Első eszköz:</strong> Beállítások → Tárolás helye → <em>Felhő</em> → <em>Új szinkronkód létrehozása</em>. A kód megjelenik a képernyőn; a <em>Kód mentése e-mailben</em> gombbal elküldheted magadnak.</li>
@@ -311,6 +313,12 @@
 <li>Ezután mindkét eszköz automatikusan szinkronizál (pl. az alkalmazás megnyitásakor); a <em>Szinkronizálás most</em> kézzel indítja el. A szabály: <strong>a legújabb módosítás nyer</strong>.</li>
 </ol>
 <p>A whiskyk, a kívánságlista, a napló, a polcok, a saját receptek, a kedvenc receptek, a hozzávalópolc és az olyan beállítások, mint a nyelv és a pénznem, szinkronizálódnak. <strong>Nem szinkronizálódnak</strong> a saját fotók és az eszközspecifikus adatok. Aki ismeri a kódodat, láthatja a whiskyidet – csak megbízható személyekkel oszd meg. Emellett tarts egy JSON biztonsági mentést is.</p>
+<h3>Új iPhone: a mentés újbóli megtalálása</h3>
+<p>Az iPhone-alkalmazásban a szinkronkódot az iCloud-kulcskarika is megőrzi. Ha új iPhone-on ugyanazzal az Apple-azonosítóval jelentkezel be, és az iCloud-kulcskarika be van kapcsolva, az alkalmazás magától megtalálja a kódot, és felajánlja a mentés betöltését (<em>Mentés betöltése</em>). A kulcskarika szinkronizálása eltarthat néhány percig. Ha nem működik, add meg a kódot kézzel. A webes verzió (Safari, kezdőképernyő) nem fér hozzá a kulcskarikához; ott magadnak kell tudnod a kódot.</p>
+<h3>Felhőverziók</h3>
+<p>A felhő 30 napig megőrzi a gyűjteményed korábbi állapotait. Naponta egyszer verzióként elmenti a nap első módosításai előtti állapotot, továbbá akkor is, ha egy erős visszaesés felülírná a felhőt. A dátummal és a whiskyk számával ellátott listát a Beállítások → Tárolás helye → <em>Felhő</em> → <em>Felhőverziók</em> menüben találod. Egy bejegyzésre koppintva az az állapot áll vissza; az alkalmazás előtte rákérdez. A jelenlegi állapot lecserélődik, és maga is verzióként megmarad.</p>
+<h3>Védelem az adatvesztés ellen</h3>
+<p>Ha egy eszközön hirtelen sokkal kevesebb whisky van, mint a felhőben (kevesebb mint a fele), például eszközcsere után üres alkalmazással, akkor nem írja felül egyszerűen a felhőt. Az alkalmazás megkérdezi, betöltse-e a felhő állapotát az eszközre (ajánlott). Csak ha ezt elutasítod, és kifejezetten megerősíted a felülírást, cserélődik le a felhő; az előző állapot 30 napig verzióként megmarad. Bekapcsolt felhős mentés mellett a JSON-importálás is felülírja a felhő állapotát; az alkalmazás erre figyelmeztet.</p>
 
 <!-- ───────────────── 14 ───────────────── -->
 <h2 id="privacy">14. MI, adatvédelem és költségek</h2>

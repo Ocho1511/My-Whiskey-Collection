@@ -275,6 +275,7 @@
 </ul>
 <h3>Stockage</h3>
 <p><em>Cet appareil uniquement</em> ou <em>Cloud</em> (code de sync, <a href="#sync">section 13</a>).</p>
+<!--cloud--><p>Avec <em>Cloud</em> sélectionné, vous trouvez aussi ici les <em>Versions cloud</em>, qui permettent de récupérer des états antérieurs des 30 derniers jours (<a href="#sync">section 13</a>).</p>
 <h3>Crédits IA (app iPhone uniquement)</h3>
 <p>Affiche les scans IA restants, l'ID de l'appareil et – si nécessaire – <em>Recharger des crédits</em> ou un code de déverrouillage. Voir <a href="#privacy">section 14</a>.</p>
 <h3>Base de whiskies</h3>
@@ -288,6 +289,7 @@
 
 <!-- ───────────────── 11 ───────────────── -->
 <h2 id="sync">13. Synchroniser deux appareils</h2>
+<p><strong>Sauvegarde cloud :</strong> Au démarrage, l'app vous propose de sauvegarder votre collection dans le cloud (<em>Activer la sauvegarde cloud</em>). Un code de sync aléatoire est créé automatiquement, vous n'avez rien à saisir. Avec <em>Plus tard</em>, l'app redemande après 14 jours, avec <em>Ne plus demander</em> plus jamais, et avec <em>J'ai déjà un code</em> vous saisissez un code existant. Vous pouvez aussi configurer le cloud à la main à tout moment (étapes ci-dessous).</p>
 
 <ol>
 <li><strong>Premier appareil :</strong> Réglages → Stockage → <em>Cloud</em> → <em>Créer un nouveau code de sync</em>. Le code s'affiche à l'écran ; avec <em>Sauvegarder le code par e-mail</em>, vous vous l'envoyez.</li>
@@ -295,6 +297,12 @@
 <li>Ensuite, les deux appareils se synchronisent automatiquement (p. ex. à l'ouverture de l'app) ; <em>Synchroniser maintenant</em> le déclenche à la main. La règle est : <strong>la modification la plus récente l'emporte</strong>.</li>
 </ol>
 <p>Les whiskies, la liste de souhaits, l'historique, les casiers et des réglages comme la langue et la devise sont synchronisés. Les photos personnelles et les données propres à l'appareil <strong>ne sont pas synchronisées</strong>. Toute personne qui connaît votre code peut voir vos whiskies – ne le partagez qu'avec des personnes de confiance. Conservez aussi une sauvegarde JSON.</p>
+<h3>Nouvel iPhone : retrouver votre sauvegarde</h3>
+<p>Dans l'app pour iPhone, le code de sync est aussi conservé dans le Trousseau iCloud. Si vous vous connectez sur un nouvel iPhone avec le même identifiant Apple et que le Trousseau iCloud est activé, l'app trouve le code toute seule et propose de charger la sauvegarde (<em>Charger la sauvegarde</em>). La synchronisation du Trousseau peut prendre quelques minutes. Si cela ne fonctionne pas, saisissez le code à la main. La version web (Safari, écran d’accueil) n'a pas accès au Trousseau ; vous y avez besoin du code vous-même.</p>
+<h3>Versions cloud</h3>
+<p>Le cloud conserve les états antérieurs de votre collection pendant 30 jours. Une fois par jour, il enregistre comme version l'état d'avant les premières modifications de la journée, ainsi qu'avant qu'une forte baisse n'écrase le cloud. Vous trouvez la liste avec la date et le nombre de whiskies sous Réglages → Stockage → <em>Cloud</em> → <em>Versions cloud</em>. Un appui sur une entrée restaure cet état ; l'app demande d'abord confirmation. L'état actuel est remplacé et reste lui-même disponible comme version.</p>
+<h3>Protection contre la perte de données</h3>
+<p>Si un appareil a soudain beaucoup moins de whiskies que le cloud (moins de la moitié), par exemple après un changement d'appareil avec une app vide, il n'écrase pas simplement le cloud. L'app demande si elle doit charger l'état du cloud sur l'appareil (recommandé). Le cloud n'est remplacé que si vous refusez et confirmez explicitement l'écrasement ; l'état précédent reste disponible 30 jours comme version. Avec la sauvegarde cloud activée, un import JSON remplace aussi l'état du cloud ; l'app vous en avertit.</p>
 
 <!-- ───────────────── 12 ───────────────── -->
 <h2 id="privacy">14. IA, confidentialité et coûts</h2>

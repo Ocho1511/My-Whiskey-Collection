@@ -284,6 +284,7 @@
 </ul>
 <h3>Tallennuspaikka</h3>
 <p><em>Vain tämä laite</em> tai <em>Pilvi</em> (synkronointikoodi, <a href="#sync">luku 13</a>).</p>
+<!--cloud--><p>Kun <em>Pilvi</em> on valittuna, löydät täältä myös <em>Pilviversiot</em>, joilla palautat aiempia versioita viimeisen 30 päivän ajalta (<a href="#sync">luku 13</a>).</p>
 <h3>Tekoälykrediitit (vain iPhone-sovellus)</h3>
 <p>Näyttää jäljellä olevat tekoälyskannaukset, laitetunnuksen ja – tarvittaessa – <em>Lisää krediittejä</em> tai avauskoodin. Katso <a href="#privacy">luku 14</a>.</p>
 <h3>Viskitietokanta</h3>
@@ -297,6 +298,7 @@
 
 <!-- ───────────────── 13 ───────────────── -->
 <h2 id="sync">13. Kahden laitteen synkronointi</h2>
+<p><strong>Pilvivarmuuskopiointi:</strong> Käynnistyksen yhteydessä sovellus ehdottaa kokoelmasi varmuuskopiointia pilveen (<em>Ota pilvivarmuuskopiointi käyttöön</em>). Satunnainen synkronointikoodi luodaan automaattisesti, joten sinun ei tarvitse kirjoittaa mitään. Valinnalla <em>Myöhemmin</em> sovellus kysyy uudelleen 14 päivän kuluttua, valinnalla <em>Älä kysy uudelleen</em> ei enää koskaan, ja valinnalla <em>Minulla on jo koodi</em> syötät olemassa olevan koodin. Voit myös ottaa pilven käyttöön käsin milloin tahansa (vaiheet alla).</p>
 
 <ol>
 <li><strong>Ensimmäinen laite:</strong> Asetukset → Tallennuspaikka → <em>Pilvi</em> → <em>Luo uusi synkronointikoodi</em>. Koodi näkyy näytöllä; <em>Tallenna koodi sähköpostiin</em> -toiminnolla lähetät sen itsellesi.</li>
@@ -304,6 +306,12 @@
 <li>Sen jälkeen molemmat laitteet synkronoituvat automaattisesti (esim. kun sovellus avataan); <em>Synkronoi nyt</em> käynnistää sen käsin. Sääntö on: <strong>viimeisin muutos voittaa</strong>.</li>
 </ol>
 <p>Viskit, toivelista, historia, hyllyt, omat reseptit, suosikit, ainesosahylly ja asetukset kuten kieli ja valuutta synkronoidaan. <strong>Ei synkronoida</strong> omia kuvia eikä laitekohtaisia tietoja. Jokainen, joka tietää koodisi, voi nähdä viskisi – jaa se vain luotettavien ihmisten kanssa. Pidä myös JSON-varmuuskopio.</p>
+<h3>Uusi iPhone: varmuuskopion löytäminen uudelleen</h3>
+<p>iPhone-sovelluksessa synkronointikoodi tallennetaan lisäksi iCloud-avainnippuun. Jos kirjaudut uudella iPhonella samalla Apple ID:llä ja iCloud-avainnippu on käytössä, sovellus löytää koodin itse ja tarjoutuu lataamaan varmuuskopion (<em>Lataa varmuuskopio</em>). Avainnipun synkronointi voi kestää muutaman minuutin. Jos se ei onnistu, syötä koodi käsin. Verkkoversiolla (Safari, Koti-valikko) ei ole pääsyä avainnippuun; siellä tarvitset koodin itse.</p>
+<h3>Pilviversiot</h3>
+<p>Pilvi säilyttää kokoelmasi aiempia versioita 30 päivän ajan. Kerran päivässä se tallentaa versioksi tilan ennen kyseisen päivän ensimmäisiä muutoksia, ja myös ennen kuin jyrkkä pudotus ylikirjoittaisi pilven. Löydät luettelon päivämäärineen ja viskien määrineen kohdasta Asetukset → Tallennuspaikka → <em>Pilvi</em> → <em>Pilviversiot</em>. Merkinnän napauttaminen palauttaa kyseisen version; sovellus kysyy ensin. Nykyinen versio korvataan, ja se säilyy itsekin versiona.</p>
+<h3>Suoja tietojen katoamista vastaan</h3>
+<p>Jos laitteella on yhtäkkiä paljon vähemmän viskejä kuin pilvessä (alle puolet), esimerkiksi laitteen vaihdon jälkeen tyhjällä sovelluksella, se ei yksinkertaisesti ylikirjoita pilveä. Sovellus kysyy, ladataanko pilven tila laitteelle (suositeltavaa). Vain jos kieltäydyt ja vahvistat ylikirjoituksen erikseen, pilvi korvataan; aiempi tila säilyy versiona 30 päivää. Kun pilvivarmuuskopiointi on käytössä, myös JSON-tuonti korvaa pilven tilan; sovellus huomauttaa tästä.</p>
 
 <!-- ───────────────── 14 ───────────────── -->
 <h2 id="privacy">14. Tekoäly, tietosuoja ja kustannukset</h2>

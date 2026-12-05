@@ -272,6 +272,7 @@
 </ul>
 <h3>Úložisko</h3>
 <p><em>Len toto zariadenie</em> alebo <em>Cloud</em> (synchronizačný kód, <a href="#sync">kapitola 13</a>).</p>
+<!--cloud--><p>Pri vybranej možnosti <em>Cloud</em> tu nájdete aj <em>Verzie v cloude</em>, pomocou ktorých vrátite skoršie stavy z posledných 30 dní (<a href="#sync">kapitola 13</a>).</p>
 <h3>Kredity AI (iba aplikácia pre iPhone)</h3>
 <p>Ukazuje zostávajúce skeny AI, ID zariadenia a – v prípade potreby – <em>Dobiť kredity</em> alebo odomykací kód. Pozri <a href="#privacy">kapitolu 14</a>.</p>
 <h3>Databáza whisky</h3>
@@ -285,6 +286,7 @@
 
 <!-- ───────────────── 13 ───────────────── -->
 <h2 id="sync">13. Synchronizácia dvoch zariadení</h2>
+<p><strong>Záloha v cloude:</strong> Pri spustení vám aplikácia navrhne zálohovať vašu zbierku do cloudu (<em>Zapnúť zálohu v cloude</em>). Náhodný synchronizačný kód sa vytvorí automaticky, nemusíte nič prepisovať. Pri voľbe <em>Neskôr</em> sa aplikácia opýta znova po 14 dňoch, pri voľbe <em>Už sa nepýtať</em> už nikdy, a pomocou <em>Kód už mám</em> zadáte existujúci kód. Cloud môžete aj kedykoľvek nastaviť ručne (kroky nižšie).</p>
 
 <ol>
 <li><strong>Prvé zariadenie:</strong> Nastavenia → Úložisko → <em>Cloud</em> → <em>Vytvoriť nový synchronizačný kód</em>. Kód sa zobrazí na obrazovke; pomocou <em>Uložiť kód e-mailom</em> si ho pošlete.</li>
@@ -292,6 +294,12 @@
 <li>Potom sa obe zariadenia synchronizujú automaticky (napr. pri otvorení aplikácie); <em>Synchronizovať teraz</em> to spustí ručne. Pravidlo znie: <strong>vyhráva najnovšia zmena</strong>.</li>
 </ol>
 <p>Synchronizujú sa whisky, zoznam želaní, história, regály a nastavenia ako jazyk a mena. <strong>Nesynchronizujú sa</strong> vlastné fotografie a dáta špecifické pre zariadenie. Ktokoľvek, kto pozná váš kód, môže vidieť vaše whisky – zdieľajte ho len s ľuďmi, ktorým dôverujete. Uchovávajte aj zálohu JSON.</p>
+<h3>Nový iPhone: opätovné nájdenie zálohy</h3>
+<p>V aplikácii pre iPhone sa synchronizačný kód ukladá navyše do Kľúčenky na iCloude. Ak sa na novom iPhone prihlásite rovnakým Apple ID a Kľúčenka na iCloude je zapnutá, aplikácia kód sama nájde a ponúkne načítanie zálohy (<em>Načítať zálohu</em>). Synchronizácia Kľúčenky môže trvať niekoľko minút. Ak to nefunguje, zadajte kód ručne. Webová verzia (Safari, plocha) k Kľúčenke prístup nemá; tam musíte kód poznať sami.</p>
+<h3>Verzie v cloude</h3>
+<p>Cloud uchováva skoršie stavy vašej zbierky 30 dní. Raz denne uloží ako verziu stav pred prvými zmenami toho dňa, a tiež predtým, než by silný pokles prepísal cloud. Zoznam s dátumom a počtom whisky nájdete v Nastavenia → Úložisko → <em>Cloud</em> → <em>Verzie v cloude</em>. Ťuknutie na položku obnoví tento stav; aplikácia sa predtým opýta. Aktuálny stav sa nahradí a sám zostane k dispozícii ako verzia.</p>
+<h3>Ochrana pred stratou dát</h3>
+<p>Ak má zariadenie náhle oveľa menej whisky než cloud (menej ako polovicu), napríklad po výmene zariadenia s prázdnou aplikáciou, cloud jednoducho neprepíše. Aplikácia sa opýta, či má stav z cloudu načítať do zariadenia (odporúčané). Len keď to odmietnete a prepísanie výslovne potvrdíte, cloud sa nahradí; predchádzajúci stav zostane 30 dní k dispozícii ako verzia. Pri zapnutej zálohe v cloude nahradí stav v cloude aj import JSON; aplikácia vás na to upozorní.</p>
 
 <!-- ───────────────── 14 ───────────────── -->
 <h2 id="privacy">14. AI, súkromie a náklady</h2>

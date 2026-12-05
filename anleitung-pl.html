@@ -290,6 +290,7 @@
 </ul>
 <h3>Miejsce zapisu</h3>
 <p><em>Tylko to urządzenie</em> lub <em>Chmura</em> (kod synchronizacji, <a href="#sync">rozdział 13</a>).</p>
+<!--cloud--><p>Przy wybranej opcji <em>Chmura</em> znajdziesz tu także <em>Wersje w chmurze</em>, dzięki którym przywrócisz wcześniejsze stany z ostatnich 30 dni (<a href="#sync">rozdział 13</a>).</p>
 <h3>Kredyty AI (tylko aplikacja na iPhone'a)</h3>
 <p>Pokazuje pozostałe skany AI, identyfikator urządzenia i – w razie potrzeby – <em>Dodaj kredyty</em> lub kod odblokowujący. Zobacz <a href="#privacy">rozdział 14</a>.</p>
 <h3>Baza whisky</h3>
@@ -304,6 +305,7 @@
 
 <!-- ───────────────── 13 ───────────────── -->
 <h2 id="sync">13. Synchronizacja dwóch urządzeń</h2>
+<p><strong>Kopia zapasowa w chmurze:</strong> Przy uruchomieniu aplikacja proponuje utworzenie kopii zapasowej twojej kolekcji w chmurze (<em>Włącz kopię zapasową w chmurze</em>). Losowy kod synchronizacji jest tworzony automatycznie, więc nie musisz niczego wpisywać. Po wybraniu <em>Później</em> aplikacja zapyta ponownie po 14 dniach, po wybraniu <em>Nie pytaj więcej</em> nigdy więcej, a przy <em>Mam już kod</em> wpisujesz istniejący kod. Chmurę możesz też w każdej chwili skonfigurować ręcznie (kroki poniżej).</p>
 
 <ol>
 <li><strong>Pierwsze urządzenie:</strong> Ustawienia → Miejsce zapisu → <em>Chmura</em> → <em>Utwórz nowy kod synchronizacji</em>. Kod pojawia się na ekranie; przez <em>Zapisz kod przez e-mail</em> wysyłasz go do siebie.</li>
@@ -311,6 +313,12 @@
 <li>Potem oba urządzenia synchronizują się automatycznie (np. przy otwarciu aplikacji); <em>Synchronizuj teraz</em> uruchamia to ręcznie. Zasada brzmi: <strong>wygrywa ostatnia zmiana</strong>.</li>
 </ol>
 <p>Synchronizowane są whisky, lista życzeń, historia, regały, własne przepisy, ulubione przepisy, półka ze składnikami i ustawienia takie jak język i waluta. <strong>Nie są synchronizowane</strong> własne zdjęcia i dane specyficzne dla urządzenia. Każdy, kto zna Twój kod, może zobaczyć Twoje whisky – udostępniaj go tylko zaufanym osobom. Miej też kopię JSON.</p>
+<h3>Nowy iPhone: odnajdywanie kopii zapasowej</h3>
+<p>W aplikacji na iPhone'a kod synchronizacji jest dodatkowo zapisywany w Pęku kluczy iCloud. Jeśli zalogujesz się na nowym iPhonie tym samym Apple ID, a Pęk kluczy iCloud jest włączony, aplikacja sama znajdzie kod i zaproponuje wczytanie kopii zapasowej (<em>Wczytaj kopię</em>). Synchronizacja Pęku kluczy może potrwać kilka minut. Jeśli to nie zadziała, wpisz kod ręcznie. Wersja webowa (Safari, ekran początkowy) nie ma dostępu do Pęku kluczy; tam musisz sam znać kod.</p>
+<h3>Wersje w chmurze</h3>
+<p>Chmura przechowuje wcześniejsze stany twojej kolekcji przez 30 dni. Raz dziennie zapisuje jako wersję stan sprzed pierwszych zmian tego dnia, a także zanim gwałtowny spadek nadpisałby chmurę. Listę z datą i liczbą whisky znajdziesz w Ustawienia → Miejsce zapisu → <em>Chmura</em> → <em>Wersje w chmurze</em>. Stuknięcie wpisu przywraca ten stan; aplikacja najpierw pyta o potwierdzenie. Bieżący stan zostaje zastąpiony i sam pozostaje dostępny jako wersja.</p>
+<h3>Ochrona przed utratą danych</h3>
+<p>Jeśli urządzenie nagle ma znacznie mniej whisky niż chmura (mniej niż połowę), na przykład po zmianie urządzenia z pustą aplikacją, nie nadpisuje po prostu chmury. Aplikacja pyta, czy wczytać stan z chmury na urządzenie (zalecane). Dopiero gdy odmówisz i wyraźnie potwierdzisz nadpisanie, chmura zostanie zastąpiona; poprzedni stan pozostaje dostępny przez 30 dni jako wersja. Przy włączonej kopii w chmurze import JSON również zastępuje stan w chmurze; aplikacja zwraca na to uwagę.</p>
 
 <!-- ───────────────── 14 ───────────────── -->
 <h2 id="privacy">14. AI, prywatność i koszty</h2>

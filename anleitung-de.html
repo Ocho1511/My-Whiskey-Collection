@@ -279,6 +279,7 @@
 </ul>
 <h3>Speicherort</h3>
 <p><em>Nur dieses Gerät</em> oder <em>Cloud</em> (Sync-Code, <a href="#sync">Abschnitt 13</a>).</p>
+<!--cloud--><p>Bei <em>Cloud</em> findest du hier außerdem <em>Cloud-Versionen</em>, mit denen du frühere Stände der letzten 30 Tage zurückholst (<a href="#sync">Abschnitt 13</a>).</p>
 <h3>KI-Guthaben (nur iPhone-App)</h3>
 <p>Zeigt die verbleibenden KI-Scans, die Gerätekennung und – nach Bedarf – <em>Guthaben aufladen</em> oder einen Freischaltcode. Siehe <a href="#privacy">Abschnitt 14</a>.</p>
 <h3>Whiskey-Datenbank</h3>
@@ -292,6 +293,7 @@
 
 <!-- ───────────────── 13 ───────────────── -->
 <h2 id="sync">13. Zwei Geräte synchronisieren</h2>
+<p><strong>Cloud-Sicherung:</strong> Beim Start schlägt dir die App vor, deine Sammlung in der Cloud zu sichern (<em>Cloud-Sicherung einschalten</em>). Dabei wird automatisch ein zufälliger Sync-Code erzeugt, du musst nichts eintippen. Mit <em>Später</em> fragt die App nach 14 Tagen erneut, mit <em>Nicht mehr fragen</em> nie wieder, und mit <em>Ich habe schon einen Code</em> gibst du einen vorhandenen Code ein. Du kannst die Cloud auch jederzeit von Hand einrichten (Schritte unten).</p>
 
 <ol>
 <li><strong>Erstes Gerät:</strong> Setup → Speicherort → <em>Cloud</em> → <em>Neuen Sync-Code erstellen</em>. Der Code erscheint auf dem Bildschirm; mit <em>Code per E-Mail sichern</em> schickst du ihn dir selbst.</li>
@@ -299,6 +301,12 @@
 <li>Danach gleichen beide Geräte automatisch ab (z. B. beim Öffnen der App); <em>Jetzt synchronisieren</em> stößt es von Hand an. Es gilt: <strong>die neueste Änderung gewinnt</strong>.</li>
 </ol>
 <p>Synchronisiert werden Whiskeys, Wunschliste, Historie, Regale, Rezepte, Favoriten, Zutatenregal und Einstellungen wie Sprache und Währung. <strong>Nicht synchronisiert</strong> werden eigene Fotos und gerätebezogene Angaben. Wer deinen Code kennt, kann deine Whiskeys sehen – gib ihn nur an Personen weiter, denen du vertraust. Sichere zusätzlich ein JSON Backup.</p>
+<h3>Neues iPhone: Sicherung wiederfinden</h3>
+<p>In der iPhone-App wird der Sync-Code zusätzlich im iCloud-Schlüsselbund abgelegt. Meldest du dich auf einem neuen iPhone mit derselben Apple-ID an und ist der iCloud-Schlüsselbund eingeschaltet, findet die App den Code selbst und bietet an, die Sicherung zu laden (<em>Sicherung laden</em>). Der Abgleich des Schlüsselbunds kann einige Minuten dauern. Klappt es nicht, gibst du den Code von Hand ein. In der Web-Version (Safari, Home-Bildschirm) gibt es den Schlüsselbund nicht; dort brauchst du den Code selbst.</p>
+<h3>Cloud-Versionen</h3>
+<p>Die Cloud behält frühere Stände deiner Sammlung 30 Tage lang. Einmal pro Tag legt sie den Stand von vor den ersten Änderungen dieses Tages als Version ab, außerdem bevor ein starker Rückgang die Cloud überschreiben würde. Die Liste mit Datum und Anzahl der Whiskeys findest du unter Setup → Speicherort → <em>Cloud</em> → <em>Cloud-Versionen</em>. Ein Tipp auf einen Eintrag stellt diesen Stand wieder her; die App fragt vorher nach. Der aktuelle Stand wird ersetzt und bleibt selbst als Version erhalten.</p>
+<h3>Schutz vor Datenverlust</h3>
+<p>Hat ein Gerät plötzlich viel weniger Whiskeys als die Cloud (weniger als die Hälfte), zum Beispiel nach einem Gerätewechsel mit leerer App, überschreibt es die Cloud nicht einfach. Die App fragt, ob sie den Cloud-Stand auf das Gerät laden soll (empfohlen). Nur wenn du das ablehnst und das Überschreiben ausdrücklich bestätigst, wird die Cloud ersetzt; der bisherige Stand bleibt 30 Tage als Version erhalten. Auch ein JSON-Import ersetzt bei eingeschalteter Cloud den Cloud-Stand; die App weist dich darauf hin.</p>
 
 <!-- ───────────────── 14 ───────────────── -->
 <h2 id="privacy">14. KI, Datenschutz und Kosten</h2>

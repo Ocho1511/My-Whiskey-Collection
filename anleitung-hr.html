@@ -272,6 +272,7 @@
 </ul>
 <h3>Pohrana</h3>
 <p><em>Samo ovaj uređaj</em> ili <em>Oblak</em> (kôd za sinkronizaciju, <a href="#sync">poglavlje 13</a>).</p>
+<!--cloud--><p>Kad je odabran <em>Oblak</em>, ovdje ćeš pronaći i <em>Verzije u oblaku</em> kojima vraćaš ranija stanja iz posljednjih 30 dana (<a href="#sync">odjeljak 13</a>).</p>
 <h3>UI krediti (samo aplikacija za iPhone)</h3>
 <p>Prikazuje preostala UI skeniranja, ID uređaja i – po potrebi – <em>Dodaj kredite</em> ili kôd za otključavanje. Vidi <a href="#privacy">poglavlje 14</a>.</p>
 <h3>Baza viskija</h3>
@@ -285,6 +286,7 @@
 
 <!-- ───────────────── 13 ───────────────── -->
 <h2 id="sync">13. Sinkronizacija dvaju uređaja</h2>
+<p><strong>Sigurnosna kopija u oblaku:</strong> Pri pokretanju aplikacija ti predlaže da svoju kolekciju spremiš u oblak (<em>Uključi sigurnosnu kopiju u oblaku</em>). Pritom se automatski stvara nasumični kôd za sinkronizaciju, ne moraš ništa upisivati. Sa <em>Kasnije</em> aplikacija ponovno pita nakon 14 dana, s <em>Ne pitaj više</em> nikad više, a s <em>Već imam kôd</em> upisuješ postojeći kôd. Oblak možeš postaviti i ručno u bilo kojem trenutku (koraci u nastavku).</p>
 
 <ol>
 <li><strong>Prvi uređaj:</strong> Postavke → Pohrana → <em>Oblak</em> → <em>Stvori novi kôd za sinkronizaciju</em>. Kôd se pojavljuje na zaslonu; s <em>Spremi kôd e-poštom</em> šaljete ga sebi.</li>
@@ -292,6 +294,12 @@
 <li>Nakon toga se oba uređaja sinkroniziraju automatski (npr. pri otvaranju aplikacije); <em>Sinkroniziraj sada</em> to pokreće ručno. Pravilo glasi: <strong>pobjeđuje najnovija promjena</strong>.</li>
 </ol>
 <p>Sinkroniziraju se viskiji, lista želja, povijest, police i postavke poput jezika i valute. <strong>Ne sinkroniziraju se</strong> vlastite fotografije i podaci specifični za uređaj. Svatko tko zna vaš kôd može vidjeti vaše viskije – dijelite ga samo s osobama kojima vjerujete. Čuvajte i JSON sigurnosnu kopiju.</p>
+<h3>Novi iPhone: ponovno pronalaženje sigurnosne kopije</h3>
+<p>U aplikaciji za iPhone kôd za sinkronizaciju dodatno se sprema u iCloud privjesak ključeva. Ako se na novom iPhoneu prijaviš istim Apple ID-jem, a iCloud privjesak ključeva je uključen, aplikacija sama pronalazi kôd i nudi učitavanje sigurnosne kopije (<em>Učitaj kopiju</em>). Usklađivanje privjeska ključeva može potrajati nekoliko minuta. Ako ne uspije, upiši kôd ručno. Web-verzija (Safari, početni zaslon) nema pristup privjesku ključeva; ondje ti je kôd potreban sam.</p>
+<h3>Verzije u oblaku</h3>
+<p>Oblak čuva ranija stanja tvoje kolekcije 30 dana. Jednom dnevno sprema stanje prije prvih promjena tog dana kao verziju, a također i prije nego što bi nagli pad prebrisao oblak. Popis s datumom i brojem viskija pronaći ćeš pod Postavke → Pohrana → <em>Oblak</em> → <em>Verzije u oblaku</em>. Dodir na unos vraća to stanje; aplikacija prije toga pita. Trenutno stanje se zamjenjuje i samo ostaje dostupno kao verzija.</p>
+<h3>Zaštita od gubitka podataka</h3>
+<p>Ako uređaj odjednom ima mnogo manje viskija nego oblak (manje od polovice), na primjer nakon zamjene uređaja s praznom aplikacijom, ne prebrisuje oblak jednostavno. Aplikacija pita treba li stanje iz oblaka učitati na uređaj (preporučeno). Tek ako to odbiješ i izričito potvrdiš prebrisivanje, oblak se zamjenjuje; prethodno stanje ostaje dostupno 30 dana kao verzija. Kad je sigurnosna kopija u oblaku uključena, i JSON uvoz zamjenjuje stanje u oblaku; aplikacija te na to upozorava.</p>
 
 <!-- ───────────────── 14 ───────────────── -->
 <h2 id="privacy">14. UI, privatnost i troškovi</h2>

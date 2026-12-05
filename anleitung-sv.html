@@ -284,6 +284,7 @@
 </ul>
 <h3>Lagringsplats</h3>
 <p><em>Endast denna enhet</em> eller <em>Moln</em> (synk-kod, <a href="#sync">avsnitt 13</a>).</p>
+<!--cloud--><p>När <em>Moln</em> är valt hittar du här dessutom <em>Molnversioner</em>, som hämtar tillbaka tidigare versioner från de senaste 30 dagarna (<a href="#sync">avsnitt 13</a>).</p>
 <h3>AI-kreditter (endast iPhone-appen)</h3>
 <p>Visar de återstående AI-skanningarna, enhets-ID:t och – vid behov – <em>Lägg till kreditter</em> eller en upplåsningskod. Se <a href="#privacy">avsnitt 14</a>.</p>
 <h3>Whiskydatabas</h3>
@@ -297,6 +298,7 @@
 
 <!-- ───────────────── 13 ───────────────── -->
 <h2 id="sync">13. Synka två enheter</h2>
+<p><strong>Molnbackup:</strong> Vid start föreslår appen att du säkerhetskopierar din samling i molnet (<em>Aktivera molnbackup</em>). En slumpmässig synk-kod skapas automatiskt, så du behöver inte skriva något. Med <em>Senare</em> frågar appen igen efter 14 dagar, med <em>Fråga inte igen</em> aldrig mer, och med <em>Jag har redan en kod</em> anger du en befintlig kod. Du kan också när som helst ställa in molnet för hand (stegen nedan).</p>
 
 <ol>
 <li><strong>Första enheten:</strong> Setup → Lagringsplats → <em>Moln</em> → <em>Skapa ny synk-kod</em>. Koden visas på skärmen; med <em>Spara koden via e-post</em> skickar du den till dig själv.</li>
@@ -304,6 +306,12 @@
 <li>Därefter synkas båda enheterna automatiskt (t.ex. när appen öppnas); <em>Synkronisera nu</em> startar det för hand. Regeln är: <strong>den senaste ändringen vinner</strong>.</li>
 </ol>
 <p>Whiskyer, önskelista, historik, hyllor, egna recept, favoriter, ingredienshylla och inställningar som språk och valuta synkas. <strong>Synkas inte</strong> gör egna foton och enhetsspecifika data. Den som känner till din kod kan se dina whiskyer – dela den bara med personer du litar på. Behåll också en JSON-säkerhetskopia.</p>
+<h3>Ny iPhone: hitta din säkerhetskopia igen</h3>
+<p>I iPhone-appen sparas synk-koden dessutom i iCloud-nyckelring. Om du loggar in på en ny iPhone med samma Apple-ID och iCloud-nyckelring är aktiverad hittar appen koden själv och erbjuder dig att ladda säkerhetskopian (<em>Ladda säkerhetskopia</em>). Det kan ta några minuter innan nyckelringen har synkats. Fungerar det inte anger du koden för hand. Webbversionen (Safari, hemskärmen) har ingen åtkomst till nyckelringen; där behöver du koden själv.</p>
+<h3>Molnversioner</h3>
+<p>Molnet behåller tidigare versioner av din samling i 30 dagar. En gång om dagen sparas läget från före dagens första ändringar som en version, och även innan ett kraftigt tapp skulle skriva över molnet. Listan med datum och antal whiskyer hittar du under Setup → Lagringsplats → <em>Moln</em> → <em>Molnversioner</em>. Ett tryck på en post återställer den versionen; appen frågar först. Den aktuella versionen ersätts och finns själv kvar som version.</p>
+<h3>Skydd mot dataförlust</h3>
+<p>Om en enhet plötsligt har många färre whiskyer än molnet (mindre än hälften), till exempel efter ett enhetsbyte med tom app, skriver den inte bara över molnet. Appen frågar om molnversionen ska laddas till enheten (rekommenderas). Först om du avböjer och uttryckligen bekräftar överskrivningen ersätts molnet; den tidigare versionen finns kvar i 30 dagar som version. Med molnbackup aktiverad ersätter även en JSON-import molnversionen; appen påpekar det.</p>
 
 <!-- ───────────────── 14 ───────────────── -->
 <h2 id="privacy">14. AI, integritet och kostnader</h2>

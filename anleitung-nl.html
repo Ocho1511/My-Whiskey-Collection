@@ -285,6 +285,7 @@
 </ul>
 <h3>Opslaglocatie</h3>
 <p><em>Alleen dit apparaat</em> of <em>Cloud</em> (synccode, <a href="#sync">paragraaf 13</a>).</p>
+<!--cloud--><p>Met <em>Cloud</em> geselecteerd vind je hier ook <em>Cloudversies</em>, waarmee je eerdere versies van de afgelopen 30 dagen terughaalt (<a href="#sync">hoofdstuk 13</a>).</p>
 <h3>AI-tegoed (alleen iPhone-app)</h3>
 <p>Toont de resterende AI-scans, het apparaat-ID en – indien nodig – <em>Tegoed opwaarderen</em> of een ontgrendelcode. Zie <a href="#privacy">paragraaf 14</a>.</p>
 <h3>Whiskydatabase</h3>
@@ -298,6 +299,7 @@
 
 <!-- ───────────────── 13 ───────────────── -->
 <h2 id="sync">13. Twee apparaten synchroniseren</h2>
+<p><strong>Cloudback-up:</strong> Bij het opstarten stelt de app voor om je collectie in de cloud te back-uppen (<em>Cloudback-up inschakelen</em>). Daarbij wordt automatisch een willekeurige synccode aangemaakt, je hoeft niets in te typen. Met <em>Niet nu</em> vraagt de app na 14 dagen opnieuw, met <em>Niet meer vragen</em> nooit meer, en met <em>Ik heb al een code</em> voer je een bestaande code in. Je kunt de cloud ook op elk moment handmatig instellen (stappen hieronder).</p>
 
 <ol>
 <li><strong>Eerste apparaat:</strong> Opties → Opslaglocatie → <em>Cloud</em> → <em>Nieuwe synccode aanmaken</em>. De code verschijnt op het scherm; met <em>Code opslaan via e-mail</em> stuur je hem naar jezelf.</li>
@@ -305,6 +307,12 @@
 <li>Daarna synchroniseren beide apparaten automatisch (bijv. wanneer de app wordt geopend); <em>Nu synchroniseren</em> start het handmatig. De regel is: <strong>de nieuwste wijziging wint</strong>.</li>
 </ol>
 <p>Whisky's, verlanglijst, historie, rekken en instellingen zoals taal en valuta worden gesynchroniseerd. Ook je eigen recepten, favorieten en de ingrediëntenplank worden gesynchroniseerd. <strong>Niet gesynchroniseerd</strong> worden eigen foto's en apparaatspecifieke gegevens. Iedereen die je code kent, kan je whisky's zien – deel hem alleen met mensen die je vertrouwt. Bewaar ook een JSON-back-up.</p>
+<h3>Nieuwe iPhone: je back-up terugvinden</h3>
+<p>In de iPhone-app wordt de synccode ook bewaard in iCloud-sleutelhanger. Als je op een nieuwe iPhone inlogt met dezelfde Apple ID en iCloud-sleutelhanger is ingeschakeld, vindt de app de code zelf en biedt hij aan de back-up te laden (<em>Back-up laden</em>). Het kan een paar minuten duren voordat de sleutelhanger is gesynchroniseerd. Lukt het niet, voer de code dan handmatig in. De webversie (Safari, beginscherm) heeft geen toegang tot de sleutelhanger; daar heb je de code zelf nodig.</p>
+<h3>Cloudversies</h3>
+<p>De cloud bewaart eerdere versies van je collectie 30 dagen lang. Eén keer per dag slaat hij de toestand van vóór de eerste wijzigingen van die dag op als versie, en ook voordat een scherpe daling de cloud zou overschrijven. De lijst met datum en aantal whisky's vind je onder Opties → Opslaglocatie → <em>Cloud</em> → <em>Cloudversies</em>. Tik op een item om die versie te herstellen; de app vraagt eerst om bevestiging. De huidige versie wordt vervangen en blijft zelf beschikbaar als versie.</p>
+<h3>Bescherming tegen gegevensverlies</h3>
+<p>Als een apparaat plotseling veel minder whisky's heeft dan de cloud (minder dan de helft), bijvoorbeeld na een wissel van apparaat met een lege app, overschrijft het de cloud niet zomaar. De app vraagt of de cloudversie op het apparaat geladen moet worden (aanbevolen). Alleen als je dat weigert en het overschrijven uitdrukkelijk bevestigt, wordt de cloud vervangen; de vorige versie blijft 30 dagen beschikbaar. Bij ingeschakelde cloudback-up vervangt ook een JSON-import de cloudversie; de app wijst je hierop.</p>
 
 <!-- ───────────────── 14 ───────────────── -->
 <h2 id="privacy">14. AI, privacy en kosten</h2>

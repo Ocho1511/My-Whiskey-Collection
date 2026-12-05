@@ -284,6 +284,7 @@
 </ul>
 <h3>Lagringssted</h3>
 <p><em>Kun denne enhed</em> eller <em>Sky</em> (synk-kode, <a href="#sync">afsnit 13</a>).</p>
+<!--cloud--><p>Når <em>Sky</em> er valgt, finder du her også <em>Skyversioner</em>, som henter tidligere versioner fra de seneste 30 dage tilbage (<a href="#sync">afsnit 13</a>).</p>
 <h3>AI-kreditter (kun iPhone-appen)</h3>
 <p>Viser de resterende AI-scanninger, enheds-ID'et og – når det er nødvendigt – <em>Tilføj kreditter</em> eller en oplåsningskode. Se <a href="#privacy">afsnit 14</a>.</p>
 <h3>Whiskydatabase</h3>
@@ -297,6 +298,7 @@
 
 <!-- ───────────────── 13 ───────────────── -->
 <h2 id="sync">13. Synkronisere to enheder</h2>
+<p><strong>Skybackup:</strong> Ved start foreslår appen, at du sikkerhedskopierer din samling i skyen (<em>Slå skybackup til</em>). Der oprettes automatisk en tilfældig synk-kode, så du behøver ikke skrive noget. Med <em>Senere</em> spørger appen igen efter 14 dage, med <em>Spørg ikke igen</em> aldrig mere, og med <em>Jeg har allerede en kode</em> indtaster du en eksisterende kode. Du kan også til enhver tid opsætte skyen manuelt (trin nedenfor).</p>
 
 <ol>
 <li><strong>Første enhed:</strong> Opsætning → Lagringssted → <em>Sky</em> → <em>Opret ny synk-kode</em>. Koden vises på skærmen; med <em>Gem koden via e-mail</em> sender du den til dig selv.</li>
@@ -304,6 +306,12 @@
 <li>Derefter synkroniserer begge enheder automatisk (f.eks. når appen åbnes); <em>Synkronisér nu</em> udløser det i hånden. Reglen er: <strong>den seneste ændring vinder</strong>.</li>
 </ol>
 <p>Whiskyer, ønskeliste, historik, reoler, egne opskrifter, favoritter, ingrediensreol og indstillinger som sprog og valuta synkroniseres. <strong>Synkroniseres ikke</strong> gør egne fotos og enhedsspecifikke data. Enhver, der kender din kode, kan se dine whiskyer – del den kun med personer, du stoler på. Gem også en JSON-backup.</p>
+<h3>Ny iPhone: find din backup igen</h3>
+<p>I iPhone-appen gemmes synk-koden desuden i iCloud-nøglering. Hvis du logger ind på en ny iPhone med samme Apple-id, og iCloud-nøglering er slået til, finder appen selv koden og tilbyder at hente backuppen (<em>Hent backup</em>). Det kan tage et par minutter, før nøgleringen er synkroniseret. Virker det ikke, indtaster du koden manuelt. Webversionen (Safari, hjemmeskærm) har ingen adgang til nøgleringen; dér skal du selv have koden.</p>
+<h3>Skyversioner</h3>
+<p>Skyen beholder tidligere versioner af din samling i 30 dage. Én gang om dagen gemmer den tilstanden fra før dagens første ændringer som en version, og også før et kraftigt fald ville overskrive skyen. Listen med dato og antal whiskyer finder du under Opsætning → Lagringssted → <em>Sky</em> → <em>Skyversioner</em>. Et tryk på en post gendanner den version; appen spørger først. Den aktuelle version erstattes og er selv stadig tilgængelig som version.</p>
+<h3>Beskyttelse mod datatab</h3>
+<p>Hvis en enhed pludselig har langt færre whiskyer end skyen (under halvdelen), for eksempel efter et enhedsskift med tom app, overskriver den ikke bare skyen. Appen spørger, om skyversionen skal hentes ned på enheden (anbefales). Kun hvis du afviser og udtrykkeligt bekræfter overskrivningen, bliver skyen erstattet; den tidligere version er tilgængelig i 30 dage som version. Når skybackup er slået til, erstatter også en JSON-import skyversionen; appen gør dig opmærksom på det.</p>
 
 <!-- ───────────────── 14 ───────────────── -->
 <h2 id="privacy">14. AI, privatliv og omkostninger</h2>
