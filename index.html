@@ -432,6 +432,10 @@ a.wine-type-grape { cursor: pointer; padding: 4px; margin: -4px; }
 .taste-box img { max-width: 100%; max-height: 200px; border-radius: 10px; display: block; }
 .hist-note { font-size: 12px; font-style: italic; color: var(--text); margin-top: 4px; line-height: 1.4; white-space: pre-wrap; }
 .hist-thumb { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; margin-top: 6px; cursor: pointer; display: block; }
+.tonight-pick { cursor: pointer; margin-bottom: 8px; }
+.tonight-pick .tp-name, .tp-name { font-family: var(--heading-font, 'Playfair Display', serif); font-size: 15px; color: var(--gold-light, var(--gold)); }
+.tonight-pick .tp-tag { display: inline-block; font-size: 11px; font-weight: 700; margin-left: 6px; }
+.tp-why { font-size: 13px; margin-top: 4px; line-height: 1.45; }
 .wine-count-badge {
   margin-left: auto;
   background: var(--surface);
@@ -1609,6 +1613,18 @@ input[type="file"] { display: none; }
     </div>
   </div>
 </div>
+<div class="modal-overlay" id="sc-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2 data-i18n="sc_title">Im Laden prüfen</h2>
+    <div id="sc-body"></div>
+    <div class="btn-row" style="flex-wrap:wrap;gap:8px">
+      <button class="btn-secondary" onclick="closeModal('sc-modal')" data-i18n="qr_close">Schließen</button>
+      <button class="btn-secondary" id="sc-wish-btn" onclick="scToWish()" data-i18n="sc_to_wish">Auf die Wunschliste</button>
+      <button class="btn-primary" onclick="scToCellar()" data-i18n="sc_to_cellar" style="flex-basis:100%">Kaufen &amp; einlagern</button>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay" id="bulk-modal">
   <div class="modal">
     <div class="modal-handle"></div>
@@ -2302,7 +2318,8 @@ function cleanWishes(arr) {
     id: cleanId(w.id, used), name: cleanStr(w.name, 200).trim(),
     year: cleanInt(w.year, 1000, 2200), type: VALID_TYPES.includes(w.type) ? w.type : 'other',
     region: cleanText(w.region, 120), country: cleanText(w.country, 120), grape: cleanText(w.grape, 120),
-    note: cleanText(w.note, 5000), done: !!w.done, minMax: cleanMinMax(w.minMax), restock: !!w.restock, qty: cleanInt(w.qty, 1, 9999), prices: cleanPrices(w.prices)
+    note: cleanText(w.note, 5000), done: !!w.done, minMax: cleanMinMax(w.minMax), restock: !!w.restock, qty: cleanInt(w.qty, 1, 9999), prices: cleanPrices(w.prices),
+    ean: /^\d{8,14}$/.test(String(w.ean || '')) ? String(w.ean) : null
   }));
 }
 function cleanDrunk(arr) {
@@ -2317,6 +2334,7 @@ function cleanDrunk(arr) {
     cl: cleanCl(d.cl), size: d.size ? cleanSize(d.size) : null, empty: !!d.empty,
     rating: Math.min(5, Math.max(0, parseInt(d.rating) || 0)),
     companions: cleanStr(d.companions, 300),
+    ean: /^\d{8,14}$/.test(String(d.ean || '')) ? String(d.ean) : null,
     tnote: cleanStr(d.tnote, 1000), tphoto: ID_RE.test(String(d.tphoto || '')) ? String(d.tphoto) : null, tcloud: !!d.tcloud && ID_RE.test(String(d.tphoto || '')),
     occasions: Array.isArray(d.occasions) ? d.occasions.filter(o => typeof o === 'string' && /^[a-z]{2,20}$/.test(o)).slice(0, 10) : [],
     date: Number.isFinite(Date.parse(d.date)) ? new Date(Date.parse(d.date)).toISOString() : new Date().toISOString()
@@ -2442,7 +2460,7 @@ function touchData() {
 // CLOUD-SYNC (newest wins)
 // ═══════════════════════════════════════
 function collectData() {
-  return { dv: 8, wines, wishes, drunkWines, tastings, gone: settings.gone || {}, racks: settings.racks || [], cellars: settings.cellars || [], owner: settings.owner || '', prefs: collectPrefs(), recipes: settings.recipes || [], favRecipes: settings.favRecipes || [], herbs: settings.herbs || [] };
+  return { dv: 9, wines, wishes, drunkWines, tastings, gone: settings.gone || {}, racks: settings.racks || [], cellars: settings.cellars || [], owner: settings.owner || '', prefs: collectPrefs(), recipes: settings.recipes || [], favRecipes: settings.favRecipes || [], herbs: settings.herbs || [] };
 }
 // Einstellungen, die mit in die Cloud gehen (gerätegebundenes bleibt draußen: Sync-Code und Speicherort, E-Mail, KI-Einwilligung, Gerätekennung)
 const PREF_KEYS = ['lang', 'currency', 'font', 'celeb', 'tempUnit'];
@@ -3125,6 +3143,115 @@ function tasteDiscard(p) {
   const c = tasteCur[p]; if (!c) return;
   c.fresh.forEach(id => photoDel(id));
   tasteCur[p] = null;
+}
+// ═══════════════════════════════════════
+// IM LADEN PRÜFEN: Flasche im Laden scannen → in der Sammlung? früher getrunken? auf der Wunschliste? (lokal, kostenlos; Name per Barcode-Datenbank nur wenn die Nummer hier unbekannt ist)
+// ═══════════════════════════════════════
+var scEanPending = null;   // EAN, die beim Speichern eines Wunsches aus diesem Check mitgegeben wird
+var scCtx = null;          // Ergebnis des letzten Checks (für die beiden Schaltflächen)
+function scNorm(s) { return String(s || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim(); }
+// Gleiches Produkt? Jahre dürfen sich nicht widersprechen; Namen: gleich oder mindestens 2 gemeinsame Wörter und ≥ 60 % der Wörter des kürzeren Namens im längeren
+function scSameWine(aName, aYear, bName, bYear) {
+  const a = scNorm(aName), b = scNorm(bName);
+  if (!a || !b) return false;
+  if (aYear && bYear && Number(aYear) !== Number(bYear)) return false;
+  if (a === b) return true;
+  const ta = a.split(' '), tb = b.split(' ');
+  const sh = ta.length <= tb.length ? ta : tb, set = new Set(ta.length <= tb.length ? tb : ta);
+  const common = sh.filter(x => set.has(x)).length;
+  return common >= 2 && common / sh.length >= 0.6;
+}
+function scFind(ean, name, year) {
+  const hit = (x) => (ean && x.ean === ean) || (name && scSameWine(name, year, x.name, x.year));
+  const viaName = (x) => !(ean && x.ean === ean);
+  const cellar = wines.filter(hit), wish = wishes.filter(w => !w.done && hit(w));
+  const groups = new Map();   // getrunken: ein Eintrag je Produkt (Name + Jahr), mit der neuesten Bewertung
+  drunkWines.filter(hit).forEach(d => { const k = _nn(d.name) + '|' + (d.year || ''), g = groups.get(k); if (!g || String(d.date) > String(g.date)) groups.set(k, Object.assign({ n: (g ? g.n : 0) + 1 }, d)); else g.n++; });
+  const drunk = [...groups.values()].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  return { cellar, wish, drunk, viaName: cellar.some(viaName) || wish.some(viaName) || drunk.some(viaName) };
+}
+async function scStart() {
+  const r = await scanCode('barcode');
+  if (!r) return;
+  const ean = r.text.replace(/\s+/g, '');
+  if (!validEan(ean)) { showToast(t('barcode_invalid')); return; }
+  let res = scFind(ean, '', null), info = null, state = '';
+  if (!(res.cellar.length || res.wish.length || res.drunk.length)) {
+    showToast(t('barcode_looking'));
+    try {
+      const resp = await fetch(SCAN_PROXY_URL + '/barcode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ean }) });
+      if (!resp.ok) throw new Error('http ' + resp.status);
+      const d = await resp.json();
+      if (d.found) {   // der Weinfilter 'notWine' des Servers gilt hier nicht
+        let name = cleanStr(d.name || d.brand || '', 200).trim();
+        if (d.brand && d.name && !String(d.name).toLowerCase().includes(String(d.brand).toLowerCase())) name = cleanStr(d.brand + ' – ' + d.name, 200).trim();
+        const ym = /\b(19[5-9]\d|20[0-4]\d)\b/.exec(d.name || '');
+        info = { name, year: ym ? +ym[1] : null, type: null };
+        res = scFind(ean, name, info.year);
+      } else state = 'unknown';
+    } catch (e) { state = 'offline'; }
+  }
+  scShow(ean, info, res, state);
+}
+function scShow(ean, info, res, state) {
+  const tp = tasteProfile();
+  const first = res.cellar[0] || res.wish[0] || res.drunk[0] || null;
+  scCtx = { ean, info, first, hasWish: res.wish.length > 0, cellarWine: res.cellar[0] || null };
+  const label = (x) => esc(x.name) + (x.year ? ' · ' + x.year : '');
+  const heart = (x) => tasteMatch(x, tp) === 'like' ? '<span class="tp-tag" style="color:var(--gold)">♥ ' + esc(t('taste_match')) + '</span>' : '';
+  let h = '<div class="stats-card" style="margin-bottom:10px"><div class="tp-name">' + (info ? label(info) : first ? label(first) : 'EAN ' + esc(ean)) + '</div><div style="font-size:11px;color:var(--text-muted)">EAN ' + esc(ean) + '</div></div>';
+  const sub = (k) => '<div class="taste-sub">' + esc(t(k)) + '</div>';
+  if (res.cellar.length) {
+    h += sub('sc_in_cellar') + res.cellar.slice(0, 5).map(w => {
+      const loc = formatLocation(w), op = (w.opened || []).length;
+      return '<div class="stats-card tonight-pick" onclick="scGo(\'' + w.id + '\')"><div><span class="tp-name">' + label(w) + '</span>' + heart(w) + '</div><div class="tp-why">' + (w.count || 1) + ' ' + esc(t('fl')) + (op ? ' · 🔓 ' + op : '') + (loc ? ' · ' + esc(loc) : '') + '</div></div>';
+    }).join('');
+  }
+  if (res.drunk.length) {
+    h += sub('sc_drunk') + res.drunk.slice(0, 5).map(d => {
+      const dt = new Date(d.date), when = isNaN(dt) ? '' : dt.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
+      return '<div class="stats-card"><div><span class="tp-name">' + label(d) + '</span>' + heart(d) + '</div><div class="tp-why">' + (d.rating ? '★'.repeat(d.rating) : '') + (when ? (d.rating ? ' · ' : '') + esc(t('sc_last', { d: when })) : '') + (d.n > 1 ? ' · ' + d.n + '×' : '') + '</div></div>';
+    }).join('');
+  }
+  if (res.wish.length) h += sub('sc_wish') + res.wish.slice(0, 5).map(w => '<div class="stats-card"><div><span class="tp-name">' + label(w) + '</span>' + heart(w) + '</div></div>').join('');
+  const any = res.cellar.length || res.drunk.length || res.wish.length;
+  if (!any) h += '<div class="stats-card" style="color:var(--text-muted);font-size:13px">' + esc(t(state === 'offline' ? 'sc_offline' : state === 'unknown' ? 'sc_unknown' : 'sc_new')) + '</div>';
+  else if (res.viaName) h += '<div class="taste-note">' + esc(t('sc_vintage_note')) + '</div>';
+  document.getElementById('sc-body').innerHTML = h;
+  document.getElementById('sc-wish-btn').style.display = scCtx.hasWish ? 'none' : '';
+  document.getElementById('sc-modal').classList.add('show');
+}
+function scGo(id) { closeModal('sc-modal'); goToWine(id); }
+function scToWish() {
+  const c = scCtx; if (!c) return;
+  const src = c.info || c.first || {};
+  closeModal('sc-modal');
+  openWishModal();
+  document.getElementById('w-name').value = src.name || '';
+  if (src.year) document.getElementById('w-year').value = src.year;
+  if (src.type && VALID_TYPES.includes(src.type)) document.getElementById('w-type').value = src.type;
+  if (src.grape) document.getElementById('w-grape').value = src.grape;
+  if (src.region) document.getElementById('w-region').value = src.region;
+  if (src.country) document.getElementById('w-country').value = src.country;
+  scEanPending = c.ean;
+  const n = document.getElementById('w-name'); if (n && !n.value) setTimeout(() => n.focus(), 150);
+}
+function scToCellar() {
+  const c = scCtx; if (!c) return;
+  const src = c.info || c.cellarWine || c.first || {};
+  closeModal('sc-modal');
+  openAddModal();
+  document.getElementById('f-ean').value = c.ean;
+  document.getElementById('f-name').value = src.name || '';
+  if (src.type && VALID_TYPES.includes(src.type)) document.getElementById('f-type').value = src.type;
+  if (c.cellarWine && !c.info) {   // schon in der Sammlung: Stammdaten übernehmen
+    if (src.grape) document.getElementById('f-grape').value = src.grape;
+    if (src.region) document.getElementById('f-region').value = src.region;
+    if (src.country) document.getElementById('f-country').value = src.country;
+  }
+  if (c.info && c.info.year) { document.getElementById('f-year').value = c.info.year; maybeAutoLookup(); }
+  else if (src.name) { showToast(t('barcode_year')); document.getElementById('f-year').focus(); }
+  else document.getElementById('f-name').focus();
 }
 async function handlePhotoPick(e) {
   const file = e.target.files[0];
@@ -4973,6 +5100,18 @@ de: {
   shelf_moveall_done: "{n} Flasche(n) verschoben ✓",
   photo_label: "Eigenes Foto",
   photo_btn: "📷  Foto aufnehmen / auswählen",
+  sc_btn: "Im Laden prüfen",
+  sc_title: "Im Laden prüfen",
+  sc_drunk: "Früher getrunken",
+  sc_wish: "Auf deiner Wunschliste",
+  sc_offline: "Keine Verbindung: Geprüft wurde nur, was auf diesem Gerät steht.",
+  sc_to_wish: "Auf die Wunschliste",
+  sc_to_cellar: "Kaufen & einlagern",
+  sc_last: "zuletzt {d}",
+  sc_in_cellar: "In deiner Sammlung",
+  sc_new: "Neu für dich: nicht in der Sammlung, nicht getrunken und nicht auf der Wunschliste.",
+  sc_unknown: "Zu diesem Barcode ist kein Produkt bekannt. Du kannst ihn trotzdem merken oder einlagern.",
+  sc_vintage_note: "Der Barcode nennt kein Jahr. Treffer nach Namen, unabhängig vom Jahr.",
   dm_rating: "Bewertung (Pflicht)",
   rating_need: "Bitte zuerst eine Bewertung geben (1–5 Sterne)",
   dm_tnote: "Verkostungsnotiz (optional)",
@@ -5774,6 +5913,18 @@ en: {
   shelf_moveall_done: "{n} bottle(s) moved ✓",
   photo_label: "Own photo",
   photo_btn: "📷  Take / choose photo",
+  sc_btn: "Check in store",
+  sc_title: "Check in store",
+  sc_drunk: "Drunk before",
+  sc_wish: "On your wish list",
+  sc_offline: "No connection: only what is stored on this device was checked.",
+  sc_to_wish: "Add to wish list",
+  sc_to_cellar: "Buy & store",
+  sc_last: "last {d}",
+  sc_in_cellar: "In your collection",
+  sc_new: "New to you: not in your collection, not drunk before and not on your wish list.",
+  sc_unknown: "No product is known for this barcode. You can still note it or add it.",
+  sc_vintage_note: "The barcode does not show a year. Matches are by name, regardless of year.",
   dm_rating: "Rating (required)",
   rating_need: "Please give a rating first (1–5 stars)",
   dm_tnote: "Tasting note (optional)",
@@ -6575,6 +6726,18 @@ es: {
   shelf_moveall_done: "{n} botella(s) movida(s) ✓",
   photo_label: "Foto propia",
   photo_btn: "📷  Hacer / elegir foto",
+  sc_btn: "Comprobar en tienda",
+  sc_title: "Comprobar en tienda",
+  sc_drunk: "Bebido antes",
+  sc_wish: "En tu lista de deseos",
+  sc_offline: "Sin conexión: solo se ha comprobado lo guardado en este dispositivo.",
+  sc_to_wish: "A la lista de deseos",
+  sc_to_cellar: "Comprar y guardar",
+  sc_last: "último {d}",
+  sc_in_cellar: "En tu colección",
+  sc_new: "Nuevo para ti: no está en tu colección, no lo has bebido y no está en tu lista de deseos.",
+  sc_unknown: "No se conoce ningún producto para este código de barras. Aun así puedes anotarlo o añadirlo.",
+  sc_vintage_note: "El código de barras no indica el año. Las coincidencias son por nombre, de cualquier año.",
   dm_rating: "Valoración (obligatoria)",
   rating_need: "Indica primero una valoración (1–5 estrellas)",
   dm_tnote: "Nota de cata (opcional)",
@@ -7376,6 +7539,18 @@ sv: {
   shelf_moveall_done: "{n} flaska/flaskor flyttade ✓",
   photo_label: "Eget foto",
   photo_btn: "📷  Ta / välj foto",
+  sc_btn: "Kolla i butiken",
+  sc_title: "Kolla i butiken",
+  sc_drunk: "Druckit förut",
+  sc_wish: "På din önskelista",
+  sc_offline: "Ingen anslutning: bara det som finns på den här enheten har kontrollerats.",
+  sc_to_wish: "Till önskelistan",
+  sc_to_cellar: "Köp & lagra",
+  sc_last: "senast {d}",
+  sc_in_cellar: "I din samling",
+  sc_new: "Nytt för dig: finns inte i samlingen, har inte druckits och finns inte på önskelistan.",
+  sc_unknown: "Ingen produkt är känd för den här streckkoden. Du kan ändå notera den eller lägga till den.",
+  sc_vintage_note: "Streckkoden anger inget år. Träffarna baseras på namn, oavsett år.",
   dm_rating: "Betyg (obligatoriskt)",
   rating_need: "Ge först ett betyg (1–5 stjärnor)",
   dm_tnote: "Provningsanteckning (valfritt)",
@@ -8177,6 +8352,18 @@ da: {
   shelf_moveall_done: "{n} flaske(r) flyttet ✓",
   photo_label: "Eget foto",
   photo_btn: "📷  Tag / vælg foto",
+  sc_btn: "Tjek i butikken",
+  sc_title: "Tjek i butikken",
+  sc_drunk: "Drukket før",
+  sc_wish: "På din ønskeliste",
+  sc_offline: "Ingen forbindelse: Kun det, der er gemt på denne enhed, er tjekket.",
+  sc_to_wish: "Til ønskelisten",
+  sc_to_cellar: "Køb & læg ind",
+  sc_last: "senest {d}",
+  sc_in_cellar: "I din samling",
+  sc_new: "Nyt for dig: ikke i samlingen, ikke drukket og ikke på ønskelisten.",
+  sc_unknown: "Intet produkt er kendt for denne stregkode. Du kan stadig notere det eller lægge det til.",
+  sc_vintage_note: "Stregkoden angiver ikke et år. Fundene er efter navn, uanset år.",
   dm_rating: "Bedømmelse (påkrævet)",
   rating_need: "Giv først en bedømmelse (1–5 stjerner)",
   dm_tnote: "Smagsnote (valgfrit)",
@@ -8978,6 +9165,18 @@ fi: {
   shelf_moveall_done: "{n} pulloa siirretty ✓",
   photo_label: "Oma kuva",
   photo_btn: "📷  Ota / valitse kuva",
+  sc_btn: "Tarkista kaupassa",
+  sc_title: "Tarkista kaupassa",
+  sc_drunk: "Juotu aiemmin",
+  sc_wish: "Toivelistallasi",
+  sc_offline: "Ei yhteyttä: vain tälle laitteelle tallennetut tiedot tarkistettiin.",
+  sc_to_wish: "Toivelistalle",
+  sc_to_cellar: "Osta & varastoi",
+  sc_last: "viimeksi {d}",
+  sc_in_cellar: "Kokoelmassasi",
+  sc_new: "Uusi sinulle: ei kokoelmassa, ei juotu eikä toivelistalla.",
+  sc_unknown: "Tälle viivakoodille ei tunneta tuotetta. Voit silti merkitä sen muistiin tai lisätä sen.",
+  sc_vintage_note: "Viivakoodi ei kerro vuotta. Osumat perustuvat nimeen, vuodesta riippumatta.",
   dm_rating: "Arvio (pakollinen)",
   rating_need: "Anna ensin arvio (1–5 tähteä)",
   dm_tnote: "Maistelumuistiinpano (valinnainen)",
@@ -9779,6 +9978,18 @@ ru: {
   shelf_moveall_done: "Перемещено бутылок: {n} ✓",
   photo_label: "Своё фото",
   photo_btn: "📷  Сделать / выбрать фото",
+  sc_btn: "Проверка в магазине",
+  sc_title: "Проверка в магазине",
+  sc_drunk: "Уже пили",
+  sc_wish: "В вашем списке желаний",
+  sc_offline: "Нет соединения: проверено только то, что хранится на этом устройстве.",
+  sc_to_wish: "В список желаний",
+  sc_to_cellar: "Купить и убрать в погреб",
+  sc_last: "последний раз {d}",
+  sc_in_cellar: "В вашей коллекции",
+  sc_new: "Новое для вас: нет в коллекции, не пили и нет в списке желаний.",
+  sc_unknown: "Для этого штрихкода продукт неизвестен. Вы всё равно можете запомнить его или добавить.",
+  sc_vintage_note: "Штрихкод не указывает год. Совпадения по названию, независимо от года.",
   dm_rating: "Оценка (обязательно)",
   rating_need: "Сначала поставьте оценку (1–5 звёзд)",
   dm_tnote: "Заметка о дегустации (необязательно)",
@@ -10580,6 +10791,18 @@ it: {
   shelf_moveall_done: "Bottiglie spostate: {n} ✓",
   photo_label: "Foto personale",
   photo_btn: "📷  Scatta / scegli foto",
+  sc_btn: "Controlla in negozio",
+  sc_title: "Controlla in negozio",
+  sc_drunk: "Già bevuto",
+  sc_wish: "Nella tua lista desideri",
+  sc_offline: "Nessuna connessione: è stato controllato solo ciò che è salvato su questo dispositivo.",
+  sc_to_wish: "Alla lista desideri",
+  sc_to_cellar: "Compra & riponi",
+  sc_last: "ultimo {d}",
+  sc_in_cellar: "Nella tua collezione",
+  sc_new: "Nuovo per te: non è nella collezione, non l'hai mai bevuto e non è nella lista desideri.",
+  sc_unknown: "Nessun prodotto noto per questo codice a barre. Puoi comunque annotarlo o aggiungerlo.",
+  sc_vintage_note: "Il codice a barre non indica l'anno. I risultati sono per nome, di qualsiasi anno.",
   dm_rating: "Valutazione (obbligatoria)",
   rating_need: "Dai prima una valutazione (1–5 stelle)",
   dm_tnote: "Nota di degustazione (facoltativa)",
@@ -11381,6 +11604,18 @@ fr: {
   shelf_moveall_done: "{n} bouteille(s) déplacée(s) ✓",
   photo_label: "Photo personnelle",
   photo_btn: "📷  Prendre / choisir une photo",
+  sc_btn: "Vérifier en magasin",
+  sc_title: "Vérifier en magasin",
+  sc_drunk: "Déjà bu",
+  sc_wish: "Dans votre liste de souhaits",
+  sc_offline: "Pas de connexion : seul ce qui est enregistré sur cet appareil a été vérifié.",
+  sc_to_wish: "Ajouter à la liste de souhaits",
+  sc_to_cellar: "Acheter & ranger",
+  sc_last: "dernière fois : {d}",
+  sc_in_cellar: "Dans votre collection",
+  sc_new: "Nouveau pour vous : ni dans votre collection, ni déjà bu, ni dans votre liste de souhaits.",
+  sc_unknown: "Aucun produit connu pour ce code-barres. Vous pouvez quand même le noter ou l'ajouter.",
+  sc_vintage_note: "Le code-barres n'indique pas l'année. Correspondances par nom, toutes années confondues.",
   dm_rating: "Note (obligatoire)",
   rating_need: "Donnez d’abord une note (1 à 5 étoiles)",
   dm_tnote: "Note de dégustation (facultatif)",
@@ -12182,6 +12417,18 @@ pl: {
   shelf_moveall_done: "Przeniesiono butelki: {n} ✓",
   photo_label: "Własne zdjęcie",
   photo_btn: "📷  Zrób / wybierz zdjęcie",
+  sc_btn: "Sprawdź w sklepie",
+  sc_title: "Sprawdź w sklepie",
+  sc_drunk: "Wypite wcześniej",
+  sc_wish: "Na Twojej liście życzeń",
+  sc_offline: "Brak połączenia: sprawdzono tylko to, co jest zapisane na tym urządzeniu.",
+  sc_to_wish: "Na listę życzeń",
+  sc_to_cellar: "Kup i dodaj",
+  sc_last: "ostatnio {d}",
+  sc_in_cellar: "W Twojej kolekcji",
+  sc_new: "Nowość dla Ciebie: nie ma w kolekcji, nie było wypite ani na liście życzeń.",
+  sc_unknown: "Brak informacji o produkcie dla tego kodu kreskowego. Możesz go mimo to zapisać lub dodać.",
+  sc_vintage_note: "Kod kreskowy nie podaje roku. Trafienia według nazwy, niezależnie od roku.",
   dm_rating: "Ocena (wymagana)",
   rating_need: "Najpierw wystaw ocenę (1–5 gwiazdek)",
   dm_tnote: "Notatka z degustacji (opcjonalnie)",
@@ -12983,6 +13230,18 @@ hu: {
   shelf_moveall_done: "{n} palack áthelyezve ✓",
   photo_label: "Saját fotó",
   photo_btn: "📷  Fotó készítése / kiválasztása",
+  sc_btn: "Ellenőrzés a boltban",
+  sc_title: "Ellenőrzés a boltban",
+  sc_drunk: "Korábban megittad",
+  sc_wish: "A kívánságlistádon",
+  sc_offline: "Nincs kapcsolat: csak az ezen az eszközön tárolt adatokat ellenőriztük.",
+  sc_to_wish: "Kívánságlistára",
+  sc_to_cellar: "Megvétel & betárolás",
+  sc_last: "legutóbb {d}",
+  sc_in_cellar: "A gyűjteményedben",
+  sc_new: "Új számodra: nincs a gyűjteményedben, nem ittad még, és nincs a kívánságlistádon.",
+  sc_unknown: "Ehhez a vonalkódhoz nem ismert termék. Ettől még feljegyezheted vagy hozzáadhatod.",
+  sc_vintage_note: "A vonalkód nem árulja el az évet. A találatok név alapján, évtől függetlenül.",
   dm_rating: "Értékelés (kötelező)",
   rating_need: "Előbb adj értékelést (1–5 csillag)",
   dm_tnote: "Kóstolási jegyzet (nem kötelező)",
@@ -13784,6 +14043,18 @@ cs: {
   shelf_moveall_done: "Přesunuto lahví: {n} ✓",
   photo_label: "Vlastní foto",
   photo_btn: "📷  Vyfotit / vybrat foto",
+  sc_btn: "Zkontrolovat v obchodě",
+  sc_title: "Zkontrolovat v obchodě",
+  sc_drunk: "Dříve vypito",
+  sc_wish: "Na vašem seznamu přání",
+  sc_offline: "Bez připojení: zkontrolovalo se jen to, co je uloženo v tomto zařízení.",
+  sc_to_wish: "Na seznam přání",
+  sc_to_cellar: "Koupit & uložit",
+  sc_last: "naposledy {d}",
+  sc_in_cellar: "Ve vaší sbírce",
+  sc_new: "Novinka pro vás: není ve sbírce, nebylo vypito ani na seznamu přání.",
+  sc_unknown: "K tomuto čárovému kódu není znám žádný produkt. Můžete si ho přesto poznamenat nebo přidat.",
+  sc_vintage_note: "Čárový kód rok neuvádí. Shody podle názvu, bez ohledu na rok.",
   dm_rating: "Hodnocení (povinné)",
   rating_need: "Nejprve zadejte hodnocení (1–5 hvězdiček)",
   dm_tnote: "Poznámka z degustace (nepovinné)",
@@ -14585,6 +14856,18 @@ sk: {
   shelf_moveall_done: "Presunuté fľaše: {n} ✓",
   photo_label: "Vlastné foto",
   photo_btn: "📷  Odfotiť / vybrať foto",
+  sc_btn: "Skontrolovať v obchode",
+  sc_title: "Skontrolovať v obchode",
+  sc_drunk: "Skôr vypité",
+  sc_wish: "Na vašom zozname želaní",
+  sc_offline: "Bez pripojenia: skontrolovalo sa len to, čo je uložené v tomto zariadení.",
+  sc_to_wish: "Na zoznam želaní",
+  sc_to_cellar: "Kúpiť & uložiť",
+  sc_last: "naposledy {d}",
+  sc_in_cellar: "Vo vašej zbierke",
+  sc_new: "Novinka pre vás: nie je v zbierke, nebolo vypité ani na zozname želaní.",
+  sc_unknown: "K tomuto čiarovému kódu nie je známy žiadny produkt. Môžete si ho napriek tomu poznačiť alebo pridať.",
+  sc_vintage_note: "Čiarový kód rok neuvádza. Zhody podľa názvu, bez ohľadu na rok.",
   dm_rating: "Hodnotenie (povinné)",
   rating_need: "Najprv zadajte hodnotenie (1–5 hviezdičiek)",
   dm_tnote: "Poznámka z degustácie (nepovinné)",
@@ -15386,6 +15669,18 @@ ro: {
   shelf_moveall_done: "Sticle mutate: {n} ✓",
   photo_label: "Fotografie proprie",
   photo_btn: "📷  Fă / alege o fotografie",
+  sc_btn: "Verifică în magazin",
+  sc_title: "Verifică în magazin",
+  sc_drunk: "Băut înainte",
+  sc_wish: "Pe lista ta de dorințe",
+  sc_offline: "Fără conexiune: s-a verificat doar ce este salvat pe acest dispozitiv.",
+  sc_to_wish: "În lista de dorințe",
+  sc_to_cellar: "Cumpără & depozitează",
+  sc_last: "ultima dată {d}",
+  sc_in_cellar: "În colecția ta",
+  sc_new: "Nou pentru tine: nu e în colecție, nu l-ai băut și nu e pe lista de dorințe.",
+  sc_unknown: "Nu se cunoaște niciun produs pentru acest cod de bare. Îl poți nota sau adăuga oricum.",
+  sc_vintage_note: "Codul de bare nu indică anul. Potriviri după nume, indiferent de an.",
   dm_rating: "Evaluare (obligatorie)",
   rating_need: "Acordă mai întâi o evaluare (1–5 stele)",
   dm_tnote: "Notă de degustare (opțional)",
@@ -16187,6 +16482,18 @@ hr: {
   shelf_moveall_done: "Premješteno boca: {n} ✓",
   photo_label: "Vlastita fotografija",
   photo_btn: "📷  Snimi / odaberi fotografiju",
+  sc_btn: "Provjera u trgovini",
+  sc_title: "Provjera u trgovini",
+  sc_drunk: "Već popijeno",
+  sc_wish: "Na tvojoj listi želja",
+  sc_offline: "Nema veze: provjereno je samo ono što je spremljeno na ovom uređaju.",
+  sc_to_wish: "Na listu želja",
+  sc_to_cellar: "Kupi & pohrani",
+  sc_last: "zadnji put {d}",
+  sc_in_cellar: "U tvojoj zbirci",
+  sc_new: "Novo za tebe: nije u zbirci, nije popijeno i nije na listi želja.",
+  sc_unknown: "Za ovaj barkod nije poznat nijedan proizvod. Možeš ga ipak zabilježiti ili dodati.",
+  sc_vintage_note: "Barkod ne navodi godinu. Podudaranje je po nazivu, bez obzira na godinu.",
   dm_rating: "Ocjena (obavezna)",
   rating_need: "Prvo dodijelite ocjenu (1–5 zvjezdica)",
   dm_tnote: "Bilješka s kušanja (neobavezno)",
@@ -16988,6 +17295,18 @@ pt: {
   shelf_moveall_done: "{n} garrafa(s) movida(s) ✓",
   photo_label: "Foto própria",
   photo_btn: "📷  Tirar / escolher foto",
+  sc_btn: "Ver na loja",
+  sc_title: "Verificar na loja",
+  sc_drunk: "Já bebido",
+  sc_wish: "Na sua lista de desejos",
+  sc_offline: "Sem ligação: só foi verificado o que está guardado neste dispositivo.",
+  sc_to_wish: "Para a lista de desejos",
+  sc_to_cellar: "Comprar & guardar",
+  sc_last: "última vez {d}",
+  sc_in_cellar: "Na sua coleção",
+  sc_new: "Novo para si: não está na coleção, nunca foi bebido e não está na lista de desejos.",
+  sc_unknown: "Não se conhece nenhum produto para este código de barras. Pode apontá-lo ou adicioná-lo na mesma.",
+  sc_vintage_note: "O código de barras não indica o ano. Correspondência por nome, independentemente do ano.",
   dm_rating: "Avaliação (obrigatória)",
   rating_need: "Dê primeiro uma avaliação (1–5 estrelas)",
   dm_tnote: "Nota de prova (opcional)",
@@ -17789,6 +18108,18 @@ no: {
   shelf_moveall_done: "{n} flaske(r) flyttet ✓",
   photo_label: "Eget bilde",
   photo_btn: "📷  Ta / velg bilde",
+  sc_btn: "Sjekk i butikk",
+  sc_title: "Sjekk i butikken",
+  sc_drunk: "Drukket før",
+  sc_wish: "På ønskelisten din",
+  sc_offline: "Ingen tilkobling: Bare det som er lagret på denne enheten, ble sjekket.",
+  sc_to_wish: "Legg på ønskelisten",
+  sc_to_cellar: "Kjøp & legg inn",
+  sc_last: "sist {d}",
+  sc_in_cellar: "I samlingen din",
+  sc_new: "Ny for deg: ikke i samlingen, ikke drukket og ikke på ønskelisten.",
+  sc_unknown: "Ingen produkt er kjent for denne strekkoden. Du kan likevel notere det eller legge det til.",
+  sc_vintage_note: "Strekkoden oppgir ikke år. Treff etter navn, uansett år.",
   dm_rating: "Vurdering (påkrevd)",
   rating_need: "Gi først en vurdering (1–5 stjerner)",
   dm_tnote: "Smaksnotat (valgfritt)",
@@ -18590,6 +18921,18 @@ nl: {
   shelf_moveall_done: "{n} fles(sen) verplaatst ✓",
   photo_label: "Eigen foto",
   photo_btn: "📷  Foto maken / kiezen",
+  sc_btn: "Check in winkel",
+  sc_title: "Check in de winkel",
+  sc_drunk: "Eerder gedronken",
+  sc_wish: "Op je verlanglijst",
+  sc_offline: "Geen verbinding: alleen wat op dit apparaat staat is gecontroleerd.",
+  sc_to_wish: "Op de verlanglijst",
+  sc_to_cellar: "Kopen & opslaan",
+  sc_last: "laatst {d}",
+  sc_in_cellar: "In je collectie",
+  sc_new: "Nieuw voor jou: niet in je collectie, niet eerder gedronken en niet op je verlanglijst.",
+  sc_unknown: "Voor deze barcode is geen product bekend. Je kunt het toch noteren of toevoegen.",
+  sc_vintage_note: "De barcode vermeldt geen jaar. Treffers op naam, ongeacht het jaar.",
   dm_rating: "Beoordeling (verplicht)",
   rating_need: "Geef eerst een beoordeling (1–5 sterren)",
   dm_tnote: "Proefnotitie (optioneel)",
@@ -19391,6 +19734,18 @@ el: {
   shelf_moveall_done: "Μετακινήθηκαν μπουκάλια: {n} ✓",
   photo_label: "Δική μου φωτογραφία",
   photo_btn: "📷  Λήψη / επιλογή φωτογραφίας",
+  sc_btn: "Έλεγχος στο κατάστημα",
+  sc_title: "Έλεγχος στο κατάστημα",
+  sc_drunk: "Το έχετε πιει παλιότερα",
+  sc_wish: "Στη λίστα επιθυμιών σας",
+  sc_offline: "Χωρίς σύνδεση: ελέγχθηκαν μόνο όσα υπάρχουν σε αυτή τη συσκευή.",
+  sc_to_wish: "Στη λίστα επιθυμιών",
+  sc_to_cellar: "Αγορά & αποθήκευση",
+  sc_last: "τελευταία φορά {d}",
+  sc_in_cellar: "Στη συλλογή σας",
+  sc_new: "Νέο για εσάς: δεν είναι στη συλλογή, δεν το έχετε πιει και δεν είναι στη λίστα επιθυμιών.",
+  sc_unknown: "Δεν υπάρχει γνωστό προϊόν για αυτόν τον γραμμωτό κώδικα. Μπορείτε ωστόσο να το σημειώσετε ή να το προσθέσετε.",
+  sc_vintage_note: "Ο γραμμωτός κώδικας δεν δείχνει χρονιά. Αντιστοίχιση βάσει ονόματος, όλες οι χρονιές.",
   dm_rating: "Βαθμολογία (υποχρεωτική)",
   rating_need: "Δώστε πρώτα μια βαθμολογία (1–5 αστέρια)",
   dm_tnote: "Σημείωση γευστικής δοκιμής (προαιρετικό)",
@@ -20192,6 +20547,18 @@ uk: {
   shelf_moveall_done: "Переміщено пляшок: {n} ✓",
   photo_label: "Власне фото",
   photo_btn: "📷  Зробити / вибрати фото",
+  sc_btn: "Перевірка в магазині",
+  sc_title: "Перевірка в магазині",
+  sc_drunk: "Пили раніше",
+  sc_wish: "У вашому списку бажань",
+  sc_offline: "Немає зв'язку: перевірено лише те, що збережено на цьому пристрої.",
+  sc_to_wish: "До списку бажань",
+  sc_to_cellar: "Купити & зберегти",
+  sc_last: "востаннє {d}",
+  sc_in_cellar: "У вашій колекції",
+  sc_new: "Нове для вас: немає в колекції, не пили раніше і немає в списку бажань.",
+  sc_unknown: "Для цього штрихкоду продукт невідомий. Ви все одно можете занотувати його або додати.",
+  sc_vintage_note: "Штрихкод не вказує рік. Збіги за назвою, незалежно від року.",
   dm_rating: "Оцінка (обов’язково)",
   rating_need: "Спершу поставте оцінку (1–5 зірок)",
   dm_tnote: "Нотатка про дегустацію (необов’язково)",
@@ -20993,6 +21360,18 @@ ja: {
   shelf_moveall_done: "{n}本のボトルを移動しました ✓",
   photo_label: "自分の写真",
   photo_btn: "📷  写真を撮る / 選ぶ",
+  sc_btn: "お店でチェック",
+  sc_title: "お店でチェック",
+  sc_drunk: "以前に飲みました",
+  sc_wish: "ウィッシュリストにあります",
+  sc_offline: "接続できません：この端末に保存されている内容のみチェックしました。",
+  sc_to_wish: "ウィッシュリストに追加",
+  sc_to_cellar: "購入してセラーへ",
+  sc_last: "最終 {d}",
+  sc_in_cellar: "コレクションにあります",
+  sc_new: "初めての商品です：コレクションにも、飲んだ記録にも、ウィッシュリストにもありません。",
+  sc_unknown: "このバーコードの商品は見つかりませんでした。それでも、メモしたりコレクションに追加したりできます。",
+  sc_vintage_note: "バーコードには年が含まれません。名前が一致する商品を、すべての年分表示しています。",
   dm_rating: "評価（必須）",
   rating_need: "先に評価をつけてください（星1〜5）",
   dm_tnote: "テイスティングメモ（任意）",
@@ -21794,6 +22173,18 @@ ko: {
   shelf_moveall_done: "{n}병 이동 완료 ✓",
   photo_label: "내 사진",
   photo_btn: "📷  사진 촬영 / 선택",
+  sc_btn: "매장에서 확인",
+  sc_title: "매장에서 확인",
+  sc_drunk: "예전에 마셨어요",
+  sc_wish: "위시리스트에 있어요",
+  sc_offline: "연결되지 않았어요. 이 기기에 저장된 내용만 확인했어요.",
+  sc_to_wish: "위시리스트에 추가",
+  sc_to_cellar: "구매 & 셀러에 보관",
+  sc_last: "최근 {d}",
+  sc_in_cellar: "컬렉션에 있어요",
+  sc_new: "처음 만나는 제품이에요. 컬렉션에도, 마신 기록에도, 위시리스트에도 없어요.",
+  sc_unknown: "이 바코드의 제품을 찾을 수 없어요. 그래도 메모하거나 컬렉션에 추가할 수 있어요.",
+  sc_vintage_note: "바코드에는 연도가 없어요. 이름이 같은 제품을 모든 연도로 보여드려요.",
   dm_rating: "평점(필수)",
   rating_need: "먼저 평점을 남겨 주세요(별 1~5개)",
   dm_tnote: "테이스팅 노트(선택)",
@@ -22595,6 +22986,18 @@ zh: {
   shelf_moveall_done: "已移动 {n} 瓶 ✓",
   photo_label: "自己的照片",
   photo_btn: "📷  拍照 / 选择照片",
+  sc_btn: "店内查询",
+  sc_title: "店内查询",
+  sc_drunk: "以前喝过",
+  sc_wish: "在您的心愿单中",
+  sc_offline: "无网络连接：仅查询了本设备上保存的内容。",
+  sc_to_wish: "加入心愿单",
+  sc_to_cellar: "购买并入窖",
+  sc_last: "最近 {d}",
+  sc_in_cellar: "已在收藏中",
+  sc_new: "对您来说是新品：不在收藏中，没喝过，也不在心愿单中。",
+  sc_unknown: "该条形码没有对应的产品信息。您仍可以先记下来或直接加入收藏。",
+  sc_vintage_note: "条形码不包含年份。按名称匹配，涵盖所有年份。",
   dm_rating: "评分（必填）",
   rating_need: "请先评分（1–5 星）",
   dm_tnote: "品鉴笔记（可选）",
@@ -23396,6 +23799,18 @@ hi: {
   shelf_moveall_done: "{n} बोतल(ें) स्थानांतरित ✓",
   photo_label: "अपनी फ़ोटो",
   photo_btn: "📷  फ़ोटो लें / चुनें",
+  sc_btn: "दुकान में जाँचें",
+  sc_title: "दुकान में जाँचें",
+  sc_drunk: "पहले पी चुके हैं",
+  sc_wish: "आपकी विशलिस्ट में है",
+  sc_offline: "कनेक्शन नहीं है: सिर्फ़ इस डिवाइस में सहेजा गया डेटा जाँचा गया।",
+  sc_to_wish: "विशलिस्ट में जोड़ें",
+  sc_to_cellar: "खरीदें और सेलर में रखें",
+  sc_last: "आख़िरी बार {d}",
+  sc_in_cellar: "आपके संग्रह में है",
+  sc_new: "आपके लिए नया: न संग्रह में है, न पहले पिया है और न विशलिस्ट में है।",
+  sc_unknown: "इस बारकोड का कोई उत्पाद नहीं मिला। फिर भी आप इसे नोट कर सकते हैं या संग्रह में जोड़ सकते हैं।",
+  sc_vintage_note: "बारकोड में वर्ष नहीं होता। नाम से मिलान किया गया है, सभी वर्ष शामिल हैं।",
   dm_rating: "रेटिंग (अनिवार्य)",
   rating_need: "कृपया पहले रेटिंग दें (1–5 सितारे)",
   dm_tnote: "टेस्टिंग नोट (वैकल्पिक)",
@@ -24345,6 +24760,7 @@ function renderKeller() {
     ${stateChipsHtml()}
     <button class="filter-chip ${viewMode==='list'?'active':''}" onclick="toggleViewMode()">${t('list_chip')}</button>
     ${shoppingChipHtml()}
+    <button class="filter-chip" onclick="scStart()">🛒 ${t('sc_btn')}</button>
     <button class="filter-chip" onclick="openTastings()">${t('tast_btn')}</button>
   `;
 
@@ -24626,7 +25042,7 @@ function recordDrunk(w, companions, occasions, locText, extra) {
     id: Date.now().toString() + Math.random().toString(36).slice(2,7),
     name: w.name, year: w.year||null, type: w.type||'other',
     region: w.region||'', country: w.country||'', grape: w.grape||'', cask: w.cask||'', age: w.age||0, peat: w.peat||null, location: locText != null ? locText : formatLocation(w),
-    price: w.price||0, rating: w.rating||0,
+    price: w.price||0, rating: w.rating||0, ean: w.ean||null,
     cl: extra && extra.cl ? extra.cl : null, size: extra && extra.size ? extra.size : null, empty: !!(extra && extra.empty),
     companions: companions||'', tnote: (extra && extra.tnote) || '', tphoto: (extra && extra.tphoto) || null, tcloud: !!(extra && extra.tphoto) && photoCloudOn(), occasions: occasions||[],
     date: new Date().toISOString()
@@ -26956,6 +27372,7 @@ function goToWine(id) {
 function openWishModal() {
   ['w-name','w-year','w-region','w-country','w-grape','w-note'].forEach(id => document.getElementById(id).value='');
   document.getElementById('w-type').value = 'rot';
+  scEanPending = null;
   document.getElementById('wish-modal').classList.add('show');
 }
 
@@ -26971,9 +27388,10 @@ function saveWish() {
     country: document.getElementById('w-country').value.trim()||null,
     grape: document.getElementById('w-grape').value.trim()||null,
     note: document.getElementById('w-note').value.trim()||null,
-    done: false
+    ean: scEanPending, done: false
   });
   saveWishes();
+  scEanPending = null;
   closeModal('wish-modal');
   renderWishlist();
   showToast(t('toast_added'));
@@ -27085,8 +27503,9 @@ function wishToKeller(id) {
     if (!ex.note && note) ex.note = note;
     if (!ex.grape && w.grape) ex.grape = w.grape;
     if (!ex.price && price) ex.price = price;
+    if (!ex.ean && w.ean) ex.ean = w.ean;
   } else {
-    target = cleanWine({ id: Date.now().toString(), name: w.name, year: w.year, count: w.qty || 1, type: w.type, region: w.region, country: w.country, grape: w.grape, note, price, minMax: w.minMax, added: new Date().toISOString() });
+    target = cleanWine({ id: Date.now().toString(), name: w.name, year: w.year, count: w.qty || 1, type: w.type, region: w.region, country: w.country, grape: w.grape, note, price, ean: w.ean, minMax: w.minMax, added: new Date().toISOString() });
     wines.push(target);
   }
   save();
