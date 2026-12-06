@@ -2312,6 +2312,7 @@ function cleanDrunk(arr) {
     id: cleanId(d.id, used), name: cleanStr(d.name, 200).trim(),
     year: cleanInt(d.year, 1000, 2200), type: VALID_TYPES.includes(d.type) ? d.type : 'other',
     region: cleanStr(d.region, 120), country: cleanStr(d.country, 120), grape: cleanStr(d.grape, 120),
+    cask: cleanStr(d.cask, 120).trim(), age: d.age == null || d.age === '' ? null : cleanInt(d.age, 0, 100), peat: PEAT_LEVELS.includes(d.peat) ? d.peat : null,   // Fass/Alter/Torf für "Mein Geschmack"; age null = unbekannt (alter Eintrag), 0 = ohne Altersangabe
     location: cleanStr(d.location, 200), price: parsePrice(d.price) || 0,
     cl: cleanCl(d.cl), size: d.size ? cleanSize(d.size) : null, empty: !!d.empty,
     rating: Math.min(5, Math.max(0, parseInt(d.rating) || 0)),
@@ -2470,6 +2471,7 @@ function adoptPrefs(p) {
   } catch (e) {}
 }
 function persistAll() {
+  try { tasteBackfill(); } catch (e) {}   // alte Historieneinträge um Fass/Alter/Torf ergänzen (für "Mein Geschmack")
   safeSet(STORE_KEY, JSON.stringify(wines));
   safeSet(WISH_KEY, JSON.stringify(wishes));
   safeSet(DRUNK_KEY, JSON.stringify(drunkWines));
@@ -4752,6 +4754,11 @@ de: {
   taste_few: "Noch zu wenige Bewertungen ({n} von {min}). Bewerte deine Whiskys beim Trinken, dann erscheint hier dein Geschmacksprofil.",
   taste_grapes: "Lieblings-Destillerien",
   taste_none: "Noch keine klaren Vorlieben: Eine Destillerie, Region oder ein Typ braucht dafür mindestens 3 Bewertungen.",
+  taste_peat: "Bevorzugte Torfstärke",
+  taste_cask: "Lieblings-Fass",
+  taste_age: "Bevorzugtes Alter",
+  taste_peat_item: "Torf: {v}",
+  taste_cask_item: "Fass: {v}",
   co_title: "In der Cloud sichern?",
   co_text: "Deine Sammlung liegt bisher nur auf diesem Gerät. Wechselst du das Handy oder geht es verloren, ist sie weg. Mit der Cloud-Sicherung bleibt sie geschützt und lässt sich jederzeit zurückholen, auch frühere Stände der letzten 30 Tage. Der Zugang läuft über einen zufälligen Sync-Code.",
   co_text_kc: "Der Code wird im iCloud-Schlüsselbund abgelegt, damit ein neues iPhone ihn selbst findet.",
@@ -5548,6 +5555,11 @@ en: {
   taste_few: "Not enough ratings yet ({n} of {min}). Rate your whiskeys when you drink them and your taste profile will appear here.",
   taste_grapes: "Favorite distilleries",
   taste_none: "No clear preferences yet: a distillery, region or type needs at least 3 ratings for that.",
+  taste_peat: "Preferred peat level",
+  taste_cask: "Favorite cask",
+  taste_age: "Preferred age",
+  taste_peat_item: "Peat: {v}",
+  taste_cask_item: "Cask: {v}",
   co_title: "Back up to the cloud?",
   co_text: "Your collection is only stored on this device so far. If you change phones or lose this one, it is gone. With cloud backup it stays protected and can be brought back at any time, including earlier versions from the last 30 days. Access works through a random sync code.",
   co_text_kc: "The code is kept in iCloud Keychain so that a new iPhone can find it by itself.",
@@ -6344,6 +6356,11 @@ es: {
   taste_few: "Aún hay pocas valoraciones ({n} de {min}). Valora tus whiskys al beberlos y aquí aparecerá tu perfil de gusto.",
   taste_grapes: "Destilerías favoritas",
   taste_none: "Aún no hay preferencias claras: una destilería, región o tipo necesita al menos 3 valoraciones para ello.",
+  taste_peat: "Nivel de turba preferido",
+  taste_cask: "Barrica favorita",
+  taste_age: "Edad preferida",
+  taste_peat_item: "Turba: {v}",
+  taste_cask_item: "Barrica: {v}",
   co_title: "¿Hacer una copia en la nube?",
   co_text: "Hasta ahora tu colección solo está en este dispositivo. Si cambias de móvil o lo pierdes, desaparece. Con la copia en la nube queda protegida y puedes recuperarla cuando quieras, incluso versiones anteriores de los últimos 30 días. El acceso funciona con un código de sync aleatorio.",
   co_text_kc: "El código se guarda en el Llavero de iCloud para que un iPhone nuevo lo encuentre por sí solo.",
@@ -7140,6 +7157,11 @@ sv: {
   taste_few: "Ännu för få betyg ({n} av {min}). Betygsätt dina whiskyer när du dricker dem, så dyker din smakprofil upp här.",
   taste_grapes: "Favoritdestillerier",
   taste_none: "Inga tydliga preferenser ännu: en destilleri, region eller typ behöver minst 3 betyg för det.",
+  taste_peat: "Föredragen torvstyrka",
+  taste_cask: "Favoritfat",
+  taste_age: "Föredragen ålder",
+  taste_peat_item: "Torv: {v}",
+  taste_cask_item: "Fat: {v}",
   co_title: "Säkerhetskopiera i molnet?",
   co_text: "Hittills finns din samling bara på den här enheten. Byter du mobil eller tappar bort den är samlingen borta. Med molnbackup är den skyddad och kan hämtas tillbaka när som helst, även tidigare versioner från de senaste 30 dagarna. Åtkomsten sker via en slumpmässig synk-kod.",
   co_text_kc: "Koden sparas i iCloud-nyckelring så att en ny iPhone hittar den själv.",
@@ -7936,6 +7958,11 @@ da: {
   taste_few: "Endnu for få bedømmelser ({n} af {min}). Bedøm dine whiskyer, når du drikker dem, så dukker din smagsprofil op her.",
   taste_grapes: "Yndlingsdestillerier",
   taste_none: "Ingen tydelige præferencer endnu: et destilleri, en region eller en type skal have mindst 3 bedømmelser for det.",
+  taste_peat: "Foretrukken tørvestyrke",
+  taste_cask: "Yndlingsfad",
+  taste_age: "Foretrukken alder",
+  taste_peat_item: "Tørv: {v}",
+  taste_cask_item: "Fad: {v}",
   co_title: "Tage backup i skyen?",
   co_text: "Indtil videre ligger din samling kun på denne enhed. Skifter du telefon, eller mister du den, er samlingen væk. Med skybackup er den beskyttet og kan hentes tilbage når som helst, også tidligere versioner fra de seneste 30 dage. Adgangen sker via en tilfældig synk-kode.",
   co_text_kc: "Koden gemmes i iCloud-nøglering, så en ny iPhone selv kan finde den.",
@@ -8733,6 +8760,11 @@ fi: {
   taste_few: "Arvosanoja on vielä liian vähän ({n}/{min}). Arvostele viskisi juodessasi, niin makuprofiilisi ilmestyy tähän.",
   taste_grapes: "Lempitislaamot",
   taste_none: "Selkeitä mieltymyksiä ei vielä ole: tislaamo, alue tai tyyppi tarvitsee siihen vähintään 3 arvosanaa.",
+  taste_peat: "Suosituin turvepitoisuus",
+  taste_cask: "Lempitynnyri",
+  taste_age: "Suosituin ikä",
+  taste_peat_item: "Turve: {v}",
+  taste_cask_item: "Tynnyri: {v}",
   co_title: "Varmuuskopioidaanko pilveen?",
   co_text: "Toistaiseksi kokoelmasi on vain tällä laitteella. Jos vaihdat puhelinta tai se katoaa, kokoelma on poissa. Pilvivarmuuskopion avulla se pysyy suojattuna ja sen voi palauttaa milloin tahansa, myös aiempia versioita viimeisen 30 päivän ajalta. Pääsy toimii satunnaisen synkronointikoodin avulla.",
   co_text_kc: "Koodi tallennetaan iCloud-avainnippuun, jotta uusi iPhone löytää sen itse.",
@@ -9528,6 +9560,11 @@ ru: {
   taste_few: "Пока слишком мало оценок ({n} из {min}). Оценивайте свой виски, когда пьёте его, и здесь появится ваш вкусовой профиль.",
   taste_grapes: "Любимые винокурни",
   taste_none: "Чётких предпочтений пока нет: для винокурни, региона или типа нужно минимум 3 оценки.",
+  taste_peat: "Предпочитаемая торфяность",
+  taste_cask: "Любимая бочка",
+  taste_age: "Предпочитаемый возраст",
+  taste_peat_item: "Торф: {v}",
+  taste_cask_item: "Бочка: {v}",
   co_title: "Сохранить резервную копию в облаке?",
   co_text: "Пока ваша коллекция хранится только на этом устройстве. Если вы смените телефон или потеряете этот, коллекция пропадёт. С облачной копией она под защитой, и её можно вернуть в любой момент, в том числе прежние версии за последние 30 дней. Доступ работает через случайный код синхронизации.",
   co_text_kc: "Код хранится в Связке ключей iCloud, чтобы новый iPhone нашёл его сам.",
@@ -10324,6 +10361,11 @@ it: {
   taste_few: "Ancora poche valutazioni ({n} su {min}). Valuta i tuoi whisky quando li bevi e qui comparirà il tuo profilo del gusto.",
   taste_grapes: "Distillerie preferite",
   taste_none: "Ancora nessuna preferenza chiara: una distilleria, una regione o un tipo richiede almeno 3 valutazioni.",
+  taste_peat: "Livello di torba preferito",
+  taste_cask: "Botte preferita",
+  taste_age: "Età preferita",
+  taste_peat_item: "Torba: {v}",
+  taste_cask_item: "Botte: {v}",
   co_title: "Eseguire il backup nel cloud?",
   co_text: "Finora la tua collezione si trova solo su questo dispositivo. Se cambi telefono o lo perdi, è persa. Con il backup nel cloud resta protetta e puoi recuperarla in qualsiasi momento, anche le versioni precedenti degli ultimi 30 giorni. L'accesso avviene tramite un codice di sync casuale.",
   co_text_kc: "Il codice viene salvato nel Portachiavi iCloud, così un nuovo iPhone può trovarlo da solo.",
@@ -11120,6 +11162,11 @@ fr: {
   taste_few: "Pas encore assez de notes ({n} sur {min}). Notez vos whiskys quand vous les buvez et votre profil de goût apparaîtra ici.",
   taste_grapes: "Distilleries préférées",
   taste_none: "Pas encore de préférences nettes : une distillerie, une région ou un type nécessite au moins 3 notes pour cela.",
+  taste_peat: "Intensité de tourbe préférée",
+  taste_cask: "Fût préféré",
+  taste_age: "Âge préféré",
+  taste_peat_item: "Tourbe : {v}",
+  taste_cask_item: "Fût : {v}",
   co_title: "Sauvegarder dans le cloud ?",
   co_text: "Votre collection n'est pour l'instant stockée que sur cet appareil. Si vous changez de téléphone ou perdez celui-ci, elle est perdue. Avec la sauvegarde cloud, elle reste protégée et peut être restaurée à tout moment, y compris des versions antérieures des 30 derniers jours. L'accès se fait via un code de sync aléatoire.",
   co_text_kc: "Le code est conservé dans le Trousseau iCloud afin qu'un nouvel iPhone puisse le retrouver tout seul.",
@@ -11916,6 +11963,11 @@ pl: {
   taste_few: "Za mało ocen ({n} z {min}). Oceniaj swoje whisky podczas picia, a tutaj pojawi się Twój profil smaku.",
   taste_grapes: "Ulubione destylarnie",
   taste_none: "Brak jeszcze wyraźnych preferencji: destylarnia, region lub typ potrzebuje do tego co najmniej 3 ocen.",
+  taste_peat: "Ulubiona intensywność torfu",
+  taste_cask: "Ulubiona beczka",
+  taste_age: "Preferowany wiek",
+  taste_peat_item: "Torf: {v}",
+  taste_cask_item: "Beczka: {v}",
   co_title: "Zapisać kopię w chmurze?",
   co_text: "Twoja kolekcja jest na razie przechowywana tylko na tym urządzeniu. Jeśli zmienisz telefon albo ten zgubisz, kolekcja przepadnie. Dzięki kopii zapasowej w chmurze pozostaje bezpieczna i możesz ją w każdej chwili przywrócić, także we wcześniejszych wersjach z ostatnich 30 dni. Dostęp działa za pomocą losowego kodu synchronizacji.",
   co_text_kc: "Kod jest zapisany w Pęku kluczy iCloud, dzięki czemu nowy iPhone sam go znajdzie.",
@@ -12712,6 +12764,11 @@ hu: {
   taste_few: "Még kevés az értékelés ({n} / {min}). Értékeld a whiskyjeidet ivás közben, és itt megjelenik az ízlésprofilod.",
   taste_grapes: "Kedvenc lepárlók",
   taste_none: "Még nincsenek egyértelmű kedvencek: egy lepárlóhoz, régióhoz vagy típushoz ehhez legalább 3 értékelés kell.",
+  taste_peat: "Kedvenc tőzegesség",
+  taste_cask: "Kedvenc hordó",
+  taste_age: "Kedvenc kor",
+  taste_peat_item: "Tőzeg: {v}",
+  taste_cask_item: "Hordó: {v}",
   co_title: "Mented a felhőbe?",
   co_text: "A gyűjteményed egyelőre csak ezen az eszközön van tárolva. Ha telefont váltasz, vagy elveszik, a gyűjtemény elvész. A felhős biztonsági mentéssel védett marad, bármikor visszaállíthatod, a legutóbbi 30 nap korábbi állapotait is. A hozzáférés egy véletlenszerű szinkronkóddal működik.",
   co_text_kc: "A kódot az iCloud-kulcskarika őrzi, így egy új iPhone magától megtalálja.",
@@ -13508,6 +13565,11 @@ cs: {
   taste_few: "Zatím příliš málo hodnocení ({n} z {min}). Hodnoťte své whisky při pití a zde se objeví váš chuťový profil.",
   taste_grapes: "Oblíbené palírny",
   taste_none: "Zatím žádné jasné preference: palírna, region nebo typ k tomu potřebuje alespoň 3 hodnocení.",
+  taste_peat: "Oblíbená intenzita rašeliny",
+  taste_cask: "Oblíbený sud",
+  taste_age: "Oblíbené stáří",
+  taste_peat_item: "Rašelina: {v}",
+  taste_cask_item: "Sud: {v}",
   co_title: "Zálohovat do cloudu?",
   co_text: "Vaše sbírka je zatím uložena jen v tomto zařízení. Pokud změníte telefon nebo o něj přijdete, sbírka je pryč. Se zálohou v cloudu zůstane chráněná a kdykoli ji můžete obnovit, včetně dřívějších verzí za posledních 30 dní. Přístup funguje pomocí náhodného synchronizačního kódu.",
   co_text_kc: "Kód se ukládá do Klíčenky na iCloudu, aby ho nový iPhone našel sám.",
@@ -14304,6 +14366,11 @@ sk: {
   taste_few: "Zatiaľ príliš málo hodnotení ({n} z {min}). Hodnoťte svoje whisky pri pití a tu sa zobrazí váš chuťový profil.",
   taste_grapes: "Obľúbené liehovary",
   taste_none: "Zatiaľ žiadne jasné preferencie: liehovar, región alebo typ na to potrebuje aspoň 3 hodnotenia.",
+  taste_peat: "Obľúbená intenzita rašeliny",
+  taste_cask: "Obľúbený sud",
+  taste_age: "Obľúbený vek",
+  taste_peat_item: "Rašelina: {v}",
+  taste_cask_item: "Sud: {v}",
   co_title: "Zálohovať do cloudu?",
   co_text: "Vaša zbierka je zatiaľ uložená len v tomto zariadení. Ak zmeníte telefón alebo o neho prídete, zbierka je preč. So zálohou v cloude zostane chránená a kedykoľvek ju môžete obnoviť, vrátane skorších verzií za posledných 30 dní. Prístup funguje pomocou náhodného synchronizačného kódu.",
   co_text_kc: "Kód sa ukladá do Kľúčenky na iCloude, aby ho nový iPhone našiel sám.",
@@ -15100,6 +15167,11 @@ ro: {
   taste_few: "Încă prea puține evaluări ({n} din {min}). Evaluează-ți whisky-urile când le bei și aici va apărea profilul tău de gust.",
   taste_grapes: "Distileriile preferate",
   taste_none: "Încă nu există preferințe clare: o distilerie, o regiune sau un tip are nevoie de cel puțin 3 evaluări pentru asta.",
+  taste_peat: "Intensitatea preferată a turbei",
+  taste_cask: "Butoiul preferat",
+  taste_age: "Vârsta preferată",
+  taste_peat_item: "Turbă: {v}",
+  taste_cask_item: "Butoi: {v}",
   co_title: "Faci backup în cloud?",
   co_text: "Colecția ta este stocată deocamdată doar pe acest dispozitiv. Dacă schimbi telefonul sau îl pierzi pe acesta, colecția dispare. Cu backup în cloud rămâne protejată și o poți restaura oricând, inclusiv versiuni anterioare din ultimele 30 de zile. Accesul funcționează printr-un cod de sincronizare aleatoriu.",
   co_text_kc: "Codul este păstrat în iCloud Keychain, astfel încât un iPhone nou să îl găsească singur.",
@@ -15896,6 +15968,11 @@ hr: {
   taste_few: "Još premalo ocjena ({n} od {min}). Ocijeni svoje viskije kad ih piješ i ovdje će se pojaviti tvoj profil ukusa.",
   taste_grapes: "Omiljene destilerije",
   taste_none: "Još nema jasnih sklonosti: za to su destileriji, regiji ili tipu potrebne najmanje 3 ocjene.",
+  taste_peat: "Preferirana jačina treseta",
+  taste_cask: "Omiljena bačva",
+  taste_age: "Preferirana starost",
+  taste_peat_item: "Treset: {v}",
+  taste_cask_item: "Bačva: {v}",
   co_title: "Sigurnosno kopirati u oblak?",
   co_text: "Tvoja se zbirka za sada nalazi samo na ovom uređaju. Ako promijeniš telefon ili ga izgubiš, nestat će. Uz sigurnosnu kopiju u oblaku ostaje zaštićena i možeš je u svakom trenutku vratiti, uključujući i ranija stanja iz posljednjih 30 dana. Pristup radi putem nasumičnog kôda za sinkronizaciju.",
   co_text_kc: "Kôd se sprema u iCloud privjesak ključeva kako bi ga novi iPhone sam pronašao.",
@@ -16692,6 +16769,11 @@ pt: {
   taste_few: "Ainda há poucas avaliações ({n} de {min}). Avalie os seus uísques quando os beber e o seu perfil de gosto aparecerá aqui.",
   taste_grapes: "Destilarias favoritas",
   taste_none: "Ainda sem preferências claras: uma destilaria, região ou tipo precisa de pelo menos 3 avaliações para isso.",
+  taste_peat: "Intensidade de turfa preferida",
+  taste_cask: "Barril favorito",
+  taste_age: "Idade preferida",
+  taste_peat_item: "Turfa: {v}",
+  taste_cask_item: "Barril: {v}",
   co_title: "Fazer cópia de segurança na nuvem?",
   co_text: "A sua coleção está, por agora, apenas neste dispositivo. Se mudar de telemóvel ou o perder, ela desaparece. Com a cópia de segurança na nuvem, fica protegida e pode ser recuperada a qualquer momento, incluindo versões anteriores dos últimos 30 dias. O acesso é feito através de um código de sincronização aleatório.",
   co_text_kc: "O código é guardado no Porta-chaves do iCloud, para que um novo iPhone o encontre sozinho.",
@@ -17488,6 +17570,11 @@ no: {
   taste_few: "Ikke nok vurderinger ennå ({n} av {min}). Vurder whiskyene dine når du drikker dem, så dukker smaksprofilen din opp her.",
   taste_grapes: "Favorittdestillerier",
   taste_none: "Ingen tydelige preferanser ennå: et destilleri, en region eller en type trenger minst 3 vurderinger for det.",
+  taste_peat: "Foretrukket torvstyrke",
+  taste_cask: "Favorittfat",
+  taste_age: "Foretrukket alder",
+  taste_peat_item: "Torv: {v}",
+  taste_cask_item: "Fat: {v}",
   co_title: "Sikkerhetskopiere til skyen?",
   co_text: "Samlingen din ligger foreløpig bare på denne enheten. Hvis du bytter telefon eller mister denne, er den borte. Med sikkerhetskopi i skyen er den beskyttet og kan hentes tilbake når som helst, også tidligere versjoner fra de siste 30 dagene. Tilgangen skjer via en tilfeldig synk-kode.",
   co_text_kc: "Koden lagres i iCloud-nøkkelring, slik at en ny iPhone finner den selv.",
@@ -18284,6 +18371,11 @@ nl: {
   taste_few: "Nog te weinig beoordelingen ({n} van {min}). Beoordeel je whisky's als je ze drinkt, dan verschijnt hier je smaakprofiel.",
   taste_grapes: "Favoriete distilleerderijen",
   taste_none: "Nog geen duidelijke voorkeuren: een distilleerderij, regio of soort heeft daarvoor minstens 3 beoordelingen nodig.",
+  taste_peat: "Favoriete turfsterkte",
+  taste_cask: "Favoriet vat",
+  taste_age: "Favoriete leeftijd",
+  taste_peat_item: "Turf: {v}",
+  taste_cask_item: "Vat: {v}",
   co_title: "Back-up maken in de cloud?",
   co_text: "Je collectie staat voorlopig alleen op dit apparaat. Wissel je van telefoon of raak je deze kwijt, dan is alles weg. Met de cloudback-up blijft alles beschermd en kun je het op elk moment terughalen, ook eerdere versies van de afgelopen 30 dagen. De toegang loopt via een willekeurige synccode.",
   co_text_kc: "De code wordt bewaard in iCloud-sleutelhanger, zodat een nieuwe iPhone hem zelf kan vinden.",
@@ -19080,6 +19172,11 @@ el: {
   taste_few: "Δεν υπάρχουν ακόμη αρκετές βαθμολογίες ({n} από {min}). Βαθμολογήστε τα ουίσκι σας όταν τα πίνετε και το προφίλ γεύσης σας θα εμφανιστεί εδώ.",
   taste_grapes: "Αγαπημένα αποστακτήρια",
   taste_none: "Δεν υπάρχουν ακόμη σαφείς προτιμήσεις: ένα αποστακτήριο, μια περιοχή ή ένας τύπος χρειάζεται τουλάχιστον 3 βαθμολογίες γι' αυτό.",
+  taste_peat: "Προτιμώμενη ένταση τύρφης",
+  taste_cask: "Αγαπημένο βαρέλι",
+  taste_age: "Προτιμώμενη ηλικία",
+  taste_peat_item: "Τύρφη: {v}",
+  taste_cask_item: "Βαρέλι: {v}",
   co_title: "Δημιουργία αντιγράφου ασφαλείας στο cloud;",
   co_text: "Η συλλογή σας βρίσκεται προς το παρόν μόνο σε αυτή τη συσκευή. Αν αλλάξετε κινητό ή το χάσετε, θα χαθεί. Με το αντίγραφο ασφαλείας στο cloud παραμένει προστατευμένη και μπορείτε να την επαναφέρετε ανά πάσα στιγμή, ακόμη και σε παλαιότερες εκδόσεις των τελευταίων 30 ημερών. Η πρόσβαση γίνεται μέσω ενός τυχαίου κωδικού συγχρονισμού.",
   co_text_kc: "Ο κωδικός αποθηκεύεται στο Μπρελόκ iCloud, ώστε ένα νέο iPhone να τον βρίσκει μόνο του.",
@@ -19876,6 +19973,11 @@ uk: {
   taste_few: "Поки що замало оцінок ({n} з {min}). Оцінюйте свої віскі, коли п'єте їх, і тут з'явиться ваш смаковий профіль.",
   taste_grapes: "Улюблені винокурні",
   taste_none: "Чітких вподобань поки немає: для цього винокурні, регіону чи типу потрібно щонайменше 3 оцінки.",
+  taste_peat: "Улюблена сила торфу",
+  taste_cask: "Улюблена бочка",
+  taste_age: "Бажаний вік",
+  taste_peat_item: "Торф: {v}",
+  taste_cask_item: "Бочка: {v}",
   co_title: "Зберегти копію в хмарі?",
   co_text: "Ваша колекція поки що зберігається лише на цьому пристрої. Якщо ви змінюєте телефон або втратите цей, вона зникне. Резервна копія в хмарі захищає її, і її можна відновити будь-коли, зокрема попередні версії за останні 30 днів. Доступ працює через випадковий код синхронізації.",
   co_text_kc: "Код зберігається в Зв'язці ключів iCloud, щоб новий iPhone міг сам його знайти.",
@@ -20672,6 +20774,11 @@ ja: {
   taste_few: "評価がまだ足りません（{n}／{min}件）。ウイスキーを飲んだら評価をつけると、ここに好みのプロフィールが表示されます。",
   taste_grapes: "好きな蒸溜所",
   taste_none: "はっきりした好みはまだありません。蒸溜所・地域・タイプごとに、3件以上の評価が必要です。",
+  taste_peat: "好きなピートの強さ",
+  taste_cask: "好きなカスク",
+  taste_age: "好きな熟成年数",
+  taste_peat_item: "ピート：{v}",
+  taste_cask_item: "カスク：{v}",
   co_title: "クラウドにバックアップしますか？",
   co_text: "コレクションは今のところこのデバイスにしか保存されていません。機種変更や紛失の際には、データが失われてしまいます。クラウドバックアップを使えば、データが守られ、いつでも復元できます。過去30日間の以前のバージョンにも戻せます。アクセスにはランダムな同期コードを使います。",
   co_text_kc: "コードはiCloudキーチェーンに保存されるので、新しいiPhoneが自動的に見つけてくれます。",
@@ -21468,6 +21575,11 @@ ko: {
   taste_few: "아직 평점이 부족해요({n}/{min}개). 위스키를 마신 뒤 평점을 남기면 여기에 취향 프로필이 나타나요.",
   taste_grapes: "좋아하는 증류소",
   taste_none: "아직 뚜렷한 취향이 없어요. 증류소, 지역, 종류별로 평점이 3개 이상 필요해요.",
+  taste_peat: "선호하는 피트 강도",
+  taste_cask: "좋아하는 캐스크",
+  taste_age: "선호하는 숙성 연수",
+  taste_peat_item: "피트: {v}",
+  taste_cask_item: "캐스크: {v}",
   co_title: "클라우드에 백업할까요?",
   co_text: "지금은 컬렉션이 이 기기에만 저장되어 있어요. 휴대폰을 바꾸거나 잃어버리면 컬렉션도 사라져요. 클라우드 백업을 켜면 안전하게 보호되고, 언제든 되돌릴 수 있어요. 최근 30일간의 이전 버전도 복원할 수 있어요. 접근은 무작위 동기화 코드로 이루어져요.",
   co_text_kc: "코드는 iCloud 키체인에 저장돼서 새 iPhone이 알아서 찾을 수 있어요.",
@@ -22264,6 +22376,11 @@ zh: {
   taste_few: "评分还不够（{n}/{min}）。喝酒时给威士忌评分，这里就会显示你的口味档案。",
   taste_grapes: "最爱的酒厂",
   taste_none: "暂时还没有明确的偏好：每个酒厂、产区或类型至少需要 3 条评分。",
+  taste_peat: "偏好的泥煤程度",
+  taste_cask: "最爱的酒桶",
+  taste_age: "偏好的酒龄",
+  taste_peat_item: "泥煤：{v}",
+  taste_cask_item: "酒桶：{v}",
   co_title: "备份到云端？",
   co_text: "您的收藏目前只保存在这台设备上。一旦换手机或手机丢失，收藏就没了。开启云端备份后，收藏会受到保护，可随时找回，还能恢复最近 30 天内的历史版本。访问通过随机生成的同步码完成。",
   co_text_kc: "同步码会保存在 iCloud 钥匙串中，这样新 iPhone 就能自动找到它。",
@@ -23060,6 +23177,11 @@ hi: {
   taste_few: "अभी रेटिंग बहुत कम हैं ({min} में से {n})। व्हिस्की पीने के बाद उसे रेट करें, तो आपकी पसंद की प्रोफ़ाइल यहाँ दिखने लगेगी।",
   taste_grapes: "पसंदीदा डिस्टिलरी",
   taste_none: "अभी कोई साफ़ पसंद नहीं बनी है: किसी डिस्टिलरी, क्षेत्र या प्रकार के लिए कम से कम 3 रेटिंग चाहिए।",
+  taste_peat: "पसंदीदा पीट का स्तर",
+  taste_cask: "पसंदीदा कास्क",
+  taste_age: "पसंदीदा आयु",
+  taste_peat_item: "पीट: {v}",
+  taste_cask_item: "कास्क: {v}",
   co_title: "क्लाउड में बैकअप लें?",
   co_text: "आपका कलेक्शन अभी तक सिर्फ़ इसी डिवाइस पर सहेजा है। फ़ोन बदलने या खो जाने पर यह चला जाएगा। क्लाउड बैकअप से यह सुरक्षित रहता है और कभी भी वापस लाया जा सकता है, पिछले 30 दिनों के पुराने वर्शन भी। एक्सेस एक रैंडम सिंक कोड से चलता है।",
   co_text_kc: "कोड iCloud कीचेन में सहेजा जाता है, ताकि नया iPhone उसे अपने-आप ढूँढ ले।",
@@ -23817,7 +23939,7 @@ function tastFinishDo() {
       else w.opened[cur.idx] = { at: cur.o.at, left: finishing ? 0.1 : newLeft };
       const removed = finishing ? removeBottleFromStock(w, cur, null) : false;
       if (removed) markGone('wines', w.id); else w.opened = cleanOpened(w.opened, w.count || 1, size);
-      drunkWines.push({ id: Date.now().toString() + Math.random().toString(36).slice(2, 7), name: w.name, year: w.year || null, type: w.type || 'other', region: w.region || '', country: w.country || '', grape: w.grape || '', location: formatLocation(w), price: w.price || 0, rating, cl: poured, size, empty: finishing, companions: names, occasions: ['tasting'], date: iso });
+      drunkWines.push({ id: Date.now().toString() + Math.random().toString(36).slice(2, 7), name: w.name, year: w.year || null, type: w.type || 'other', region: w.region || '', country: w.country || '', grape: w.grape || '', cask: w.cask || '', age: w.age || 0, peat: w.peat || null, location: formatLocation(w), price: w.price || 0, rating, cl: poured, size, empty: finishing, companions: names, occasions: ['tasting'], date: iso });
       rest = Math.round((rest - poured) * 10) / 10;
       if (removed) break;
     }
@@ -24503,7 +24625,7 @@ function recordDrunk(w, companions, occasions, locText, extra) {
   drunkWines.push({
     id: Date.now().toString() + Math.random().toString(36).slice(2,7),
     name: w.name, year: w.year||null, type: w.type||'other',
-    region: w.region||'', country: w.country||'', grape: w.grape||'', location: locText != null ? locText : formatLocation(w),
+    region: w.region||'', country: w.country||'', grape: w.grape||'', cask: w.cask||'', age: w.age||0, peat: w.peat||null, location: locText != null ? locText : formatLocation(w),
     price: w.price||0, rating: w.rating||0,
     cl: extra && extra.cl ? extra.cl : null, size: extra && extra.size ? extra.size : null, empty: !!(extra && extra.empty),
     companions: companions||'', tnote: (extra && extra.tnote) || '', tphoto: (extra && extra.tphoto) || null, tcloud: !!(extra && extra.tphoto) && photoCloudOn(), occasions: occasions||[],
@@ -25362,7 +25484,7 @@ function whiskyStatsHtml() {
   const cask = groupRows(w => String(w.cask || '').trim().toLowerCase(), (k, w) => String(w.cask).trim()).sort((a, b) => b.n - a.n).slice(0, 8);
   if (cask.length) h += `<div class="stats-title" style="margin-top:20px">${t('s_bycask')}</div>` + statBarRows(cask, 'var(--gold)', true);
   // Nach Alter (Klassen)
-  const ageClass = (w) => !w.age ? 'nas' : w.age < 10 ? '<10' : w.age <= 12 ? '10–12' : w.age <= 17 ? '13–17' : w.age <= 24 ? '18–24' : '25+';
+  const ageClass = (w) => tasteAgeClass(w.age);
   const order = ['nas', '<10', '10–12', '13–17', '18–24', '25+'];
   const ages = order.map(k => ({ label: k === 'nas' ? t('s_age_nas') : k + ' ' + t('unit_years'), n: wines.filter(w => ageClass(w) === k).reduce((a, w) => a + bottles(w), 0) })).filter(r => r.n);
   if (ages.length > 1) h += `<div class="stats-title" style="margin-top:20px">${t('s_byage')}</div>` + statBarRows(ages, 'var(--gold)', true);
@@ -25477,6 +25599,20 @@ function tasteGrapes(s) {
   if (!TASTE_SPLIT) return s ? [s] : [];
   return s.split(/\s*(?:[,;/+&]|\s(?:und|and|y|et|e)\s)\s*/i).map(x => x.trim()).filter(Boolean);
 }
+function tasteAgeClass(age) { return !age ? 'nas' : age < 10 ? '<10' : age <= 12 ? '10–12' : age <= 17 ? '13–17' : age <= 24 ? '18–24' : '25+'; }   // Altersklassen wie in der Statistik "Nach Alter"
+// Alte Historieneinträge (vor Fass/Alter/Torf) einmalig aus noch vorhandenen Flaschen (gleicher Name + Jahr) ergänzen; true wenn etwas geändert wurde
+function tasteBackfill() {
+  const byKey = new Map();
+  wines.forEach(w => { const k = _nn(w.name) + '|' + (w.year || ''); if (!byKey.has(k)) byKey.set(k, w); });
+  let changed = false;
+  drunkWines.forEach(d => {
+    if (d.age != null) return;
+    const w = byKey.get(_nn(d.name) + '|' + (d.year || ''));
+    if (!w) return;
+    d.cask = w.cask || ''; d.age = w.age || 0; d.peat = w.peat || null; changed = true;
+  });
+  return changed;
+}
 function tasteProfile() {
   // Getrunkene Einträge: jeder Dram/jede Flasche wird einzeln gebucht, deshalb pro Name+Jahr nur der jüngste Eintrag
   const latest = new Map(), items = [], seen = new Set();
@@ -25485,8 +25621,9 @@ function tasteProfile() {
     const k = _nn(d.name) + '|' + (d.year || ''), o = latest.get(k);
     if (!o || String(d.date || '') >= String(o.date || '')) latest.set(k, d);
   });
-  latest.forEach((d, k) => { items.push({ grape: d.grape, region: d.region, type: d.type, price: d.price, r: d.rating }); seen.add(k); });
-  wines.forEach(w => { if (w.rating > 0 && !TASTE_SKIP.includes(w.type) && !seen.has(_nn(w.name) + '|' + (w.year || ''))) items.push({ grape: w.grape, region: w.region, type: w.type, price: w.price, r: w.rating }); });
+  // age: Zahl (0 = ohne Altersangabe) oder null = unbekannt (alter Eintrag ohne Zuordnung zu einer Flasche)
+  latest.forEach((d, k) => { items.push({ grape: d.grape, region: d.region, type: d.type, price: d.price, cask: d.cask, age: d.age == null ? null : d.age, peat: d.peat, r: d.rating }); seen.add(k); });
+  wines.forEach(w => { if (w.rating > 0 && !TASTE_SKIP.includes(w.type) && !seen.has(_nn(w.name) + '|' + (w.year || ''))) items.push({ grape: w.grape, region: w.region, type: w.type, price: w.price, cask: w.cask, age: w.age || 0, peat: w.peat, r: w.rating }); });
   const group = (keysOf, labelOf) => {
     const g = new Map();
     items.forEach(it => keysOf(it).forEach(raw => { const k = raw.toLowerCase(); const e = g.get(k) || { label: labelOf ? labelOf(raw) : raw, raw, sum: 0, n: 0 }; e.sum += it.r; e.n++; g.set(k, e); }));
@@ -25498,7 +25635,11 @@ function tasteProfile() {
   const types = group(it => (it.type && it.type !== 'other' ? [it.type] : []), raw => TYPE_LABELS[raw] || raw);
   const hi = items.filter(it => it.r >= 4 && it.price > 0).map(it => it.price).sort((a, b) => a - b);
   const price = hi.length >= TASTE_GROUP_MIN ? hi[Math.floor((hi.length - 1) / 2)] : 0;
-  const p = { n: items.length, ready: items.length >= TASTE_MIN, grapes: best(grapes), regions: best(regions), types: best(types), price, avoidGrapes: worst(grapes), avoidRegions: worst(regions) };
+  const casks = group(it => (it.cask ? [String(it.cask).trim()] : []).filter(Boolean));   // Fass-Freitext, ohne Groß-/Kleinschreibung zusammengefasst
+  const ages = group(it => (it.age == null ? [] : [tasteAgeClass(it.age)]), raw => raw === 'nas' ? t('s_age_nas') : raw + ' ' + t('unit_years'));
+  const peats = group(it => (PEAT_LEVELS.includes(it.peat) ? [it.peat] : []), raw => t('peat_' + raw));
+  const p = { n: items.length, ready: items.length >= TASTE_MIN, grapes: best(grapes), regions: best(regions), types: best(types), price, avoidGrapes: worst(grapes), avoidRegions: worst(regions),
+    peats: best(peats), casks: best(casks), ages: best(ages), avoidPeats: worst(peats), avoidCasks: worst(casks), avoidAges: worst(ages) };
   p.likeG = new Set(p.grapes.map(e => e.raw.toLowerCase())); p.likeR = new Set(p.regions.map(e => e.raw.toLowerCase()));
   p.noG = new Set(p.avoidGrapes.map(e => e.raw.toLowerCase())); p.noR = new Set(p.avoidRegions.map(e => e.raw.toLowerCase()));
   return p;
@@ -25518,7 +25659,7 @@ function tasteGo(i) {   // Suche im Bestand mit dem Begriff
   showTab('keller', document.querySelector('.bottom-nav .nav-btn'));
 }
 function tasteBars(rows) {
-  return rows.map(r => `<div class="type-bar-row wide" onclick="${r.click}" style="cursor:pointer"><div class="type-bar-label" title="${esc(r.label)}">${esc(r.label)}</div><div class="type-bar-track"><div class="type-bar-fill" style="width:${Math.min(100, Math.round(r.n / 5 * 100))}%;background:var(--gold)"></div></div><div class="type-bar-count">${r.text}</div></div>`).join('');
+  return rows.map(r => `<div class="type-bar-row wide"${r.click ? ` onclick="${r.click}" style="cursor:pointer"` : ''}><div class="type-bar-label" title="${esc(r.label)}">${esc(r.label)}</div><div class="type-bar-track"><div class="type-bar-fill" style="width:${Math.min(100, Math.round(r.n / 5 * 100))}%;background:var(--gold)"></div></div><div class="type-bar-count">${r.text}</div></div>`).join('');
 }
 function tasteProfileHtml() {
   tasteTerms = [];
@@ -25531,10 +25672,15 @@ function tasteProfileHtml() {
   if (p.grapes.length) h += `<div class="taste-sub">${t('taste_grapes')}</div>` + rows(p.grapes, search);
   if (p.regions.length) h += `<div class="taste-sub">${t('taste_regions')}</div>` + rows(p.regions, search);
   if (p.types.length) h += `<div class="taste-sub">${t('taste_type')}</div>` + rows(p.types, (e) => "goToFilter('" + e.raw + "')");
+  if (p.peats.length) h += `<div class="taste-sub">${t('taste_peat')}</div>` + rows(p.peats, () => '');
+  if (p.casks.length) h += `<div class="taste-sub">${t('taste_cask')}</div>` + rows(p.casks, search);
+  if (p.ages.length) h += `<div class="taste-sub">${t('taste_age')}</div>` + rows(p.ages, () => '');
   if (p.price > 0) h += `<div class="taste-sub">${t('taste_price')}</div><div class="stats-card"><div class="big">${fmtMoney(Math.round(p.price))}</div></div>`;
-  const avoid = p.avoidGrapes.concat(p.avoidRegions);
-  if (avoid.length) h += `<div class="taste-sub">${t('taste_avoid')}</div>` + rows(avoid, search);
-  if (!p.grapes.length && !p.regions.length && !p.types.length && !avoid.length) h += `<div class="stats-card" style="color:var(--text-muted);font-size:13px">${t('taste_none')}</div>`;
+  // bei Torf und Fass steht in der Liste "Gefällt dir weniger" ein Zusatz, damit klar ist, worum es geht
+  const tag = (arr, key) => arr.map(e => Object.assign({}, e, { label: t(key, { v: e.label }) }));
+  const avoid = p.avoidGrapes.concat(p.avoidRegions), avoidAll = avoid.concat(tag(p.avoidPeats, 'taste_peat_item'), tag(p.avoidCasks, 'taste_cask_item'), p.avoidAges);
+  if (avoidAll.length) h += `<div class="taste-sub">${t('taste_avoid')}</div>` + rows(avoid, search) + rows(tag(p.avoidPeats, 'taste_peat_item'), () => '') + rows(tag(p.avoidCasks, 'taste_cask_item'), search) + rows(p.avoidAges, () => '');
+  if (!p.grapes.length && !p.regions.length && !p.types.length && !p.peats.length && !p.casks.length && !p.ages.length && !avoidAll.length) h += `<div class="stats-card" style="color:var(--text-muted);font-size:13px">${t('taste_none')}</div>`;
   return h + `<div class="taste-note">${t('taste_basis', { n: p.n })}</div>`;
 }
 function renderStats() {
@@ -27355,6 +27501,7 @@ function esc(str) {
 // INIT
 // ═══════════════════════════════════════
 applyI18n();
+try { if (tasteBackfill()) safeSet(DRUNK_KEY, JSON.stringify(drunkWines)); } catch (e) {}   // ohne touchData: kein Cloud-Abgleich nur deswegen
 document.getElementById('f-year').addEventListener('change', onVintageInput);
 document.getElementById('f-name').addEventListener('change', maybeAutoLookup);
 syncOnLoad();
