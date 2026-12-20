@@ -1331,7 +1331,7 @@ input[type="file"] { display: none; }
         <a class="contact-line" href="mailto:t.knecht@web.de">✉️ t.knecht@web.de</a>
         <a class="contact-line" href="tel:+491722644305">📞 +49 172 2644305</a>
         <div class="contact-copyright">© 2026 Thomas Knecht. All rights reserved.</div>
-        <div class="contact-build" id="last-build">2026-12-12</div>
+        <div class="contact-build" id="last-build">2026-12-20</div>
       </div>
     </details>
   </div>
@@ -1621,7 +1621,21 @@ input[type="file"] { display: none; }
     <div class="btn-row" style="flex-wrap:wrap;gap:8px">
       <button class="btn-secondary" onclick="closeModal('sc-modal')" data-i18n="qr_close">Schließen</button>
       <button class="btn-secondary" id="sc-wish-btn" onclick="scToWish()" data-i18n="sc_to_wish">Auf die Wunschliste</button>
+      <button class="btn-secondary" id="sc-assign-btn" onclick="scAssignOpen()" data-i18n="sc_assign" style="flex-basis:100%">Einem vorhandenen Produkt zuordnen</button>
       <button class="btn-primary" onclick="scToCellar()" data-i18n="sc_to_cellar" style="flex-basis:100%">Kaufen &amp; einlagern</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="sc-assign-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2 data-i18n="sc_assign_title">Welcher Wein ist das?</h2>
+    <div class="taste-note" style="margin:0 0 10px" data-i18n="sc_assign_hint">Der Barcode wird bei diesem Wein gespeichert. Beim nächsten Scan erkennt die App die Flasche sofort.</div>
+    <input class="search-input" id="sc-assign-q" data-i18n-ph="search_ph" oninput="scAssignRender()" style="width:100%;margin-bottom:10px">
+    <div id="sc-assign-list"></div>
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="closeModal('sc-assign-modal')" data-i18n="btn_cancel">Abbrechen</button>
     </div>
   </div>
 </div>
@@ -2129,7 +2143,7 @@ input[type="file"] { display: none; }
 // DATA
 // ═══════════════════════════════════════
 const APP_VERSION = '1.0';   // = MARKETING_VERSION im iOS-Projekt (ios/App/App.xcodeproj): bei jeder neuen App-Version beide ändern
-const BUILD_DATE = '2026-12-12';   // bei jedem Build auf das aktuelle Datum setzen (Anzeige: Kontakt → Last Build)
+const BUILD_DATE = '2026-12-20';   // bei jedem Build auf das aktuelle Datum setzen (Anzeige: Kontakt → Last Build)
 const SCAN_PROXY_URL = 'https://weinkeller-scan-proxy.scan-proxy.workers.dev';   // Sync, Barcode, Webseiten-Bild, KI, Kurse (ein gemeinsamer Worker mit den Weinkeller-Apps)
 // KI-Aufrufe, Wechselkurse und Konto der Store-Version laufen über den bestehenden Worker mit dem Anthropic-Key.
 const AI_PROXY_URL = 'https://weinkeller-scan-proxy.scan-proxy.workers.dev';
@@ -3219,9 +3233,55 @@ function scShow(ean, info, res, state) {
   else if (res.viaName) h += '<div class="taste-note">' + esc(t('sc_vintage_note')) + '</div>';
   document.getElementById('sc-body').innerHTML = h;
   document.getElementById('sc-wish-btn').style.display = scCtx.hasWish ? 'none' : '';
+  // Zuordnen anbieten, solange kein Eintrag diese Nummer schon trägt (sonst kennt die App die Flasche bereits)
+  const linked = [].concat(res.cellar, res.wish, res.drunk).some(x => x.ean === ean);
+  document.getElementById('sc-assign-btn').style.display = linked ? 'none' : '';
   document.getElementById('sc-modal').classList.add('show');
 }
 function scGo(id) { closeModal('sc-modal'); goToWine(id); }
+// Barcode einem vorhandenen Eintrag zuordnen (Keller, Wunschliste, früher getrunken): die Nummer wird dort gespeichert,
+// beim nächsten Scan erkennt die App die Flasche sofort, ohne Datenbank. Ältere Weine haben keine Nummer, weil sie per Etikett-Foto angelegt wurden.
+var scPickList = [];
+function scAssignOpen() {
+  if (!scCtx) return;
+  document.getElementById('sc-assign-q').value = '';
+  scAssignRender();
+  document.getElementById('sc-assign-modal').classList.add('show');
+}
+function scAssignRender() {
+  const c = scCtx, box = document.getElementById('sc-assign-list');
+  if (!c || !box) return;
+  const toks = scNorm(document.getElementById('sc-assign-q').value).split(' ').filter(Boolean);
+  const rows = [];
+  wines.forEach(w => rows.push({ kind: 'c', id: w.id, x: w, g: 0, sub: (w.count || 1) + ' ' + t('fl') }));
+  wishes.filter(w => !w.done).forEach(w => rows.push({ kind: 'w', id: w.id, x: w, g: 1, sub: '' }));
+  const seen = new Map();
+  drunkWines.forEach(d => { const k = _nn(d.name) + '|' + (d.year || ''); if (!seen.has(k)) seen.set(k, d); });
+  seen.forEach((d, k) => rows.push({ kind: 'd', id: k, x: d, g: 2, sub: '' }));
+  const ref = c.info && c.info.name ? c.info.name : '';   // Name aus der Datenbank (falls vorhanden): ähnliche Weine zuerst
+  let list = rows.filter(r => { const h = scNorm([r.x.name, r.x.year, r.x.grape, r.x.region, r.x.country].join(' ')); return toks.every(tk => h.includes(tk)); });
+  list.forEach(r => { r.near = ref && scSameWine(ref, c.info.year, r.x.name, r.x.year) ? 0 : 1; });
+  list.sort((a, b) => a.near - b.near || a.g - b.g || String(a.x.name).localeCompare(String(b.x.name), undefined, { sensitivity: 'base' }));
+  list = list.slice(0, 80);
+  scPickList = list;
+  const grp = ['sc_in_cellar', 'sc_wish', 'sc_drunk'];
+  box.innerHTML = list.length ? list.map((r, i) => {
+    const x = r.x, det = [r.sub, x.grape, x.region].filter(Boolean).map(esc).join(' · ');
+    return '<div class="stats-card tonight-pick" onclick="scAssignPick(' + i + ')"><div><span class="tp-name">' + esc(x.name) + (x.year ? ' · ' + esc(x.year) : '') + '</span><span class="tp-tag" style="color:var(--text-muted)">' + esc(t(grp[r.g])) + '</span></div>' + (det ? '<div class="tp-why">' + det + '</div>' : '') + '</div>';
+  }).join('') : '<div class="stats-card" style="color:var(--text-muted);font-size:13px">' + esc(t('sc_assign_none')) + '</div>';
+}
+function scAssignPick(i) {
+  const c = scCtx, r = scPickList[i];
+  if (!c || !r) return;
+  const x = r.x;
+  if (x.ean && x.ean !== c.ean && !confirm(t('sc_assign_replace'))) return;
+  if (r.kind === 'c') { const w = wines.find(v => v.id === r.id); if (!w) return; w.ean = c.ean; save(); }
+  else if (r.kind === 'w') { const w = wishes.find(v => v.id === r.id); if (!w) return; w.ean = c.ean; saveWishes(); }
+  else { drunkWines.forEach(d => { if (_nn(d.name) + '|' + (d.year || '') === r.id) d.ean = c.ean; }); saveDrunk(); }
+  closeModal('sc-assign-modal');
+  showToast(t('sc_assign_done', { name: x.name + (x.year ? ' ' + x.year : '') }));
+  scShow(c.ean, null, scFind(c.ean, '', null), '');
+}
 function scToWish() {
   const c = scCtx; if (!c) return;
   const src = c.info || c.first || {};
@@ -5108,9 +5168,15 @@ de: {
   sc_to_wish: "Auf die Wunschliste",
   sc_to_cellar: "Kaufen & einlagern",
   sc_last: "zuletzt {d}",
+  sc_assign: "Einem vorhandenen Produkt zuordnen",
+  sc_assign_title: "Welches Produkt ist das?",
+  sc_assign_hint: "Der Barcode wird bei diesem Eintrag gespeichert. Beim nächsten Scan erkennt die App die Flasche sofort.",
+  sc_assign_none: "Kein passender Eintrag gefunden.",
+  sc_assign_done: "Barcode zugeordnet: {name}",
+  sc_assign_replace: "Dieser Eintrag hat schon einen anderen Barcode. Ersetzen?",
   sc_in_cellar: "In deiner Sammlung",
   sc_new: "Neu für dich: nicht in der Sammlung, nicht getrunken und nicht auf der Wunschliste.",
-  sc_unknown: "Zu diesem Barcode ist kein Produkt bekannt. Du kannst ihn trotzdem merken oder einlagern.",
+  sc_unknown: "Zu diesem Barcode ist kein Produkt bekannt. Du kannst ihn einem vorhandenen Produkt zuordnen, ihn merken oder einlagern.",
   sc_vintage_note: "Der Barcode nennt kein Jahr. Treffer nach Namen, unabhängig vom Jahr.",
   dm_rating: "Bewertung (Pflicht)",
   rating_need: "Bitte zuerst eine Bewertung geben (1–5 Sterne)",
@@ -5921,9 +5987,15 @@ en: {
   sc_to_wish: "Add to wish list",
   sc_to_cellar: "Buy & store",
   sc_last: "last {d}",
+  sc_assign: "Assign to an existing product",
+  sc_assign_title: "Which product is this?",
+  sc_assign_hint: "The barcode is saved with this entry. The next time you scan it, the app recognizes the bottle right away.",
+  sc_assign_none: "No matching entry found.",
+  sc_assign_done: "Barcode assigned: {name}",
+  sc_assign_replace: "This entry already has a different barcode. Replace it?",
   sc_in_cellar: "In your collection",
   sc_new: "New to you: not in your collection, not drunk before and not on your wish list.",
-  sc_unknown: "No product is known for this barcode. You can still note it or add it.",
+  sc_unknown: "No product is known for this barcode. You can assign it to an existing product, note it or add it.",
   sc_vintage_note: "The barcode does not show a year. Matches are by name, regardless of year.",
   dm_rating: "Rating (required)",
   rating_need: "Please give a rating first (1–5 stars)",
@@ -6734,9 +6806,15 @@ es: {
   sc_to_wish: "A la lista de deseos",
   sc_to_cellar: "Comprar y guardar",
   sc_last: "último {d}",
+  sc_assign: "Asignar a un producto existente",
+  sc_assign_title: "¿Qué producto es este?",
+  sc_assign_hint: "El código de barras se guarda en esta entrada. La próxima vez que lo escanees, la app reconocerá la botella al instante.",
+  sc_assign_none: "No se ha encontrado ninguna entrada que coincida.",
+  sc_assign_done: "Código de barras asignado: {name}",
+  sc_assign_replace: "Esta entrada ya tiene otro código de barras. ¿Reemplazarlo?",
   sc_in_cellar: "En tu colección",
   sc_new: "Nuevo para ti: no está en tu colección, no lo has bebido y no está en tu lista de deseos.",
-  sc_unknown: "No se conoce ningún producto para este código de barras. Aun así puedes anotarlo o añadirlo.",
+  sc_unknown: "No se conoce ningún producto para este código de barras. Puedes asignarlo a un producto existente, anotarlo o añadirlo.",
   sc_vintage_note: "El código de barras no indica el año. Las coincidencias son por nombre, de cualquier año.",
   dm_rating: "Valoración (obligatoria)",
   rating_need: "Indica primero una valoración (1–5 estrellas)",
@@ -7547,9 +7625,15 @@ sv: {
   sc_to_wish: "Till önskelistan",
   sc_to_cellar: "Köp & lagra",
   sc_last: "senast {d}",
+  sc_assign: "Koppla till en befintlig produkt",
+  sc_assign_title: "Vilken produkt är det här?",
+  sc_assign_hint: "Streckkoden sparas på den här posten. Nästa gång du skannar den känner appen igen flaskan direkt.",
+  sc_assign_none: "Ingen matchande post hittades.",
+  sc_assign_done: "Streckkod kopplad: {name}",
+  sc_assign_replace: "Den här posten har redan en annan streckkod. Vill du ersätta den?",
   sc_in_cellar: "I din samling",
   sc_new: "Nytt för dig: finns inte i samlingen, har inte druckits och finns inte på önskelistan.",
-  sc_unknown: "Ingen produkt är känd för den här streckkoden. Du kan ändå notera den eller lägga till den.",
+  sc_unknown: "Ingen produkt är känd för den här streckkoden. Du kan koppla den till en befintlig produkt, notera den eller lägga till den.",
   sc_vintage_note: "Streckkoden anger inget år. Träffarna baseras på namn, oavsett år.",
   dm_rating: "Betyg (obligatoriskt)",
   rating_need: "Ge först ett betyg (1–5 stjärnor)",
@@ -8360,9 +8444,15 @@ da: {
   sc_to_wish: "Til ønskelisten",
   sc_to_cellar: "Køb & læg ind",
   sc_last: "senest {d}",
+  sc_assign: "Knyt til et eksisterende produkt",
+  sc_assign_title: "Hvilket produkt er det her?",
+  sc_assign_hint: "Stregkoden gemmes på denne post. Næste gang du scanner den, genkender appen flasken med det samme.",
+  sc_assign_none: "Ingen passende post fundet.",
+  sc_assign_done: "Stregkode knyttet til: {name}",
+  sc_assign_replace: "Denne post har allerede en anden stregkode. Vil du erstatte den?",
   sc_in_cellar: "I din samling",
   sc_new: "Nyt for dig: ikke i samlingen, ikke drukket og ikke på ønskelisten.",
-  sc_unknown: "Intet produkt er kendt for denne stregkode. Du kan stadig notere det eller lægge det til.",
+  sc_unknown: "Intet produkt er kendt for denne stregkode. Du kan knytte den til et eksisterende produkt, notere det eller lægge det til.",
   sc_vintage_note: "Stregkoden angiver ikke et år. Fundene er efter navn, uanset år.",
   dm_rating: "Bedømmelse (påkrævet)",
   rating_need: "Giv først en bedømmelse (1–5 stjerner)",
@@ -9173,9 +9263,15 @@ fi: {
   sc_to_wish: "Toivelistalle",
   sc_to_cellar: "Osta & varastoi",
   sc_last: "viimeksi {d}",
+  sc_assign: "Liitä olemassa olevaan tuotteeseen",
+  sc_assign_title: "Mikä tuote tämä on?",
+  sc_assign_hint: "Viivakoodi tallennetaan tähän merkintään. Seuraavalla skannauskerralla sovellus tunnistaa pullon heti.",
+  sc_assign_none: "Sopivaa merkintää ei löytynyt.",
+  sc_assign_done: "Viivakoodi liitetty: {name}",
+  sc_assign_replace: "Tällä merkinnällä on jo toinen viivakoodi. Korvataanko se?",
   sc_in_cellar: "Kokoelmassasi",
   sc_new: "Uusi sinulle: ei kokoelmassa, ei juotu eikä toivelistalla.",
-  sc_unknown: "Tälle viivakoodille ei tunneta tuotetta. Voit silti merkitä sen muistiin tai lisätä sen.",
+  sc_unknown: "Tälle viivakoodille ei tunneta tuotetta. Voit liittää sen olemassa olevaan tuotteeseen, merkitä sen muistiin tai lisätä sen.",
   sc_vintage_note: "Viivakoodi ei kerro vuotta. Osumat perustuvat nimeen, vuodesta riippumatta.",
   dm_rating: "Arvio (pakollinen)",
   rating_need: "Anna ensin arvio (1–5 tähteä)",
@@ -9986,9 +10082,15 @@ ru: {
   sc_to_wish: "В список желаний",
   sc_to_cellar: "Купить и убрать в погреб",
   sc_last: "последний раз {d}",
+  sc_assign: "Привязать к существующему продукту",
+  sc_assign_title: "Что это за продукт?",
+  sc_assign_hint: "Штрихкод сохранится в этой записи. При следующем сканировании приложение сразу узнает бутылку.",
+  sc_assign_none: "Подходящая запись не найдена.",
+  sc_assign_done: "Штрихкод привязан: {name}",
+  sc_assign_replace: "У этой записи уже есть другой штрихкод. Заменить?",
   sc_in_cellar: "В вашей коллекции",
   sc_new: "Новое для вас: нет в коллекции, не пили и нет в списке желаний.",
-  sc_unknown: "Для этого штрихкода продукт неизвестен. Вы всё равно можете запомнить его или добавить.",
+  sc_unknown: "Для этого штрихкода продукт неизвестен. Вы можете привязать его к существующему продукту, запомнить или добавить.",
   sc_vintage_note: "Штрихкод не указывает год. Совпадения по названию, независимо от года.",
   dm_rating: "Оценка (обязательно)",
   rating_need: "Сначала поставьте оценку (1–5 звёзд)",
@@ -10799,9 +10901,15 @@ it: {
   sc_to_wish: "Alla lista desideri",
   sc_to_cellar: "Compra & riponi",
   sc_last: "ultimo {d}",
+  sc_assign: "Associa a un prodotto esistente",
+  sc_assign_title: "Che prodotto è?",
+  sc_assign_hint: "Il codice a barre viene salvato in questa voce. Alla prossima scansione l'app riconoscerà subito la bottiglia.",
+  sc_assign_none: "Nessuna voce corrispondente trovata.",
+  sc_assign_done: "Codice a barre associato: {name}",
+  sc_assign_replace: "Questa voce ha già un altro codice a barre. Sostituirlo?",
   sc_in_cellar: "Nella tua collezione",
   sc_new: "Nuovo per te: non è nella collezione, non l'hai mai bevuto e non è nella lista desideri.",
-  sc_unknown: "Nessun prodotto noto per questo codice a barre. Puoi comunque annotarlo o aggiungerlo.",
+  sc_unknown: "Nessun prodotto noto per questo codice a barre. Puoi associarlo a un prodotto esistente, annotarlo o aggiungerlo.",
   sc_vintage_note: "Il codice a barre non indica l'anno. I risultati sono per nome, di qualsiasi anno.",
   dm_rating: "Valutazione (obbligatoria)",
   rating_need: "Dai prima una valutazione (1–5 stelle)",
@@ -11612,9 +11720,15 @@ fr: {
   sc_to_wish: "Ajouter à la liste de souhaits",
   sc_to_cellar: "Acheter & ranger",
   sc_last: "dernière fois : {d}",
+  sc_assign: "Associer à un produit existant",
+  sc_assign_title: "De quel produit s'agit-il ?",
+  sc_assign_hint: "Le code-barres est enregistré avec cette entrée. Au prochain scan, l'appli reconnaîtra tout de suite la bouteille.",
+  sc_assign_none: "Aucune entrée correspondante trouvée.",
+  sc_assign_done: "Code-barres associé : {name}",
+  sc_assign_replace: "Cette entrée a déjà un autre code-barres. Le remplacer ?",
   sc_in_cellar: "Dans votre collection",
   sc_new: "Nouveau pour vous : ni dans votre collection, ni déjà bu, ni dans votre liste de souhaits.",
-  sc_unknown: "Aucun produit connu pour ce code-barres. Vous pouvez quand même le noter ou l'ajouter.",
+  sc_unknown: "Aucun produit connu pour ce code-barres. Vous pouvez l'associer à un produit existant, le noter ou l'ajouter.",
   sc_vintage_note: "Le code-barres n'indique pas l'année. Correspondances par nom, toutes années confondues.",
   dm_rating: "Note (obligatoire)",
   rating_need: "Donnez d’abord une note (1 à 5 étoiles)",
@@ -12425,9 +12539,15 @@ pl: {
   sc_to_wish: "Na listę życzeń",
   sc_to_cellar: "Kup i dodaj",
   sc_last: "ostatnio {d}",
+  sc_assign: "Przypisz do istniejącego produktu",
+  sc_assign_title: "Co to za produkt?",
+  sc_assign_hint: "Kod kreskowy zostanie zapisany przy tym wpisie. Przy następnym skanowaniu aplikacja od razu rozpozna butelkę.",
+  sc_assign_none: "Nie znaleziono pasującego wpisu.",
+  sc_assign_done: "Przypisano kod kreskowy: {name}",
+  sc_assign_replace: "Ten wpis ma już inny kod kreskowy. Zastąpić go?",
   sc_in_cellar: "W Twojej kolekcji",
   sc_new: "Nowość dla Ciebie: nie ma w kolekcji, nie było wypite ani na liście życzeń.",
-  sc_unknown: "Brak informacji o produkcie dla tego kodu kreskowego. Możesz go mimo to zapisać lub dodać.",
+  sc_unknown: "Brak informacji o produkcie dla tego kodu kreskowego. Możesz go przypisać do istniejącego produktu, zapisać lub dodać.",
   sc_vintage_note: "Kod kreskowy nie podaje roku. Trafienia według nazwy, niezależnie od roku.",
   dm_rating: "Ocena (wymagana)",
   rating_need: "Najpierw wystaw ocenę (1–5 gwiazdek)",
@@ -13238,9 +13358,15 @@ hu: {
   sc_to_wish: "Kívánságlistára",
   sc_to_cellar: "Megvétel & betárolás",
   sc_last: "legutóbb {d}",
+  sc_assign: "Hozzárendelés meglévő termékhez",
+  sc_assign_title: "Melyik termék ez?",
+  sc_assign_hint: "A vonalkód ennél a bejegyzésnél lesz elmentve. Következő beolvasáskor az app azonnal felismeri az üveget.",
+  sc_assign_none: "Nem található megfelelő bejegyzés.",
+  sc_assign_done: "Vonalkód hozzárendelve: {name}",
+  sc_assign_replace: "Ennek a bejegyzésnek már van másik vonalkódja. Lecseréled?",
   sc_in_cellar: "A gyűjteményedben",
   sc_new: "Új számodra: nincs a gyűjteményedben, nem ittad még, és nincs a kívánságlistádon.",
-  sc_unknown: "Ehhez a vonalkódhoz nem ismert termék. Ettől még feljegyezheted vagy hozzáadhatod.",
+  sc_unknown: "Ehhez a vonalkódhoz nem ismert termék. Hozzárendelheted egy meglévő termékhez, feljegyezheted vagy hozzáadhatod.",
   sc_vintage_note: "A vonalkód nem árulja el az évet. A találatok név alapján, évtől függetlenül.",
   dm_rating: "Értékelés (kötelező)",
   rating_need: "Előbb adj értékelést (1–5 csillag)",
@@ -14051,9 +14177,15 @@ cs: {
   sc_to_wish: "Na seznam přání",
   sc_to_cellar: "Koupit & uložit",
   sc_last: "naposledy {d}",
+  sc_assign: "Přiřadit k existujícímu produktu",
+  sc_assign_title: "Který produkt to je?",
+  sc_assign_hint: "Čárový kód se uloží u této položky. Při příštím skenování aplikace láhev hned pozná.",
+  sc_assign_none: "Nebyla nalezena žádná odpovídající položka.",
+  sc_assign_done: "Čárový kód přiřazen: {name}",
+  sc_assign_replace: "Tato položka už má jiný čárový kód. Nahradit ho?",
   sc_in_cellar: "Ve vaší sbírce",
   sc_new: "Novinka pro vás: není ve sbírce, nebylo vypito ani na seznamu přání.",
-  sc_unknown: "K tomuto čárovému kódu není znám žádný produkt. Můžete si ho přesto poznamenat nebo přidat.",
+  sc_unknown: "K tomuto čárovému kódu není znám žádný produkt. Můžete ho přiřadit k existujícímu produktu, poznamenat si ho nebo přidat.",
   sc_vintage_note: "Čárový kód rok neuvádí. Shody podle názvu, bez ohledu na rok.",
   dm_rating: "Hodnocení (povinné)",
   rating_need: "Nejprve zadejte hodnocení (1–5 hvězdiček)",
@@ -14864,9 +14996,15 @@ sk: {
   sc_to_wish: "Na zoznam želaní",
   sc_to_cellar: "Kúpiť & uložiť",
   sc_last: "naposledy {d}",
+  sc_assign: "Priradiť k existujúcemu produktu",
+  sc_assign_title: "Ktorý produkt to je?",
+  sc_assign_hint: "Čiarový kód sa uloží pri tejto položke. Pri ďalšom skenovaní aplikácia fľašu hneď spozná.",
+  sc_assign_none: "Nenašla sa žiadna zodpovedajúca položka.",
+  sc_assign_done: "Čiarový kód priradený: {name}",
+  sc_assign_replace: "Táto položka už má iný čiarový kód. Nahradiť ho?",
   sc_in_cellar: "Vo vašej zbierke",
   sc_new: "Novinka pre vás: nie je v zbierke, nebolo vypité ani na zozname želaní.",
-  sc_unknown: "K tomuto čiarovému kódu nie je známy žiadny produkt. Môžete si ho napriek tomu poznačiť alebo pridať.",
+  sc_unknown: "K tomuto čiarovému kódu nie je známy žiadny produkt. Môžete ho priradiť k existujúcemu produktu, poznačiť si ho alebo pridať.",
   sc_vintage_note: "Čiarový kód rok neuvádza. Zhody podľa názvu, bez ohľadu na rok.",
   dm_rating: "Hodnotenie (povinné)",
   rating_need: "Najprv zadajte hodnotenie (1–5 hviezdičiek)",
@@ -15677,9 +15815,15 @@ ro: {
   sc_to_wish: "În lista de dorințe",
   sc_to_cellar: "Cumpără & depozitează",
   sc_last: "ultima dată {d}",
+  sc_assign: "Atribuie unui produs existent",
+  sc_assign_title: "Care este acest produs?",
+  sc_assign_hint: "Codul de bare este salvat la această intrare. La următoarea scanare, aplicația recunoaște imediat sticla.",
+  sc_assign_none: "Nu s-a găsit nicio intrare potrivită.",
+  sc_assign_done: "Cod de bare atribuit: {name}",
+  sc_assign_replace: "Această intrare are deja alt cod de bare. Îl înlocuiești?",
   sc_in_cellar: "În colecția ta",
   sc_new: "Nou pentru tine: nu e în colecție, nu l-ai băut și nu e pe lista de dorințe.",
-  sc_unknown: "Nu se cunoaște niciun produs pentru acest cod de bare. Îl poți nota sau adăuga oricum.",
+  sc_unknown: "Nu se cunoaște niciun produs pentru acest cod de bare. Îl poți atribui unui produs existent, îl poți nota sau adăuga.",
   sc_vintage_note: "Codul de bare nu indică anul. Potriviri după nume, indiferent de an.",
   dm_rating: "Evaluare (obligatorie)",
   rating_need: "Acordă mai întâi o evaluare (1–5 stele)",
@@ -16490,9 +16634,15 @@ hr: {
   sc_to_wish: "Na listu želja",
   sc_to_cellar: "Kupi & pohrani",
   sc_last: "zadnji put {d}",
+  sc_assign: "Dodijeli postojećem proizvodu",
+  sc_assign_title: "Koji je ovo proizvod?",
+  sc_assign_hint: "Barkod se sprema uz ovaj unos. Pri sljedećem skeniranju aplikacija će odmah prepoznati bocu.",
+  sc_assign_none: "Nije pronađen odgovarajući unos.",
+  sc_assign_done: "Barkod dodijeljen: {name}",
+  sc_assign_replace: "Ovaj unos već ima drugi barkod. Zamijeniti ga?",
   sc_in_cellar: "U tvojoj zbirci",
   sc_new: "Novo za tebe: nije u zbirci, nije popijeno i nije na listi želja.",
-  sc_unknown: "Za ovaj barkod nije poznat nijedan proizvod. Možeš ga ipak zabilježiti ili dodati.",
+  sc_unknown: "Za ovaj barkod nije poznat nijedan proizvod. Možeš ga dodijeliti postojećem proizvodu, zabilježiti ga ili dodati.",
   sc_vintage_note: "Barkod ne navodi godinu. Podudaranje je po nazivu, bez obzira na godinu.",
   dm_rating: "Ocjena (obavezna)",
   rating_need: "Prvo dodijelite ocjenu (1–5 zvjezdica)",
@@ -17303,9 +17453,15 @@ pt: {
   sc_to_wish: "Para a lista de desejos",
   sc_to_cellar: "Comprar & guardar",
   sc_last: "última vez {d}",
+  sc_assign: "Associar a um produto existente",
+  sc_assign_title: "Que produto é este?",
+  sc_assign_hint: "O código de barras é guardado neste registo. Na próxima leitura, a app reconhece logo a garrafa.",
+  sc_assign_none: "Nenhum registo correspondente encontrado.",
+  sc_assign_done: "Código de barras associado: {name}",
+  sc_assign_replace: "Este registo já tem outro código de barras. Substituir?",
   sc_in_cellar: "Na sua coleção",
   sc_new: "Novo para si: não está na coleção, nunca foi bebido e não está na lista de desejos.",
-  sc_unknown: "Não se conhece nenhum produto para este código de barras. Pode apontá-lo ou adicioná-lo na mesma.",
+  sc_unknown: "Não se conhece nenhum produto para este código de barras. Pode associá-lo a um produto existente, apontá-lo ou adicioná-lo.",
   sc_vintage_note: "O código de barras não indica o ano. Correspondência por nome, independentemente do ano.",
   dm_rating: "Avaliação (obrigatória)",
   rating_need: "Dê primeiro uma avaliação (1–5 estrelas)",
@@ -18116,9 +18272,15 @@ no: {
   sc_to_wish: "Legg på ønskelisten",
   sc_to_cellar: "Kjøp & legg inn",
   sc_last: "sist {d}",
+  sc_assign: "Knytt til et eksisterende produkt",
+  sc_assign_title: "Hvilket produkt er dette?",
+  sc_assign_hint: "Strekkoden lagres på denne oppføringen. Neste gang du skanner den, kjenner appen igjen flasken med én gang.",
+  sc_assign_none: "Fant ingen passende oppføring.",
+  sc_assign_done: "Strekkode knyttet: {name}",
+  sc_assign_replace: "Denne oppføringen har allerede en annen strekkode. Vil du erstatte den?",
   sc_in_cellar: "I samlingen din",
   sc_new: "Ny for deg: ikke i samlingen, ikke drukket og ikke på ønskelisten.",
-  sc_unknown: "Ingen produkt er kjent for denne strekkoden. Du kan likevel notere det eller legge det til.",
+  sc_unknown: "Ingen produkt er kjent for denne strekkoden. Du kan knytte den til et eksisterende produkt, notere den eller legge den til.",
   sc_vintage_note: "Strekkoden oppgir ikke år. Treff etter navn, uansett år.",
   dm_rating: "Vurdering (påkrevd)",
   rating_need: "Gi først en vurdering (1–5 stjerner)",
@@ -18929,9 +19091,15 @@ nl: {
   sc_to_wish: "Op de verlanglijst",
   sc_to_cellar: "Kopen & opslaan",
   sc_last: "laatst {d}",
+  sc_assign: "Aan een bestaand product koppelen",
+  sc_assign_title: "Welk product is dit?",
+  sc_assign_hint: "De barcode wordt bij dit item opgeslagen. De volgende keer dat je scant, herkent de app de fles meteen.",
+  sc_assign_none: "Geen passend item gevonden.",
+  sc_assign_done: "Barcode gekoppeld: {name}",
+  sc_assign_replace: "Dit item heeft al een andere barcode. Vervangen?",
   sc_in_cellar: "In je collectie",
   sc_new: "Nieuw voor jou: niet in je collectie, niet eerder gedronken en niet op je verlanglijst.",
-  sc_unknown: "Voor deze barcode is geen product bekend. Je kunt het toch noteren of toevoegen.",
+  sc_unknown: "Voor deze barcode is geen product bekend. Je kunt hem aan een bestaand product koppelen, noteren of toevoegen.",
   sc_vintage_note: "De barcode vermeldt geen jaar. Treffers op naam, ongeacht het jaar.",
   dm_rating: "Beoordeling (verplicht)",
   rating_need: "Geef eerst een beoordeling (1–5 sterren)",
@@ -19742,9 +19910,15 @@ el: {
   sc_to_wish: "Στη λίστα επιθυμιών",
   sc_to_cellar: "Αγορά & αποθήκευση",
   sc_last: "τελευταία φορά {d}",
+  sc_assign: "Αντιστοίχιση σε υπάρχον προϊόν",
+  sc_assign_title: "Ποιο προϊόν είναι αυτό;",
+  sc_assign_hint: "Ο γραμμωτός κώδικας αποθηκεύεται σε αυτήν την καταχώριση. Στην επόμενη σάρωση, η εφαρμογή θα αναγνωρίσει αμέσως το μπουκάλι.",
+  sc_assign_none: "Δεν βρέθηκε αντίστοιχη καταχώριση.",
+  sc_assign_done: "Ο γραμμωτός κώδικας αντιστοιχίστηκε: {name}",
+  sc_assign_replace: "Αυτή η καταχώριση έχει ήδη άλλον γραμμωτό κώδικα. Να αντικατασταθεί;",
   sc_in_cellar: "Στη συλλογή σας",
   sc_new: "Νέο για εσάς: δεν είναι στη συλλογή, δεν το έχετε πιει και δεν είναι στη λίστα επιθυμιών.",
-  sc_unknown: "Δεν υπάρχει γνωστό προϊόν για αυτόν τον γραμμωτό κώδικα. Μπορείτε ωστόσο να το σημειώσετε ή να το προσθέσετε.",
+  sc_unknown: "Δεν υπάρχει γνωστό προϊόν για αυτόν τον γραμμωτό κώδικα. Μπορείτε να τον αντιστοιχίσετε σε υπάρχον προϊόν, να τον σημειώσετε ή να τον προσθέσετε.",
   sc_vintage_note: "Ο γραμμωτός κώδικας δεν δείχνει χρονιά. Αντιστοίχιση βάσει ονόματος, όλες οι χρονιές.",
   dm_rating: "Βαθμολογία (υποχρεωτική)",
   rating_need: "Δώστε πρώτα μια βαθμολογία (1–5 αστέρια)",
@@ -20555,9 +20729,15 @@ uk: {
   sc_to_wish: "До списку бажань",
   sc_to_cellar: "Купити & зберегти",
   sc_last: "востаннє {d}",
+  sc_assign: "Прив'язати до наявного продукту",
+  sc_assign_title: "Що це за продукт?",
+  sc_assign_hint: "Штрихкод зберігається в цьому записі. Під час наступного сканування застосунок одразу впізнає пляшку.",
+  sc_assign_none: "Відповідного запису не знайдено.",
+  sc_assign_done: "Штрихкод прив'язано: {name}",
+  sc_assign_replace: "У цьому записі вже є інший штрихкод. Замінити?",
   sc_in_cellar: "У вашій колекції",
   sc_new: "Нове для вас: немає в колекції, не пили раніше і немає в списку бажань.",
-  sc_unknown: "Для цього штрихкоду продукт невідомий. Ви все одно можете занотувати його або додати.",
+  sc_unknown: "Для цього штрихкоду продукт невідомий. Ви можете прив'язати його до наявного продукту, занотувати або додати.",
   sc_vintage_note: "Штрихкод не вказує рік. Збіги за назвою, незалежно від року.",
   dm_rating: "Оцінка (обов’язково)",
   rating_need: "Спершу поставте оцінку (1–5 зірок)",
@@ -21368,9 +21548,15 @@ ja: {
   sc_to_wish: "ウィッシュリストに追加",
   sc_to_cellar: "購入してセラーへ",
   sc_last: "最終 {d}",
+  sc_assign: "既存の商品に割り当てる",
+  sc_assign_title: "どの商品ですか？",
+  sc_assign_hint: "バーコードはこの項目に保存されます。次回スキャンすると、アプリがすぐにボトルを認識します。",
+  sc_assign_none: "一致する項目が見つかりませんでした。",
+  sc_assign_done: "バーコードを割り当てました：{name}",
+  sc_assign_replace: "この項目にはすでに別のバーコードがあります。置き換えますか？",
   sc_in_cellar: "コレクションにあります",
   sc_new: "初めての商品です：コレクションにも、飲んだ記録にも、ウィッシュリストにもありません。",
-  sc_unknown: "このバーコードの商品は見つかりませんでした。それでも、メモしたりコレクションに追加したりできます。",
+  sc_unknown: "このバーコードの商品は見つかりませんでした。既存の商品に割り当てたり、メモしたり、コレクションに追加したりできます。",
   sc_vintage_note: "バーコードには年が含まれません。名前が一致する商品を、すべての年分表示しています。",
   dm_rating: "評価（必須）",
   rating_need: "先に評価をつけてください（星1〜5）",
@@ -22181,9 +22367,15 @@ ko: {
   sc_to_wish: "위시리스트에 추가",
   sc_to_cellar: "구매 & 셀러에 보관",
   sc_last: "최근 {d}",
+  sc_assign: "기존 제품에 연결하기",
+  sc_assign_title: "어떤 제품인가요?",
+  sc_assign_hint: "바코드가 이 항목에 저장돼요. 다음에 스캔하면 앱이 바로 병을 알아봐요.",
+  sc_assign_none: "일치하는 항목을 찾을 수 없어요.",
+  sc_assign_done: "바코드를 연결했어요: {name}",
+  sc_assign_replace: "이 항목에는 이미 다른 바코드가 있어요. 바꿀까요?",
   sc_in_cellar: "컬렉션에 있어요",
   sc_new: "처음 만나는 제품이에요. 컬렉션에도, 마신 기록에도, 위시리스트에도 없어요.",
-  sc_unknown: "이 바코드의 제품을 찾을 수 없어요. 그래도 메모하거나 컬렉션에 추가할 수 있어요.",
+  sc_unknown: "이 바코드의 제품을 찾을 수 없어요. 기존 제품에 연결하거나, 메모하거나, 컬렉션에 추가할 수 있어요.",
   sc_vintage_note: "바코드에는 연도가 없어요. 이름이 같은 제품을 모든 연도로 보여드려요.",
   dm_rating: "평점(필수)",
   rating_need: "먼저 평점을 남겨 주세요(별 1~5개)",
@@ -22994,9 +23186,15 @@ zh: {
   sc_to_wish: "加入心愿单",
   sc_to_cellar: "购买并入窖",
   sc_last: "最近 {d}",
+  sc_assign: "关联到已有产品",
+  sc_assign_title: "这是哪款产品？",
+  sc_assign_hint: "条形码会保存在此条目中。下次扫描时，应用会立即识别出这个瓶子。",
+  sc_assign_none: "未找到匹配的条目。",
+  sc_assign_done: "已关联条形码：{name}",
+  sc_assign_replace: "此条目已有另一个条形码。要替换吗？",
   sc_in_cellar: "已在收藏中",
   sc_new: "对您来说是新品：不在收藏中，没喝过，也不在心愿单中。",
-  sc_unknown: "该条形码没有对应的产品信息。您仍可以先记下来或直接加入收藏。",
+  sc_unknown: "该条形码没有对应的产品信息。您可以将它关联到已有产品，也可以先记下来或直接加入收藏。",
   sc_vintage_note: "条形码不包含年份。按名称匹配，涵盖所有年份。",
   dm_rating: "评分（必填）",
   rating_need: "请先评分（1–5 星）",
@@ -23807,9 +24005,15 @@ hi: {
   sc_to_wish: "विशलिस्ट में जोड़ें",
   sc_to_cellar: "खरीदें और सेलर में रखें",
   sc_last: "आख़िरी बार {d}",
+  sc_assign: "मौजूदा उत्पाद से जोड़ें",
+  sc_assign_title: "यह कौन-सा उत्पाद है?",
+  sc_assign_hint: "बारकोड इस प्रविष्टि के साथ सेव हो जाएगा। अगली बार स्कैन करने पर ऐप बोतल को तुरंत पहचान लेगा।",
+  sc_assign_none: "कोई मेल खाती प्रविष्टि नहीं मिली।",
+  sc_assign_done: "बारकोड जोड़ा गया: {name}",
+  sc_assign_replace: "इस प्रविष्टि में पहले से दूसरा बारकोड है। क्या इसे बदलें?",
   sc_in_cellar: "आपके संग्रह में है",
   sc_new: "आपके लिए नया: न संग्रह में है, न पहले पिया है और न विशलिस्ट में है।",
-  sc_unknown: "इस बारकोड का कोई उत्पाद नहीं मिला। फिर भी आप इसे नोट कर सकते हैं या संग्रह में जोड़ सकते हैं।",
+  sc_unknown: "इस बारकोड का कोई उत्पाद नहीं मिला। आप इसे किसी मौजूदा उत्पाद से जोड़ सकते हैं, नोट कर सकते हैं या संग्रह में जोड़ सकते हैं।",
   sc_vintage_note: "बारकोड में वर्ष नहीं होता। नाम से मिलान किया गया है, सभी वर्ष शामिल हैं।",
   dm_rating: "रेटिंग (अनिवार्य)",
   rating_need: "कृपया पहले रेटिंग दें (1–5 सितारे)",
