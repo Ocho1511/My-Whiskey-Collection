@@ -19,7 +19,7 @@
 <div class="lang"><select aria-label="Language / Sprache" onchange="try{localStorage.setItem('mw_guide_lang',this.value.slice(9,-5))}catch(e){}location.href=this.value"><option value="anleitung-cs.html">Čeština</option><option value="anleitung-da.html">Dansk</option><option value="anleitung-de.html">Deutsch</option><option value="anleitung-en.html">English</option><option value="anleitung-el.html">Ελληνικά</option><option value="anleitung-es.html">Español</option><option value="anleitung-fr.html">Français</option><option value="anleitung-hr.html" selected>Hrvatski</option><option value="anleitung-it.html">Italiano</option><option value="anleitung-hu.html">Magyar</option><option value="anleitung-nl.html">Nederlands</option><option value="anleitung-no.html">Norsk</option><option value="anleitung-pl.html">Polski</option><option value="anleitung-pt.html">Português</option><option value="anleitung-ro.html">Română</option><option value="anleitung-ru.html">Русский</option><option value="anleitung-sk.html">Slovenčina</option><option value="anleitung-fi.html">Suomi</option><option value="anleitung-sv.html">Svenska</option><option value="anleitung-uk.html">Українська</option><option value="anleitung-ja.html">日本語</option><option value="anleitung-ko.html">한국어</option><option value="anleitung-zh.html">简体中文</option><option value="anleitung-hi.html">हिन्दी</option></select></div>
 
 <h1>Korisnički priručnik – My Whiskey Collection</h1>
-<p><small>Ažurirano: 13. studenoga 2026. · Verzija aplikacije 2.0</small></p>
+<p><small>Ažurirano: 22. prosinca 2026. · Verzija aplikacije 1.0</small></p>
 
 <div class="toc">
 
@@ -76,7 +76,7 @@
 <ul>
 <li><strong>Godina:</strong> Godina je godina punjenja ili destilacije boce. <strong>Starost</strong> je vrijeme odležavanja u godinama (npr. 12), <strong>ABV</strong> udio alkohola u postocima, a <strong>Bačva</strong> vrsta bačve (npr. šeri, bourbon bačva).</li>
 <li><strong>Zalihe, Min i Max:</strong> Ako unesete minimum, aplikacija vas upozorava kad zalihe padnu ispod njega i nudi da viski stavi na listu želja (<a href="#cellar">poglavlje 3</a>).</li>
-<li><strong>Vlastita fotografija:</strong> „Snimi / odaberi fotografiju” prilaže fotografiju viskiju. Ostaje na ovom uređaju i uključena je u JSON sigurnosnu kopiju, ali se ne sinkronizira s oblakom.</li>
+<li><strong>Vlastita fotografija:</strong> „Snimi / odaberi fotografiju” prilaže fotografiju viskiju. Uključena je u JSON sigurnosnu kopiju. Uz uključenu sinkronizaciju u oblaku pod <em>Spremi fotografiju</em> birate <em>📱 Samo na ovom telefonu</em> ili <em>☁️ U oblaku (na svim uređajima)</em> (zadano). Bez sinkronizacije u oblaku fotografija ostaje na uređaju. Radi izrezivanja na bocu fotografija se šalje umjetnoj inteligenciji (Anthropic); u aplikaciji za iPhone to troši 1 AI skeniranje.</li>
 </ul>
 <h3>b) Skeniraj etiketu (UI)</h3>
 <p>Dodirnite <em>Skeniraj etiketu (UI)</em> i fotografirajte etiketu boce. UI očitava naziv, godinu, vrstu, regiju, zemlju, destileriju, starost, ABV i bačvu te procjenjuje temperaturu posluživanja. Provjerite vrijednosti i spremite. Prije prve upotrebe aplikacija traži vaš pristanak (<a href="#privacy">poglavlje 14</a>).</p>
@@ -107,6 +107,9 @@
 <p>Ako za viski unesete minimum (a po želji i maksimum), kartica prikazuje „Zalihe · Min · Max” i upozorava znakom ⚠ kad ste ispod njega. Gumb <em>Dokupi</em> otvara <strong>popis za kupnju</strong>: navodi sve viskije ispod minimuma (cilj je maksimum, inače minimum). Popis možete podijeliti ili kopirati, ili viskije staviti na listu želja.</p>
 
 <!-- ───────────────── 4 ───────────────── -->
+<h3 id="shop">Provjera u trgovini</h3>
+<p>Gumbom <em>🛒 Provjera u trgovini</em> u kolekciji skenirate u trgovini barkod boce. Aplikacija pokazuje je li viski <em>U tvojoj zbirci</em>, <em>Već popijeno</em> ili <em>Na tvojoj listi želja</em>. Odatle ga možete staviti <em>Na listu želja</em> ili odabrati <em>Kupi &amp; pohrani</em>. Ako barkod još nije spremljen ni uz jedan unos, s <em>Dodijeli postojećem proizvodu</em> dodijelite ga viskiju iz kolekcije, liste želja ili ranije popijenom.</p>
+
 <h2 id="drink">4. Pijenje viskija</h2>
 
 <p>Dodirnite <em>Popij</em> na kartici viskija. Otvara se dijalog <em>Popij viski</em>:</p>
@@ -115,7 +118,7 @@
 <li><strong>S kim ste pili?</strong> – imena vaših gostiju (neobavezno).</li>
 <li><strong>Prigoda</strong> – Proljeće, Ljeto, Jesen, Zima, Rođendan, Zabava ili „Bez razloga” (dopušteno je više njih).</li>
 </ul>
-<p><em>Popij</em> uklanja jednu bocu i stvara unos u <a href="#history">Povijesti</a>. Konfeti i zvuk slave taj trenutak (može se isključiti u Postavkama). Ako je to <strong>posljednja boca</strong>, aplikacija vas obavještava: viski tada nestaje iz kolekcije (ali ostaje u Povijesti).</p>
+<p><em>Popij</em> toči dram (količinu u cl birate sami, vidi <a href="#dram">4a</a>) i stvara unos u <a href="#history">Povijesti</a>. Boca napušta zalihu tek kad je prazna (<em>Boca će nakon toga biti prazna</em>). <em>Ocjena (obavezna)</em> zvjezdicama mora biti dana; unaprijed je popunjena dosadašnjom ocjenom viskija. Po želji dodajte <em>Bilješku s kušanja</em> i fotografiju; oboje se prikazuje uz unos u Povijesti. Konfeti i zvuk slave taj trenutak (može se isključiti u Postavkama). Ako se isprazni <strong>posljednja boca</strong>, viski nestaje iz kolekcije (ali ostaje u Povijesti). Uz uključenu sinkronizaciju u oblaku fotografija s pića automatski se prenosi u oblak.</p>
 <p>Viski se najbolje poslužuje čist na oko 16–20 °C; aplikacija prikazuje tu procjenu kao temperaturu posluživanja.</p>
 <div class="tip"><strong>Brzo skeniranjem:</strong> Okrugli gumb 🥃 u kolekciji fotografira etiketu, prepoznaje viski u vašoj kolekciji i odmah otvara dijalog Popij.</div>
 
@@ -141,6 +144,15 @@
 <li>CSV i Excel izvoz sadrži nove stupce, a uvoz ih razumije.</li>
 </ul>
 
+<h3 id="tastings">Degustacije viskija</h3>
+<p>Gumb <em>🥃 Degustacije viskija</em> nalazi se u kolekciji.</p>
+<ul>
+<li><strong>Planiranje:</strong> <em>Nova degustacija</em> s naslovom, datumom, mjestom, temom i gostima. Viskije dodajete s <em>+ Viski iz kolekcije</em> ili <em>+ Viski ručno</em>, poredate ih i odredite cl po gostu.</li>
+<li><strong>Ocjenjivanje:</strong> Pod <em>Unesi ocjene</em> svaki gost daje zvjezdice i bilješku. <em>Prikaži rezultat</em> pokazuje prosjeke i favorita večeri.</li>
+<li><strong>PDF:</strong> <em>Listić za degustaciju (PDF)</em> za ispis i <em>Rezultat (PDF)</em>.</li>
+<li><strong>Završetak:</strong> <em>Završi degustaciju</em> po želji oduzima količine iz kolekcije i upisuje ih u Povijest.</li>
+</ul>
+
 <h2 id="addflow">4b. Dodavanje boce: skeniranje, razina punjenja, mjesto pohrane</h2>
 
 <p><em>+</em> te kroz nekoliko koraka vodi pri dodavanju boce.</p>
@@ -149,7 +161,7 @@
 <li><strong>Razina punjenja (obavezno):</strong> Polje je postavljeno na 1 (puna). Upiši 0,5 za pola ili 0,25 za četvrtinu; rade i postoci poput 50. Pritisni <em>Enter</em> ili <em>OK ›</em> za nastavak.</li>
 <li><strong>Mjesto pohrane (obavezno):</strong> Polica, razina i mjesto unaprijed su ispunjeni zadnjim korištenim mjestom. Možeš ih promijeniti. Na jedno mjesto stane bilo koji broj boca. Ako još nema police, aplikacija pita želiš li je stvoriti u <em>Postavke</em> (trenutni unos se pritom gubi).</li>
 <li><strong>Od polja do polja:</strong> Nakon razine punjenja kursor skače na policu, zatim na razinu, zatim na mjesto i na kraju na gumb <em>Spremi</em>. Ništa se ne sprema dok ga ne dodirneš.</li>
-<li><strong>Vlastite fotografije:</strong> Preko <em>Snimi / odaberi fotografiju</em> spremaš vlastitu sliku boce. Odaberi <em>📱 Samo na ovom telefonu</em> ili <em>☁️ U oblaku (na svim uređajima)</em>. Fotografija u oblaku pojavljuje se na svakom uređaju s istim kodom za sinkronizaciju.</li>
+<li><strong>Vlastite fotografije:</strong> Preko <em>Snimi / odaberi fotografiju</em> spremaš vlastitu sliku boce. Uz uključenu sinkronizaciju u oblaku odaberi <em>📱 Samo na ovom telefonu</em> ili <em>☁️ U oblaku (na svim uređajima)</em> (zadano); bez nje fotografija ostaje na uređaju. Fotografija u oblaku pojavljuje se na svakom uređaju s istim kodom za sinkronizaciju. Radi izrezivanja na bocu fotografija se šalje AI-ju (Anthropic); u aplikaciji za iPhone to troši 1 AI skeniranje.</li>
 </ul>
 
 <!-- ───────────────── 5 ───────────────── -->
@@ -178,7 +190,7 @@
 <!-- ───────────────── 6 ───────────────── -->
 <h2 id="history">6. Povijest</h2>
 
-<p>Povijest navodi sve viskije koje ste popili s datumom, viskijem, vrijednošću, gostima i prigodom. Možete filtrirati po vrsti viskija i prigodi te urediti unos (gosti, prigoda). Povijest hrani analize „Popijeno po mjesecu/godini”, potrošnju i učestalost u Statistici.</p>
+<p>Povijest navodi sve viskije koje ste popili s datumom, viskijem, vrijednošću, gostima i prigodom. Možete filtrirati po vrsti viskija i prigodi te urediti unos (gosti, prigoda). Povijest hrani analize „Popijeno po mjesecu/godini”, potrošnju i učestalost u Statistici. Uz unos se prikazuju i bilješka s kušanja i fotografija; pri uređivanju unosa možete ih promijeniti, kao i ocjenu.</p>
 
 <!-- ───────────────── 7 ───────────────── -->
 <h2 id="wish">7. Lista želja</h2>
@@ -249,7 +261,7 @@
 <tbody><tr><th>Funkcija</th><th>Namjena</th></tr>
 <tr><td>Izvezi CSV</td><td>Tablica za Excel ili Numbers</td></tr>
 <tr><td>Izvezi Excel</td><td>Kao .xlsx datoteka</td></tr>
-<tr><td>Izvezi PDF</td><td>Pregled za ispis</td></tr>
+<tr><td>Izvezi PDF</td><td>Pregled za ispis: tablica u vodoravnom formatu sa zaglavljima stupaca na jeziku aplikacije</td></tr>
 <tr id="kellerbuch"><td>Knjiga podruma (PDF)</td><td>Lijepo oblikovana knjiga tvoje zbirke: stranica sa sažetkom, unosi grupirani po zemlji, zbrojevi po stranici, ukupni zbroj i razina napunjenosti – može poslužiti i kao popis inventara za osiguranje (vrijednosti potječu iz tvojih vlastitih cijena)</td></tr>
 <tr><td><strong>JSON sigurnosna kopija</strong></td><td><strong>Potpuna sigurnosna kopija podataka</strong> (viskiji, lista želja, povijest, police, prikazano ime, vlastite fotografije)</td></tr>
 <tr><td>U međuspremnik</td><td>Kopiraj tekstualni popis</td></tr>
@@ -274,7 +286,7 @@
 <p><em>Samo ovaj uređaj</em> ili <em>Oblak</em> (kôd za sinkronizaciju, <a href="#sync">poglavlje 13</a>).</p>
 <!--cloud--><p>Kad je odabran <em>Oblak</em>, ovdje ćeš pronaći i <em>Verzije u oblaku</em> kojima vraćaš ranija stanja iz posljednjih 30 dana (<a href="#sync">odjeljak 13</a>).</p>
 <h3>UI krediti (samo aplikacija za iPhone)</h3>
-<p>Prikazuje preostala UI skeniranja, ID uređaja i – po potrebi – <em>Dodaj kredite</em> ili kôd za otključavanje. Vidi <a href="#privacy">poglavlje 14</a>.</p>
+<p>Prikazuje preostala UI skeniranja, ID uređaja i – po potrebi – <em>Dodaj kredite</em> ili kôd za otključavanje. Vidi <a href="#privacy">poglavlje 14</a>. Krediti ostaju sačuvani i nakon brisanja i ponovne instalacije aplikacije na istom iPhoneu. Zahtjev za kupnju (dječji račun) pripisuje se tek nakon odobrenja; aplikacija je namijenjena odraslima.</p>
 <h3>Baza viskija</h3>
 <ul>
 <li><strong>Ažuriraj sve viskije (UI):</strong> popunjava regiju, zemlju, destileriju, starost, ABV, bačvu, temperaturu posluživanja i cijenu koje nedostaju za sve viskije (u web verziji i slike boca). Postojeće vrijednosti ostaju. Ako temperature posluživanja već postoje, aplikacija prvo pita treba li ih zamijeniti i UI vrijednostima. <em>Savjet: prvo izvezite JSON sigurnosnu kopiju.</em></li>
@@ -283,6 +295,8 @@
 <p>Vidi <a href="#racks">poglavlje 5</a>. Naslov prikazuje broj polica.</p>
 <h3>Privatnost, podrška, verzija</h3>
 <p>Poveznice vode na pravila privatnosti i na ovu stranicu podrške. Gumb <em>Korisnički priručnik</em> otvara ovaj priručnik. Posve na dnu nalazi se <strong>verzija</strong> aplikacije – navedite je kad nas kontaktirate. U sklopivom dijelu <em>Kontakt</em> nalaze se ime razvijatelja i redak „Last Build: datum”.</p>
+<h3>Ocijeni aplikaciju</h3>
+<p>Samo u aplikaciji za iPhone: u Postavkama, uz poveznice na priručnik, privatnost i podršku, nalazi se gumb <em>Ocijeni aplikaciju</em>. Uz to iOS nakon dobro ocijenjenog pića povremeno sam zatraži ocjenu aplikacije.</p>
 
 <!-- ───────────────── 13 ───────────────── -->
 <h2 id="sync">13. Sinkronizacija dvaju uređaja</h2>
@@ -293,7 +307,7 @@
 <li><strong>Drugi uređaj:</strong> Postavke → Pohrana → <em>Oblak</em> → unesite kôd (malim slovima, bez razmaka) → Poveži. Ako uređaj već sadrži viskije, aplikacija pita hoće li ih spojiti s podacima u oblaku.</li>
 <li>Nakon toga se oba uređaja sinkroniziraju automatski (npr. pri otvaranju aplikacije); <em>Sinkroniziraj sada</em> to pokreće ručno. Pravilo glasi: <strong>pobjeđuje najnovija promjena</strong>.</li>
 </ol>
-<p>Sinkroniziraju se viskiji, lista želja, povijest, police i postavke poput jezika i valute. <strong>Ne sinkroniziraju se</strong> vlastite fotografije i podaci specifični za uređaj. Svatko tko zna vaš kôd može vidjeti vaše viskije – dijelite ga samo s osobama kojima vjerujete. Čuvajte i JSON sigurnosnu kopiju.</p>
+<p>Sinkroniziraju se viskiji, lista želja, povijest, police i postavke poput jezika i valute. Vlastite fotografije sinkroniziraju se ako za njih odaberete <em>☁️ U oblaku (na svim uređajima)</em>; fotografije s pića uz uključen oblak prenose se automatski. <strong>Ne sinkroniziraju se</strong> fotografije spremljene samo na uređaju i podaci specifični za uređaj. Svatko tko zna vaš kôd može vidjeti vaše viskije – dijelite ga samo s osobama kojima vjerujete. Čuvajte i JSON sigurnosnu kopiju.</p>
 <h3>Novi iPhone: ponovno pronalaženje sigurnosne kopije</h3>
 <p>U aplikaciji za iPhone kôd za sinkronizaciju dodatno se sprema u iCloud privjesak ključeva. Ako se na novom iPhoneu prijaviš istim Apple ID-jem, a iCloud privjesak ključeva je uključen, aplikacija sama pronalazi kôd i nudi učitavanje sigurnosne kopije (<em>Učitaj kopiju</em>). Usklađivanje privjeska ključeva može potrajati nekoliko minuta. Ako ne uspije, upiši kôd ručno. Web-verzija (Safari, početni zaslon) nema pristup privjesku ključeva; ondje ti je kôd potreban sam.</p>
 <h3>Verzije u oblaku</h3>
@@ -307,6 +321,7 @@
 <ul>
 <li><strong>Za što se koristi UI?</strong> Skeniranje etikete, traženje viskija, traženje cijena i „Ažuriraj sve viskije”. Fotografija ili naziv viskija šalje se preko našeg poslužitelja UI usluzi (Anthropic, SAD) na obradu – bez imena i računa. Aplikacija traži vaš pristanak prije prve upotrebe.</li>
 <li><strong>Skeniranje barkoda</strong> šalje samo broj besplatnoj bazi proizvoda i ne troši UI kredit.</li>
+<li><strong>Vlastite fotografije:</strong> Radi izrezivanja na bocu vaša se fotografija šalje umjetnoj inteligenciji (Anthropic); u aplikaciji za iPhone to troši 1 AI skeniranje.</li>
 <li><strong>Troškovi (aplikacija za iPhone):</strong> 50 UI poziva po instalaciji uključeno je u kupovnu cijenu; više se može kupiti kao neobavezna jednokratna kupnja (bez pretplate, krediti ne istječu). Sve ostalo u aplikaciji ne košta dodatno. Kad se krediti potroše, sve osim UI funkcija i dalje radi.</li>
 <li><strong>Podaci:</strong> Sve ostaje na vašem uređaju dok ne uključite oblak. Bez oglasa, bez praćenja, bez korisničkog računa. Pojedinosti u <a href="datenschutz.html">pravilima privatnosti</a> (na njemačkom).</li>
 </ul>

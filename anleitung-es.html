@@ -19,7 +19,7 @@
 <div class="lang"><select aria-label="Language / Sprache" onchange="try{localStorage.setItem('mw_guide_lang',this.value.slice(9,-5))}catch(e){}location.href=this.value"><option value="anleitung-cs.html">Čeština</option><option value="anleitung-da.html">Dansk</option><option value="anleitung-de.html">Deutsch</option><option value="anleitung-en.html">English</option><option value="anleitung-el.html">Ελληνικά</option><option value="anleitung-es.html" selected>Español</option><option value="anleitung-fr.html">Français</option><option value="anleitung-hr.html">Hrvatski</option><option value="anleitung-it.html">Italiano</option><option value="anleitung-hu.html">Magyar</option><option value="anleitung-nl.html">Nederlands</option><option value="anleitung-no.html">Norsk</option><option value="anleitung-pl.html">Polski</option><option value="anleitung-pt.html">Português</option><option value="anleitung-ro.html">Română</option><option value="anleitung-ru.html">Русский</option><option value="anleitung-sk.html">Slovenčina</option><option value="anleitung-fi.html">Suomi</option><option value="anleitung-sv.html">Svenska</option><option value="anleitung-uk.html">Українська</option><option value="anleitung-ja.html">日本語</option><option value="anleitung-ko.html">한국어</option><option value="anleitung-zh.html">简体中文</option><option value="anleitung-hi.html">हिन्दी</option></select></div>
 
 <h1>Guía de usuario – My Whiskey Collection</h1>
-<p><small>Actualizado: 15 de noviembre de 2026 · Versión de la app 2.0</small></p>
+<p><small>Actualizado: 22 de diciembre de 2026 · Versión de la app 1.0</small></p>
 
 <div class="toc">
 
@@ -76,7 +76,7 @@
 <ul>
 <li><strong>Año:</strong> El año es el de embotellado o destilación de la botella. <strong>Edad</strong> es el tiempo de maduración en años (p. ej. 12), <strong>ABV</strong> el contenido de alcohol en porcentaje y <strong>Barrica</strong> el tipo de barrica (p. ej. jerez, barril de bourbon).</li>
 <li><strong>Existencias, mín. y máx.:</strong> Si indicas un mínimo, la app te avisa cuando las existencias bajan de él y te ofrece añadir el whisky a la lista de deseos (<a href="#cellar">sección 3</a>).</li>
-<li><strong>Foto propia:</strong> “Hacer / elegir foto” adjunta una foto al whisky. Se queda en este dispositivo y se incluye en la copia JSON, pero no se sincroniza con la nube.</li>
+<li><strong>Foto propia:</strong> “Hacer / elegir foto” adjunta una foto al whisky. Con la sincronización en la nube activada, en <em>Guardar foto</em> eliges entre <em>☁️ En la nube (en todos los dispositivos)</em> (predeterminado) y <em>📱 Solo en este móvil</em>; sin ella, la foto se queda en el dispositivo. Para recortarla a la botella, la foto se envía a la IA (Anthropic); en la app para iPhone consume 1 escaneo de IA (<a href="#privacy">sección 14</a>). Las fotos propias se incluyen en la copia JSON.</li>
 </ul>
 <h3>b) Escanear etiqueta (IA)</h3>
 <p>Pulsa <em>Escanear etiqueta (IA)</em> y fotografía la etiqueta de la botella. La IA lee nombre, año, tipo, región, país, destilería, edad, ABV y barrica, y estima la temperatura de servicio. Revisa los valores y guarda. Antes del primer uso la app pide tu consentimiento (<a href="#privacy">sección 14</a>).</p>
@@ -105,17 +105,22 @@
 <p>Al pie de la tarjeta: <em>Editar</em>, <em>Beber</em> y 🗑 (eliminar whisky).</p>
 <h3>Existencias, mín./máx. y la lista de la compra</h3>
 <p>Si indicas un mínimo (y opcionalmente un máximo) para un whisky, la tarjeta muestra “Existencias · Mín. · Máx.” y avisa con ⚠ cuando estás por debajo. El botón <em>Reponer</em> abre la <strong>lista de la compra</strong>: enumera todos los whiskies por debajo de su mínimo (el objetivo es el máximo; si no hay, el mínimo). Puedes compartir o copiar la lista, o añadir los whiskies a la lista de deseos.</p>
+<h3 id="shopcheck">Comprobar en tienda</h3>
+<p>El botón <em>🛒 Comprobar en tienda</em> de la colección (junto a los filtros) escanea el código de barras de una botella que tienes en la mano en la tienda. La app muestra si el whisky está <em>En tu colección</em>, si lo has <em>Bebido antes</em> o si está <em>En tu lista de deseos</em>. Desde ahí puedes añadirlo <em>A la lista de deseos</em> o usar <em>Comprar y guardar</em>. Si el código de barras aún no está guardado en ninguna entrada, con <em>Asignar a un producto existente</em> lo asocias a un whisky de la colección, de la lista de deseos o de los bebidos antes; la próxima vez la app reconoce la botella al instante. La comprobación no consume ningún escaneo de IA.</p>
 
 <!-- ───────────────── 4 ───────────────── -->
 <h2 id="drink">4. Beber un whisky</h2>
 
 <p>Pulsa <em>Beber</em> en la tarjeta del whisky. Se abre el cuadro <em>Beber whisky</em>:</p>
 <ul>
-<li><strong>¿De qué hueco se sacó?</strong>: elige el hueco del estante de donde salió la botella, o “Botella sin colocar”. El hueco queda libre.</li>
+<li><strong>Cantidad en cl</strong>: el tamaño de la dosis (<a href="#dram">sección 4a</a>).</li>
+<li><strong>¿De qué hueco se sacó?</strong>: aparece cuando la botella queda vacía; elige el hueco del estante de donde salió, o “Botella sin colocar”. El hueco queda libre.</li>
+<li><strong>Valoración (obligatoria)</strong>: de 1 a 5 estrellas; si ya hay una valoración, aparece preseleccionada.</li>
+<li><strong>Nota de cata (opcional)</strong> y una <strong>foto</strong> (<em>Hacer / elegir foto</em>): ambas aparecen en la entrada del <a href="#history">Historial</a>.</li>
 <li><strong>¿Con quién lo bebiste?</strong>: nombres de tus invitados (opcional).</li>
 <li><strong>Ocasión</strong>: Primavera, Verano, Otoño, Invierno, Cumpleaños, Fiesta o “Porque sí” (se permiten varias).</li>
 </ul>
-<p><em>Beber</em> quita una botella y crea una entrada en el <a href="#history">Historial</a>. Confeti y sonido lo celebran (se puede desactivar en Ajustes). Si es la <strong>última botella</strong>, la app te lo avisa: el whisky desaparece entonces de la colección (pero permanece en el Historial).</p>
+<p><em>Beber</em> sirve una dosis y crea una entrada en el <a href="#history">Historial</a>. Solo una botella vacía sale de las existencias. Confeti y sonido lo celebran (se puede desactivar en Ajustes). Si era la <strong>última botella</strong>, el whisky desaparece de la colección (pero permanece en el Historial).</p>
 <p>El whisky se sirve mejor solo, a unos 16–20 °C; la app muestra esta estimación como temperatura de servicio.</p>
 <div class="tip"><strong>Rápido con el escáner:</strong> El botón redondo 🥃 de la colección fotografía una etiqueta, reconoce el whisky en tu colección y abre enseguida el cuadro Beber.</div>
 
@@ -140,6 +145,15 @@
 <li>Estadísticas: volumen en cl, botellas abiertas, cantidad bebida y número de dosis, valor de mercado comparado con el precio de compra, precio medio por cl y barras por barrica, edad y turba.</li>
 <li>La exportación a CSV y Excel incluye las columnas nuevas; la importación las entiende.</li>
 </ul>
+<h3 id="tastings">Catas de whisky</h3>
+<p>El botón <em>🥃 Catas de whisky</em> de la colección te guía en una velada de cata:</p>
+<ol>
+<li><strong>Planificar:</strong> <em>Nueva cata de whisky</em> con título, fecha, lugar, tema / ocasión, nota e invitados.</li>
+<li><strong>Whiskies:</strong> añádelos con <em>+ Whisky de la colección</em> o <em>+ Whisky a mano</em>, fija el orden y ajusta los cl por invitado. Puedes imprimir la <em>Hoja de cata (PDF)</em>.</li>
+<li><strong>Valorar:</strong> en <em>Introducir valoraciones</em> das estrellas y una nota por cada invitado.</li>
+<li><strong>Resultado:</strong> <em>Ver resultado</em> muestra la clasificación con el <em>Whisky favorito de la velada</em>, también como <em>Resultado (PDF)</em>.</li>
+<li><strong>Cerrar:</strong> con <em>Finalizar cata</em>, la app descuenta de los whiskies marcados de tu colección las cantidades servidas y las anota en el <a href="#history">Historial</a>. Puedes desmarcar cualquiera.</li>
+</ol>
 
 <h2 id="addflow">4b. Añadir una botella: escaneo, nivel de llenado, lugar de almacenamiento</h2>
 
@@ -149,7 +163,7 @@
 <li><strong>Nivel de llenado (obligatorio):</strong> El campo está en 1 (llena). Introduce 0,5 para media botella o 0,25 para un cuarto; también valen porcentajes como 50. Pulsa <em>Intro</em> o <em>OK ›</em> para continuar.</li>
 <li><strong>Lugar de almacenamiento (obligatorio):</strong> Estante, nivel y hueco vienen rellenados con el último lugar que usaste. Puedes cambiarlos. En un hueco caben tantas botellas como quieras. Si aún no hay ningún estante, la app pregunta si quieres crear uno en <em>Ajustes</em> (lo que hayas introducido se pierde).</li>
 <li><strong>De campo en campo:</strong> Tras el nivel de llenado, el cursor salta al estante, luego al nivel, después al hueco y por último al botón <em>Guardar</em>. No se guarda nada hasta que lo toques.</li>
-<li><strong>Fotos propias:</strong> Con <em>Hacer / elegir foto</em> guardas tu propia imagen de la botella. Elige <em>📱 Solo en este móvil</em> o <em>☁️ En la nube (en todos los dispositivos)</em>. Una foto en la nube aparece en todos los dispositivos con el mismo código de sincronización.</li>
+<li><strong>Fotos propias:</strong> Con <em>Hacer / elegir foto</em> guardas tu propia imagen de la botella. Con la sincronización en la nube activada, elige <em>☁️ En la nube (en todos los dispositivos)</em> (predeterminado) o <em>📱 Solo en este móvil</em>; sin ella, la foto se queda en el dispositivo. Una foto en la nube aparece en todos los dispositivos con el mismo código de sincronización. Las fotos que haces al beber se suben automáticamente si la nube está activada. Para recortarla a la botella, la foto se envía a la IA (Anthropic); en la app para iPhone consume 1 escaneo de IA.</li>
 </ul>
 
 <!-- ───────────────── 5 ───────────────── -->
@@ -178,7 +192,7 @@
 <!-- ───────────────── 6 ───────────────── -->
 <h2 id="history">6. Historial</h2>
 
-<p>El Historial enumera todos los whiskies que has bebido con fecha, whisky, valor, invitados y ocasión. Puedes filtrar por tipo de whisky y ocasión y editar una entrada (invitados, ocasión). El Historial alimenta los análisis “Bebidas por mes/año”, el gasto y la frecuencia en las estadísticas.</p>
+<p>El Historial enumera todos los whiskies que has bebido con fecha, whisky, valor, invitados y ocasión. Puedes filtrar por tipo de whisky y ocasión y editar una entrada (invitados, ocasión, valoración, nota de cata, foto). La nota y la foto del cuadro Beber aparecen en la entrada. El Historial alimenta los análisis “Bebidas por mes/año”, el gasto y la frecuencia en las estadísticas.</p>
 
 <!-- ───────────────── 7 ───────────────── -->
 <h2 id="wish">7. Lista de deseos</h2>
@@ -255,7 +269,7 @@
 <tbody><tr><th>Función</th><th>Para qué sirve</th></tr>
 <tr><td>Exportar CSV</td><td>Tabla para Excel o Numbers</td></tr>
 <tr><td>Exportar Excel</td><td>Como archivo .xlsx</td></tr>
-<tr><td>Exportar PDF</td><td>Vista general imprimible</td></tr>
+<tr><td>Exportar PDF</td><td>Lista imprimible en forma de tabla apaisada, con los encabezados de columna en el idioma de la app</td></tr>
 <tr id="kellerbuch"><td>Libro de bodega (PDF)</td><td>Libro bien diseñado de tu colección: página de resumen, entradas agrupadas por país, totales por página, totales generales y nivel de llenado – también útil como lista de inventario para el seguro (los valores proceden de tus propios precios)</td></tr>
 <tr><td><strong>Copia JSON</strong></td><td><strong>Copia de seguridad completa de los datos</strong> (whiskies, lista de deseos, historial, estantes, nombre visible, fotos propias)</td></tr>
 <tr><td>Al portapapeles</td><td>Copiar una lista de texto</td></tr>
@@ -290,6 +304,7 @@
 <p>Ver <a href="#racks">sección 5</a>. El título muestra el número de estantes.</p>
 <h3>Guía de usuario, privacidad, soporte, versión</h3>
 <p>El botón <em>Guía de usuario</em> abre esta guía en tu idioma; los demás enlaces llevan a la política de privacidad y a la página de soporte. Al final del todo encuentras la <strong>versión</strong> de la app: indícala cuando nos contactes.</p>
+<p>Solo en la app para iPhone está ahí también el botón <em>Valorar la app</em>. Además, iOS puede pedirte por sí solo, de vez en cuando, que valores la app después de una buena valoración al beber.</p>
 
 <!-- ───────────────── 13 ───────────────── -->
 <h2 id="sync">13. Sincronizar dos dispositivos</h2>
@@ -300,7 +315,7 @@
 <li><strong>Segundo dispositivo:</strong> Ajustes → Almacenamiento → <em>Nube</em> → introduce el código (en minúsculas, sin espacios) → Conectar. Si el dispositivo ya contiene whiskies, la app pregunta si quieres fusionarlos con los datos de la nube.</li>
 <li>Después ambos dispositivos se sincronizan automáticamente (p. ej. al abrir la app); <em>Sincronizar ahora</em> lo activa a mano. La regla es: <strong>gana el último cambio</strong>.</li>
 </ol>
-<p>Se sincronizan whiskies, lista de deseos, historial, estantes, recetas, favoritos, estante de ingredientes y ajustes como idioma y moneda. <strong>No se sincronizan</strong> las fotos propias ni los datos específicos del dispositivo. Quien conozca tu código puede ver tus whiskies: compártelo solo con personas de confianza. Guarda además una copia JSON.</p>
+<p>Se sincronizan whiskies, lista de deseos, historial, estantes, recetas, favoritos, estante de ingredientes y ajustes como idioma y moneda. Las fotos propias se sincronizan si están guardadas en la nube (<a href="#addflow">sección 4b</a>); las fotos hechas al beber se suben automáticamente con la nube activada. <strong>No se sincronizan</strong> las fotos con <em>📱 Solo en este móvil</em> ni los datos específicos del dispositivo. Quien conozca tu código puede ver tus whiskies: compártelo solo con personas de confianza. Guarda además una copia JSON.</p>
 <h3>iPhone nuevo: recuperar tu copia</h3>
 <p>En la app para iPhone, el código de sync se guarda además en el Llavero de iCloud. Si inicias sesión en un iPhone nuevo con el mismo ID de Apple y el Llavero de iCloud está activado, la app encuentra el código por sí sola y te ofrece cargar la copia (<em>Cargar copia</em>). La sincronización del Llavero puede tardar unos minutos. Si no funciona, introduce el código a mano. La versión web (Safari, pantalla de inicio) no tiene acceso al Llavero; allí necesitas el código tú mismo.</p>
 <h3>Versiones en la nube</h3>
@@ -313,8 +328,9 @@
 
 <ul>
 <li><strong>¿Para qué se usa la IA?</strong> Escanear etiqueta, buscar whisky, buscar precios, “Actualizar todos los whiskies”, la recomendación de IA del servicio perfecto y “Crear receta”. La foto o el nombre del whisky se envía a través de nuestro servidor a un servicio de IA (Anthropic, EE. UU.) para su evaluación, sin nombres ni cuentas. La app pide tu consentimiento antes del primer uso.</li>
+<li><strong>Fotos propias:</strong> para recortarla a la botella, tu foto se envía a la IA (Anthropic); en la app para iPhone consume 1 escaneo de IA.</li>
 <li>El <strong>escaneo de códigos de barras</strong> solo envía el número a una base de datos de productos gratuita y no cuesta ningún crédito de IA.</li>
-<li><strong>Costes (app para iPhone):</strong> 50 llamadas de IA por instalación están incluidas en el precio de compra; se pueden comprar más como compra única opcional (sin suscripción, los créditos no caducan). Todo lo demás de la app no cuesta nada extra. Cuando se agotan los créditos, todo excepto las funciones de IA sigue funcionando.</li>
+<li><strong>Costes (app para iPhone):</strong> 50 llamadas de IA por instalación están incluidas en el precio de compra; se pueden comprar más como compra única opcional (sin suscripción, los créditos no caducan). Todo lo demás de la app no cuesta nada extra. Cuando se agotan los créditos, todo excepto las funciones de IA sigue funcionando. Los créditos se conservan si eliminas la app y la vuelves a instalar en el mismo iPhone. Una solicitud de compra (cuenta infantil) solo se abona después de aprobarse; la app está destinada a adultos.</li>
 <li><strong>Datos:</strong> Todo permanece en tu dispositivo mientras no actives la nube. Sin anuncios, sin seguimiento, sin cuenta de usuario. Detalles en la <a href="datenschutz.html">política de privacidad</a> (en alemán).</li>
 </ul>
 

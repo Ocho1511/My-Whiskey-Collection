@@ -19,7 +19,7 @@
 <div class="lang"><select aria-label="Language / Sprache" onchange="try{localStorage.setItem('mw_guide_lang',this.value.slice(9,-5))}catch(e){}location.href=this.value"><option value="anleitung-cs.html">Čeština</option><option value="anleitung-da.html">Dansk</option><option value="anleitung-de.html">Deutsch</option><option value="anleitung-en.html">English</option><option value="anleitung-el.html">Ελληνικά</option><option value="anleitung-es.html">Español</option><option value="anleitung-fr.html">Français</option><option value="anleitung-hr.html">Hrvatski</option><option value="anleitung-it.html">Italiano</option><option value="anleitung-hu.html">Magyar</option><option value="anleitung-nl.html" selected>Nederlands</option><option value="anleitung-no.html">Norsk</option><option value="anleitung-pl.html">Polski</option><option value="anleitung-pt.html">Português</option><option value="anleitung-ro.html">Română</option><option value="anleitung-ru.html">Русский</option><option value="anleitung-sk.html">Slovenčina</option><option value="anleitung-fi.html">Suomi</option><option value="anleitung-sv.html">Svenska</option><option value="anleitung-uk.html">Українська</option><option value="anleitung-ja.html">日本語</option><option value="anleitung-ko.html">한국어</option><option value="anleitung-zh.html">简体中文</option><option value="anleitung-hi.html">हिन्दी</option></select></div>
 
 <h1>Gebruikershandleiding – My Whiskey Collection</h1>
-<p><small>Bijgewerkt: 15 november 2026 · App-versie 2.0</small></p>
+<p><small>Bijgewerkt: 22 december 2026 · App-versie 1.0</small></p>
 
 <div class="toc">
 
@@ -77,7 +77,7 @@
 <li><strong>Jaar:</strong> Het jaar is het bottel- of distillatiejaar van de fles. <strong>Leeftijd</strong> is de rijpingstijd in jaren (bijv. 12), <strong>ABV</strong> het alcoholpercentage en <strong>Vat</strong> het soort vat (bijv. sherry, bourbonvat).</li>
 <li><strong>Voorraad, min en max:</strong> Als je een minimum invoert, waarschuwt de app je wanneer de voorraad daaronder zakt en biedt aan de whisky op de verlanglijst te zetten (<a href="#cellar">paragraaf 3</a>).</li>
 <li><strong>Perfect serve:</strong> In het formulier vind je het blok <em>Perfect serve</em> met aanbevelingen over de manier van genieten, het glas en mixers (<a href="#serve">paragraaf 8</a>).</li>
-<li><strong>Eigen foto:</strong> “Foto maken / kiezen” voegt een foto aan de whisky toe. Hij blijft op dit apparaat en zit in de JSON-back-up, maar wordt niet met de cloud gesynchroniseerd.</li>
+<li><strong>Eigen foto:</strong> “Foto maken / kiezen” voegt een foto aan de whisky toe. Met cloudsynchronisatie kies je bij <em>Foto opslaan</em> tussen <em>☁️ In de cloud (op alle apparaten)</em> (standaard) en <em>📱 Alleen op deze telefoon</em>; zonder blijft de foto op het apparaat. Om bij te snijden tot de fles wordt de foto naar de AI (Anthropic) gestuurd; in de iPhone-app kost dat 1 AI-scan (<a href="#privacy">paragraaf 14</a>). Eigen foto's zitten in de JSON-back-up.</li>
 </ul>
 <h3>b) Etiket scannen (AI)</h3>
 <p>Tik op <em>Etiket scannen (AI)</em> en fotografeer het etiket van de fles. De AI leest naam, jaar, type, regio, land, distilleerderij, leeftijd, ABV en vat en schat de serveertemperatuur. Controleer de waarden en sla op. Vóór het eerste gebruik vraagt de app om je toestemming (<a href="#privacy">paragraaf 14</a>).</p>
@@ -106,17 +106,22 @@
 <p>Onderaan de kaart: <em>Bewerken</em>, <em>Drinken</em> en 🗑 (whisky verwijderen).</p>
 <h3>Voorraad, min/max en de boodschappenlijst</h3>
 <p>Voer je voor een whisky een minimum (en eventueel een maximum) in, dan toont de kaart “Voorraad · Min · Max” en waarschuwt met ⚠ als je eronder zit. De knop <em>Bijbestellen</em> opent de <strong>boodschappenlijst</strong>: die toont alle whisky's onder hun minimum (het doel is het maximum, anders het minimum). Je kunt de lijst delen of kopiëren, of de whisky's op de verlanglijst zetten.</p>
+<h3 id="shopcheck">Check in de winkel</h3>
+<p>Met de knop <em>🛒 Check in winkel</em> in de collectie (bij de filters) scan je de barcode van een fles die je in de winkel in je hand hebt. De app toont of de whisky <em>In je collectie</em> zit, <em>Eerder gedronken</em> is of <em>Op je verlanglijst</em> staat. Van daaruit kun je <em>Op de verlanglijst</em> of <em>Kopen &amp; opslaan</em> kiezen. Is de barcode nog bij geen item opgeslagen, dan koppel je hem met <em>Aan een bestaand product koppelen</em> aan een whisky uit de collectie, de verlanglijst of de eerder gedronken whisky's; bij de volgende scan herkent de app de fles meteen. De check kost geen AI-scan.</p>
 
 <!-- ───────────────── 4 ───────────────── -->
 <h2 id="drink">4. Een whisky drinken</h2>
 
 <p>Tik op <em>Drinken</em> op de whiskykaart. Het venster <em>Whisky drinken</em> opent:</p>
 <ul>
-<li><strong>Uit welke plek genomen?</strong> – kies de rekplek waar de fles vandaan kwam, of “Fles zonder plek”. De plek komt vrij.</li>
+<li><strong>Hoeveelheid in cl</strong> – hoe groot de dram is (<a href="#dram">paragraaf 4a</a>).</li>
+<li><strong>Uit welke plek genomen?</strong> – verschijnt als de fles daarmee leeg is: kies de rekplek waar ze vandaan kwam, of “Fles zonder plek”. De plek komt vrij.</li>
+<li><strong>Beoordeling (verplicht)</strong> – 1 tot 5 sterren; een bestaande beoordeling is vooraf ingevuld.</li>
+<li><strong>Proefnotitie (optioneel)</strong> en een <strong>foto</strong> (<em>Foto maken / kiezen</em>) – beide verschijnen in de vermelding in de <a href="#history">Historie</a>.</li>
 <li><strong>Met wie heb je gedronken?</strong> – namen van je gasten (optioneel).</li>
 <li><strong>Gelegenheid</strong> – Lente, Zomer, Herfst, Winter, Verjaardag, Feest of “Zomaar” (meerdere mogelijk).</li>
 </ul>
-<p><em>Drinken</em> haalt één fles weg en maakt een vermelding in de <a href="#history">Historie</a>. Confetti en geluid vieren het (uit te zetten bij Opties). Is het de <strong>laatste fles</strong>, dan meldt de app dat: de whisky verdwijnt dan uit de collectie (maar blijft in de Historie).</p>
+<p><em>Drinken</em> schenkt een dram in en maakt een vermelding in de <a href="#history">Historie</a>. Pas een lege fles gaat uit de voorraad. Confetti en geluid vieren het (uit te zetten bij Opties). Was het de <strong>laatste fles</strong>, dan verdwijnt de whisky uit de collectie (maar blijft in de Historie).</p>
 <p>Whisky smaakt het best puur, bij ongeveer 16–20 °C; de app toont deze schatting als serveertemperatuur.</p>
 <div class="tip"><strong>Snel met scannen:</strong> De ronde 🥃-knop in de collectie fotografeert een etiket, herkent de whisky in je collectie en opent meteen het Drinken-venster.</div>
 
@@ -141,6 +146,15 @@
 <li>Statistieken: volume in cl, geopende flessen, gedronken hoeveelheid en aantal drams, marktwaarde vergeleken met de aankoopprijs, gemiddelde prijs per cl en balken per vat, leeftijd en turf.</li>
 <li>De CSV- en Excel-export bevat de nieuwe kolommen; de import begrijpt ze.</li>
 </ul>
+<h3 id="tastings">Whiskyproeverijen</h3>
+<p>De knop <em>🥃 Whiskyproeverijen</em> in de collectie leidt je door een proefavond:</p>
+<ol>
+<li><strong>Plannen:</strong> <em>Nieuwe whiskyproeverij</em> met titel, datum, plaats, thema / gelegenheid, notitie en gasten.</li>
+<li><strong>Whisky's:</strong> voeg ze toe met <em>+ Whisky uit de collectie</em> of <em>+ Whisky handmatig</em>, bepaal de volgorde en stel de cl per gast in. Het <em>Proefformulier (PDF)</em> kun je afdrukken.</li>
+<li><strong>Beoordelen:</strong> onder <em>Beoordelingen invoeren</em> geef je per gast sterren en een notitie.</li>
+<li><strong>Resultaat:</strong> <em>Resultaat bekijken</em> toont de rangorde met de <em>Favoriete whisky van de avond</em>, ook als <em>Resultaat (PDF)</em>.</li>
+<li><strong>Afronden:</strong> met <em>Proeverij afronden</em> trekt de app bij de aangevinkte whisky's uit je collectie de geschonken hoeveelheden af en zet ze in de <a href="#history">Historie</a>. Je kunt elke whisky uitvinken.</li>
+</ol>
 
 <h2 id="addflow">4b. Een fles toevoegen: scan, vulniveau, opslagplek</h2>
 
@@ -150,7 +164,7 @@
 <li><strong>Vulniveau (verplicht):</strong> Het veld staat op 1 (vol). Voer 0,5 in voor halfvol of 0,25 voor een kwart; ook percentages zoals 50 werken. Druk op <em>Return</em> of <em>OK ›</em> om verder te gaan.</li>
 <li><strong>Opslagplek (verplicht):</strong> Rek, niveau en vak zijn vooraf ingevuld met de laatst gebruikte plek. Je kunt ze wijzigen. In één vak passen onbeperkt veel flessen. Is er nog geen rek, dan vraagt de app of je er een wilt aanmaken onder <em>Opties</em> (je huidige invoer gaat dan verloren).</li>
 <li><strong>Van veld naar veld:</strong> Na het vulniveau springt de cursor naar het rek, dan naar het niveau, dan naar het vak en ten slotte naar de knop <em>Opslaan</em>. Er wordt niets opgeslagen voordat je erop tikt.</li>
-<li><strong>Eigen foto's:</strong> Met <em>Foto maken / kiezen</em> bewaar je een eigen foto van de fles. Kies <em>📱 Alleen op deze telefoon</em> of <em>☁️ In de cloud (op alle apparaten)</em>. Een cloudfoto verschijnt op elk apparaat met dezelfde synccode.</li>
+<li><strong>Eigen foto's:</strong> Met <em>Foto maken / kiezen</em> bewaar je een eigen foto van de fles. Met cloudsynchronisatie kies je <em>☁️ In de cloud (op alle apparaten)</em> (standaard) of <em>📱 Alleen op deze telefoon</em>; zonder blijft de foto op het apparaat. Een cloudfoto verschijnt op elk apparaat met dezelfde synccode. Foto's die je bij het drinken maakt, worden bij een actieve cloud automatisch geüpload. Om bij te snijden tot de fles wordt de foto naar de AI (Anthropic) gestuurd; in de iPhone-app kost dat 1 AI-scan.</li>
 </ul>
 
 <!-- ───────────────── 5 ───────────────── -->
@@ -179,7 +193,7 @@
 <!-- ───────────────── 6 ───────────────── -->
 <h2 id="history">6. Historie</h2>
 
-<p>De Historie toont alle whisky's die je hebt gedronken met datum, whisky, waarde, gasten en gelegenheid. Je kunt filteren op whiskytype en gelegenheid en een vermelding bewerken (gasten, gelegenheid). De Historie voedt de analyses “Gedronken per maand/jaar”, de uitgaven en de frequentie in de Cijfers.</p>
+<p>De Historie toont alle whisky's die je hebt gedronken met datum, whisky, waarde, gasten en gelegenheid. Je kunt filteren op whiskytype en gelegenheid en een vermelding bewerken (gasten, gelegenheid, beoordeling, proefnotitie, foto). Notitie en foto uit het drinkvenster verschijnen bij de vermelding. De Historie voedt de analyses “Gedronken per maand/jaar”, de uitgaven en de frequentie in de Cijfers.</p>
 
 <!-- ───────────────── 7 ───────────────── -->
 <h2 id="wish">7. Verlanglijst</h2>
@@ -261,7 +275,7 @@
 <tbody><tr><th>Functie</th><th>Doel</th></tr>
 <tr><td>CSV exporteren</td><td>Tabel voor Excel of Numbers</td></tr>
 <tr><td>Excel exporteren</td><td>Als .xlsx-bestand</td></tr>
-<tr><td>PDF exporteren</td><td>Afdrukbaar overzicht</td></tr>
+<tr><td>PDF exporteren</td><td>Afdrukbare lijst als tabel in liggend formaat, met kolomkoppen in de taal van de app</td></tr>
 <tr id="kellerbuch"><td>Kelderboek (PDF)</td><td>Mooi vormgegeven boek van je collectie: overzichtspagina, items gegroepeerd per land, pagina- en eindtotalen en vulniveau – ook bruikbaar als inventarislijst voor de verzekering (de waarden komen uit je eigen prijzen)</td></tr>
 <tr><td><strong>JSON-back-up</strong></td><td><strong>Volledige gegevensback-up</strong> (whisky's, verlanglijst, historie, rekken, weergavenaam, eigen foto's)</td></tr>
 <tr><td>Naar klembord</td><td>Een tekstlijst kopiëren</td></tr>
@@ -296,6 +310,7 @@
 <p>Zie <a href="#racks">paragraaf 5</a>. De kop toont het aantal rekken.</p>
 <h3>Privacy, support, versie</h3>
 <p>De links leiden naar het privacybeleid, naar deze supportpagina en – met de knop <em>Gebruikershandleiding</em> – naar deze handleiding. Helemaal onderaan vind je de <strong>versie</strong> van de app – vermeld die als je contact met ons opneemt.</p>
+<p>Alleen in de iPhone-app staat daar ook de knop <em>App beoordelen</em>. Bovendien vraagt iOS na een goede beoordeling bij het drinken af en toe zelf of je de app wilt beoordelen.</p>
 
 <!-- ───────────────── 13 ───────────────── -->
 <h2 id="sync">13. Twee apparaten synchroniseren</h2>
@@ -306,7 +321,7 @@
 <li><strong>Tweede apparaat:</strong> Opties → Opslaglocatie → <em>Cloud</em> → voer de code in (kleine letters, geen spaties) → Verbinden. Bevat het apparaat al whisky's, dan vraagt de app of ze met de cloudgegevens samengevoegd moeten worden.</li>
 <li>Daarna synchroniseren beide apparaten automatisch (bijv. wanneer de app wordt geopend); <em>Nu synchroniseren</em> start het handmatig. De regel is: <strong>de nieuwste wijziging wint</strong>.</li>
 </ol>
-<p>Whisky's, verlanglijst, historie, rekken en instellingen zoals taal en valuta worden gesynchroniseerd. Ook je eigen recepten, favorieten en de ingrediëntenplank worden gesynchroniseerd. <strong>Niet gesynchroniseerd</strong> worden eigen foto's en apparaatspecifieke gegevens. Iedereen die je code kent, kan je whisky's zien – deel hem alleen met mensen die je vertrouwt. Bewaar ook een JSON-back-up.</p>
+<p>Whisky's, verlanglijst, historie, rekken en instellingen zoals taal en valuta worden gesynchroniseerd. Ook je eigen recepten, favorieten en de ingrediëntenplank worden gesynchroniseerd. Eigen foto's worden gesynchroniseerd als ze in de cloud zijn opgeslagen (<a href="#addflow">paragraaf 4b</a>); foto's van het drinken worden bij een actieve cloud automatisch geüpload. <strong>Niet gesynchroniseerd</strong> worden foto's met <em>📱 Alleen op deze telefoon</em> en apparaatspecifieke gegevens. Iedereen die je code kent, kan je whisky's zien – deel hem alleen met mensen die je vertrouwt. Bewaar ook een JSON-back-up.</p>
 <h3>Nieuwe iPhone: je back-up terugvinden</h3>
 <p>In de iPhone-app wordt de synccode ook bewaard in iCloud-sleutelhanger. Als je op een nieuwe iPhone inlogt met dezelfde Apple ID en iCloud-sleutelhanger is ingeschakeld, vindt de app de code zelf en biedt hij aan de back-up te laden (<em>Back-up laden</em>). Het kan een paar minuten duren voordat de sleutelhanger is gesynchroniseerd. Lukt het niet, voer de code dan handmatig in. De webversie (Safari, beginscherm) heeft geen toegang tot de sleutelhanger; daar heb je de code zelf nodig.</p>
 <h3>Cloudversies</h3>
@@ -320,7 +335,8 @@
 <ul>
 <li><strong>Waarvoor wordt AI gebruikt?</strong> Etiket scannen, whisky opzoeken, prijzen zoeken, “Alle whisky's bijwerken”, de <em>AI-aanbeveling</em> voor perfect serve en <em>Recept maken</em>. De foto of de naam van de whisky wordt via onze server naar een AI-dienst (Anthropic, VS) gestuurd voor beoordeling – zonder namen of accounts. De app vraagt om je toestemming vóór het eerste gebruik.</li>
 <li>Het <strong>scannen van barcodes</strong> stuurt alleen het nummer naar een gratis productdatabase en kost geen AI-tegoed.</li>
-<li><strong>Kosten (iPhone-app):</strong> 50 AI-aanroepen per installatie zijn bij de aankoopprijs inbegrepen; meer kun je kopen als optionele eenmalige aankoop (geen abonnement, tegoed verloopt niet). Al het andere in de app kost niets extra. Is het tegoed op, dan werkt alles behalve de AI-functies gewoon door.</li>
+<li><strong>Kosten (iPhone-app):</strong> 50 AI-aanroepen per installatie zijn bij de aankoopprijs inbegrepen; meer kun je kopen als optionele eenmalige aankoop (geen abonnement, tegoed verloopt niet). Al het andere in de app kost niets extra. Is het tegoed op, dan werkt alles behalve de AI-functies gewoon door. Het tegoed blijft behouden als je de app op dezelfde iPhone verwijdert en opnieuw installeert. Een aankoopverzoek (kinderaccount) wordt pas na goedkeuring bijgeschreven; de app is bedoeld voor volwassenen.</li>
+<li><strong>Eigen foto's:</strong> om bij te snijden tot de fles wordt je foto naar de AI (Anthropic) gestuurd; in de iPhone-app kost dat 1 AI-scan.</li>
 <li><strong>Gegevens:</strong> Alles blijft op je apparaat zolang je de cloud niet inschakelt. Geen advertenties, geen tracking, geen gebruikersaccount. Details in het <a href="datenschutz.html">privacybeleid</a> (in het Duits).</li>
 </ul>
 

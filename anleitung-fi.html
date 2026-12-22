@@ -19,7 +19,7 @@
 <div class="lang"><select aria-label="Language / Sprache" onchange="try{localStorage.setItem('mw_guide_lang',this.value.slice(9,-5))}catch(e){}location.href=this.value"><option value="anleitung-cs.html">Čeština</option><option value="anleitung-da.html">Dansk</option><option value="anleitung-de.html">Deutsch</option><option value="anleitung-en.html">English</option><option value="anleitung-el.html">Ελληνικά</option><option value="anleitung-es.html">Español</option><option value="anleitung-fr.html">Français</option><option value="anleitung-hr.html">Hrvatski</option><option value="anleitung-it.html">Italiano</option><option value="anleitung-hu.html">Magyar</option><option value="anleitung-nl.html">Nederlands</option><option value="anleitung-no.html">Norsk</option><option value="anleitung-pl.html">Polski</option><option value="anleitung-pt.html">Português</option><option value="anleitung-ro.html">Română</option><option value="anleitung-ru.html">Русский</option><option value="anleitung-sk.html">Slovenčina</option><option value="anleitung-fi.html" selected>Suomi</option><option value="anleitung-sv.html">Svenska</option><option value="anleitung-uk.html">Українська</option><option value="anleitung-ja.html">日本語</option><option value="anleitung-ko.html">한국어</option><option value="anleitung-zh.html">简体中文</option><option value="anleitung-hi.html">हिन्दी</option></select></div>
 
 <h1>Käyttöohje – My Whiskey Collection</h1>
-<p><small>Päivitetty: 15. marraskuuta 2026 · Sovelluksen versio 2.0</small></p>
+<p><small>Päivitetty: 22. joulukuuta 2026 · Sovelluksen versio 1.0</small></p>
 
 <div class="toc">
 
@@ -76,7 +76,7 @@
 <ul>
 <li><strong>Vuosi:</strong> Vuosi on pullon pullotus- tai tislausvuosi. <strong>Ikä (vuotta)</strong> on kypsytysaika vuosina (esim. 12), <strong>ABV %</strong> alkoholipitoisuus prosentteina ja <strong>Tynnyri</strong> tynnyrin tyyppi (esim. sherry, bourbon-tynnyri).</li>
 <li><strong>Varasto, Min ja Maks:</strong> Jos annat vähimmäismäärän, sovellus varoittaa, kun varasto putoaa sen alle, ja tarjoaa viskin lisäämistä toivelistalle (<a href="#cellar">luku 3</a>).</li>
-<li><strong>Oma kuva:</strong> ”Ota / valitse kuva” liittää viskiin valokuvan. Se pysyy tällä laitteella ja sisältyy JSON-varmuuskopioon, mutta sitä ei synkronoida pilveen.</li>
+<li><strong>Oma kuva:</strong> ”Ota / valitse kuva” liittää viskiin valokuvan. Kun pilvisynkronointi on käytössä, valitset kohdassa <em>Tallenna kuva</em> joko <em>☁️ Pilveen (kaikille laitteille)</em> (oletus) tai <em>📱 Vain tälle puhelimelle</em>; ilman pilvisynkronointia kuva pysyy laitteella. Se sisältyy JSON-varmuuskopioon. Pullon rajaamista varten kuva lähetetään tekoälylle (Anthropic); iPhone-sovelluksessa se kuluttaa 1 tekoälyskannauksen.</li>
 </ul>
 <h3>b) Skannaa etiketti (tekoäly)</h3>
 <p>Napauta <em>Skannaa etiketti (tekoäly)</em> ja ota kuva pullon etiketistä. Tekoäly lukee nimen, vuoden, tyypin, alueen, maan, tislaamon, iän, ABV:n ja tynnyrin ja arvioi tarjoilulämpötilan. Tarkista arvot ja tallenna. Ennen ensimmäistä käyttökertaa sovellus pyytää suostumuksesi (<a href="#privacy">luku 14</a>).</p>
@@ -105,17 +105,22 @@
 <p>Kortin alareunassa: <em>Muokkaa</em>, <em>Juo</em> ja 🗑 (poista viski).</p>
 <h3>Varasto, Min/Maks ja ostoslista</h3>
 <p>Jos annat viskille vähimmäismäärän (ja halutessasi enimmäismäärän), kortti näyttää ”Varasto · Min · Maks” ja varoittaa merkillä ⚠, kun jäät sen alle. <em>Täydennettävät</em> avaa <strong>ostoslistan</strong>: se listaa kaikki viskit, jotka ovat alle vähimmäismäärän (tavoite on enimmäismäärä, muuten vähimmäismäärä). Voit jakaa tai kopioida listan tai lisätä viskit toivelistalle.</p>
+<h3 id="shopcheck">Tarkista kaupassa</h3>
+<p>Napauta kokoelmassa <em>🛒 Tarkista kaupassa</em> ja skannaa pullon viivakoodi. Sovellus näyttää, onko viski <em>Kokoelmassasi</em>, onko se <em>Juotu aiemmin</em> vai onko se <em>Toivelistallasi</em>. Sieltä voit valita <em>Toivelistalle</em> tai <em>Osta &amp; varastoi</em>. Jos viivakoodia ei vielä ole millään merkinnällä, voit valinnalla <em>Liitä olemassa olevaan tuotteeseen</em> liittää sen kokoelman, toivelistan tai aiemmin juotujen viskiin; seuraavalla kerralla pullo tunnistetaan heti.</p>
 
 <!-- ───────────────── 4 ───────────────── -->
 <h2 id="drink">4. Viskin juominen</h2>
 
 <p>Napauta viskikortilla <em>Juo</em>. <em>Juo viski</em> -ikkuna avautuu:</p>
 <ul>
-<li><strong>Miltä paikalta otettu?</strong> – valitse hyllypaikka, jolta pullo otettiin, tai ”Pullo ilman paikkaa”. Paikka vapautuu.</li>
+<li><strong>Määrä cl:nä</strong> – kuinka suuren drammin kaadat (<a href="#dram">luku 4a</a>).</li>
+<li><strong>Arvio (pakollinen)</strong> – 1–5 tähteä; viskin nykyinen arvio on valmiiksi täytetty. Ilman arviota näkyy ”Anna ensin arvio (1–5 tähteä)”.</li>
+<li><strong>Maistelumuistiinpano (valinnainen)</strong> ja kuva (<em>Ota / valitse kuva</em>) – molemmat näkyvät <a href="#history">Historian</a> merkinnässä, ja niitä voi muokata siellä.</li>
+<li><strong>Miltä paikalta otettu?</strong> – kun pullo tyhjenee, valitse hyllypaikka, jolta se otettiin, tai ”Pullo ilman paikkaa”. Paikka vapautuu.</li>
 <li><strong>Kenen kanssa joit?</strong> – vieraidesi nimet (valinnainen).</li>
 <li><strong>Tilaisuus</strong> – Kevät, Kesä, Syksy, Talvi, Syntymäpäivä, Juhlat tai ”Ihan vain” (useita voi valita).</li>
 </ul>
-<p><em>Juo</em> poistaa yhden pullon ja luo merkinnän <a href="#history">Historiaan</a>. Konfetti ja ääni juhlistavat sitä (voi kytkeä pois Asetuksissa). Jos kyseessä on <strong>viimeinen pullo</strong>, sovellus kertoo siitä: viski poistuu tällöin kokoelmasta (mutta säilyy Historiassa).</p>
+<p><em>Juo</em> kaataa drammin ja luo merkinnän <a href="#history">Historiaan</a>. Pullo poistuu varastosta vasta, kun se on tyhjä. Konfetti ja ääni juhlistavat sitä (voi kytkeä pois Asetuksissa). Jos se oli <strong>viimeinen pullo</strong>, sovellus kertoo siitä: viski poistuu tällöin kokoelmasta (mutta säilyy Historiassa).</p>
 <p>Viski tarjoillaan parhaiten sellaisenaan noin 16–20 °C:ssa; sovellus näyttää tämän arvion tarjoilulämpötilana.</p>
 <div class="tip"><strong>Nopeasti skannaamalla:</strong> Kokoelman pyöreä 🥃-painike ottaa kuvan etiketistä, tunnistaa viskin kokoelmastasi ja avaa Juo-ikkunan heti.</div>
 
@@ -149,7 +154,7 @@
 <li><strong>Täyttötaso (pakollinen):</strong> Kentän arvo on 1 (täysi). Kirjoita 0,5 puolillaan olevalle tai 0,25 neljännekselle; myös prosentit, kuten 50, käyvät. Jatka painamalla <em>Enter</em> tai <em>OK ›</em>.</li>
 <li><strong>Säilytyspaikka (pakollinen):</strong> Hylly, taso ja paikka on esitäytetty viimeksi käyttämälläsi paikalla. Voit muuttaa niitä. Yhteen paikkaan mahtuu mikä tahansa määrä pulloja. Jos hyllyä ei vielä ole, sovellus kysyy, haluatko luoda sellaisen kohdassa <em>Asetukset</em> (nykyinen syöte menetetään).</li>
 <li><strong>Kentästä toiseen:</strong> Täyttötason jälkeen kohdistin siirtyy hyllyyn, sitten tasoon, sitten paikkaan ja lopuksi <em>Tallenna</em>-painikkeeseen. Mitään ei tallenneta, ennen kuin napautat sitä.</li>
-<li><strong>Omat kuvat:</strong> Kohdasta <em>Ota / valitse kuva</em> tallennat oman kuvasi pullosta. Valitse <em>📱 Vain tälle puhelimelle</em> tai <em>☁️ Pilveen (kaikille laitteille)</em>. Pilveen tallennettu kuva näkyy jokaisella laitteella, jolla on sama synkronointikoodi.</li>
+<li><strong>Omat kuvat:</strong> Kohdasta <em>Ota / valitse kuva</em> tallennat oman kuvasi pullosta. Valitse <em>📱 Vain tälle puhelimelle</em> tai <em>☁️ Pilveen (kaikille laitteille)</em>. Pilveen tallennettu kuva näkyy jokaisella laitteella, jolla on sama synkronointikoodi. Pullon rajaamista varten oma kuva lähetetään tekoälylle (Anthropic); iPhone-sovelluksessa se kuluttaa 1 tekoälyskannauksen.</li>
 </ul>
 
 <!-- ───────────────── 5 ───────────────── -->
@@ -178,7 +183,16 @@
 <!-- ───────────────── 6 ───────────────── -->
 <h2 id="history">6. Historia</h2>
 
-<p>Historia listaa kaikki juomasi viskit päivämäärän, viskin, arvon, vieraiden ja tilaisuuden kanssa. Voit suodattaa viskityypin ja tilaisuuden mukaan ja muokata merkintää (vieraat, tilaisuus). Historia syöttää Tilastojen yhteenvedot ”Juotu kuukaudessa/vuodessa”, menot ja yleisyyden.</p>
+<p>Historia listaa kaikki juomasi viskit päivämäärän, viskin, arvon, vieraiden ja tilaisuuden kanssa. Voit suodattaa viskityypin ja tilaisuuden mukaan ja muokata merkintää (vieraat, tilaisuus, arvio, maistelumuistiinpano, kuva). Historia syöttää Tilastojen yhteenvedot ”Juotu kuukaudessa/vuodessa”, menot ja yleisyyden.</p>
+<h3 id="tastings">Viskitastingit</h3>
+<p>Kokoelman <em>🥃 Viskitastingit</em> -painike avaa tastingisi. Näin se toimii:</p>
+<ol>
+<li><em>Uusi viskitasting</em>: anna otsikko, päivämäärä, paikka, teema ja vieraat.</li>
+<li>Lisää viskit maistelujärjestyksessä (<em>+ Viski kokoelmasta</em> tai <em>+ Viski käsin</em>) ja aseta cl vierasta kohden. <em>Maistelulomake (PDF)</em> antaa tulostettavan lomakkeen.</li>
+<li><em>Syötä arviot</em>: tähdet ja muistiinpano jokaiselle vieraalle.</li>
+<li><em>Näytä tulos</em>: paremmuusjärjestys ja illan suosikkiviski, myös <em>Tulos (PDF)</em>.</li>
+<li><em>Päätä tasting</em>: valitsemiesi kokoelman viskien kaadetut määrät vähennetään halutessasi pulloista ja kirjataan Historiaan.</li>
+</ol>
 
 <!-- ───────────────── 7 ───────────────── -->
 <h2 id="wish">7. Toivelista</h2>
@@ -260,7 +274,7 @@
 <tbody><tr><th>Toiminto</th><th>Käyttötarkoitus</th></tr>
 <tr><td>Vie CSV</td><td>Taulukko Exceliä tai Numbersia varten</td></tr>
 <tr><td>Vie Excel</td><td>.xlsx-tiedostona</td></tr>
-<tr><td>Vie PDF</td><td>Tulostettava yleiskatsaus</td></tr>
+<tr><td>Vie PDF</td><td>Tulostettava luettelo: vaakasuuntainen taulukko, jossa sarakeotsikot ovat sovelluksen kielellä</td></tr>
 <tr id="kellerbuch"><td>Kellarikirja (PDF)</td><td>Kauniisti taitettu kirja kokoelmastasi: yhteenvetosivu, merkinnät maittain ryhmiteltyinä, sivu- ja loppusummat sekä täyttöaste – käytettävissä myös vakuutuksen irtaimistoluettelona (arvot perustuvat omiin hintoihisi)</td></tr>
 <tr><td><strong>JSON-varmuuskopio</strong></td><td><strong>Täydellinen tietojen varmuuskopio</strong> (viskit, toivelista, historia, hyllyt, näyttönimi, omat kuvat)</td></tr>
 <tr><td>Leikepöydälle</td><td>Kopioi tekstilista</td></tr>
@@ -287,6 +301,7 @@
 <!--cloud--><p>Kun <em>Pilvi</em> on valittuna, löydät täältä myös <em>Pilviversiot</em>, joilla palautat aiempia versioita viimeisen 30 päivän ajalta (<a href="#sync">luku 13</a>).</p>
 <h3>Tekoälykrediitit (vain iPhone-sovellus)</h3>
 <p>Näyttää jäljellä olevat tekoälyskannaukset, laitetunnuksen ja – tarvittaessa – <em>Lisää krediittejä</em> tai avauskoodin. Katso <a href="#privacy">luku 14</a>.</p>
+<p>Saldo säilyy, vaikka poistaisit sovelluksen ja asentaisit sen uudelleen samaan iPhoneen. Ostolupapyyntö (lapsen tili) hyvitetään vasta, kun se on hyväksytty; sovellus on tarkoitettu aikuisille.</p>
 <h3>Viskitietokanta</h3>
 <ul>
 <li><strong>Päivitä kaikki viskit (tekoäly):</strong> täyttää puuttuvan alueen, maan, tislaamon, iän, ABV:n, tynnyrin, tarjoilulämpötilan ja hinnan kaikille viskeille (verkkoversiossa myös pullokuvat). Olemassa olevat arvot säilyvät. Jos tarjoilulämpötiloja on jo, sovellus kysyy ensin, korvataanko ne myös tekoälyn arvoilla. <em>Vinkki: vie ensin JSON-varmuuskopio.</em></li>
@@ -295,6 +310,7 @@
 <p>Katso <a href="#racks">luku 5</a>. Otsikko näyttää hyllyjen määrän.</p>
 <h3>Tietosuoja, tuki, versio</h3>
 <p>Linkit johtavat tietosuojaselosteeseen ja tähän tukisivuun. <strong>Käyttöohje</strong>-painike avaa tämän ohjeen. Aivan alareunasta löydät sovelluksen <strong>version</strong> – ilmoita se, kun otat meihin yhteyttä.</p>
+<p>Vain iPhone-sovelluksessa tässä on myös <em>Arvioi sovellus</em> -painike. Lisäksi iOS voi silloin tällöin pyytää arviota itse, kun olet antanut viskille hyvän arvion juodessasi.</p>
 
 <!-- ───────────────── 13 ───────────────── -->
 <h2 id="sync">13. Kahden laitteen synkronointi</h2>
@@ -305,7 +321,7 @@
 <li><strong>Toinen laite:</strong> Asetukset → Tallennuspaikka → <em>Pilvi</em> → syötä koodi (pienet kirjaimet, ei välilyöntejä) → Yhdistä. Jos laitteella on jo viskejä, sovellus kysyy, yhdistetäänkö ne pilvitietoihin.</li>
 <li>Sen jälkeen molemmat laitteet synkronoituvat automaattisesti (esim. kun sovellus avataan); <em>Synkronoi nyt</em> käynnistää sen käsin. Sääntö on: <strong>viimeisin muutos voittaa</strong>.</li>
 </ol>
-<p>Viskit, toivelista, historia, hyllyt, omat reseptit, suosikit, ainesosahylly ja asetukset kuten kieli ja valuutta synkronoidaan. <strong>Ei synkronoida</strong> omia kuvia eikä laitekohtaisia tietoja. Jokainen, joka tietää koodisi, voi nähdä viskisi – jaa se vain luotettavien ihmisten kanssa. Pidä myös JSON-varmuuskopio.</p>
+<p>Viskit, toivelista, historia, hyllyt, omat reseptit, suosikit, ainesosahylly ja asetukset kuten kieli ja valuutta synkronoidaan. Omat kuvat synkronoidaan, kun olet valinnut <em>☁️ Pilveen (kaikille laitteille)</em>; juodessa lisätyt kuvat ladataan automaattisesti, kun pilvi on käytössä. <strong>Ei synkronoida</strong> kuvia, joille on valittu <em>📱 Vain tälle puhelimelle</em>, eikä laitekohtaisia tietoja. Jokainen, joka tietää koodisi, voi nähdä viskisi – jaa se vain luotettavien ihmisten kanssa. Pidä myös JSON-varmuuskopio.</p>
 <h3>Uusi iPhone: varmuuskopion löytäminen uudelleen</h3>
 <p>iPhone-sovelluksessa synkronointikoodi tallennetaan lisäksi iCloud-avainnippuun. Jos kirjaudut uudella iPhonella samalla Apple ID:llä ja iCloud-avainnippu on käytössä, sovellus löytää koodin itse ja tarjoutuu lataamaan varmuuskopion (<em>Lataa varmuuskopio</em>). Avainnipun synkronointi voi kestää muutaman minuutin. Jos se ei onnistu, syötä koodi käsin. Verkkoversiolla (Safari, Koti-valikko) ei ole pääsyä avainnippuun; siellä tarvitset koodin itse.</p>
 <h3>Pilviversiot</h3>
@@ -318,6 +334,7 @@
 
 <ul>
 <li><strong>Mihin tekoälyä käytetään?</strong> Etiketin skannaus, viskin tietojen haku, hintojen haku, ”Päivitä kaikki viskit”, Perfect serven tekoälysuositus ja tekoälyreseptit. Kuva tai viskin nimi lähetetään palvelimemme kautta tekoälypalveluun (Anthropic, USA) arvioitavaksi – ilman nimiä tai tilejä. Sovellus pyytää suostumuksesi ennen ensimmäistä käyttökertaa.</li>
+<li><strong>Omat kuvat:</strong> Pullon rajaamista varten oma kuva lähetetään tekoälylle (Anthropic); iPhone-sovelluksessa se kuluttaa 1 tekoälyskannauksen.</li>
 <li><strong>Viivakoodin skannaus</strong> lähettää vain numeron ilmaiseen tuotetietokantaan eikä kuluta tekoälykrediittiä.</li>
 <li><strong>Kustannukset (iPhone-sovellus):</strong> 50 tekoälykutsua asennusta kohden sisältyy ostohintaan; lisää voi ostaa valinnaisena kertaostona (ei tilausta, krediitit eivät vanhene). Kaikki muu sovelluksessa on ilman lisämaksua. Kun krediitit on käytetty, kaikki muu paitsi tekoälytoiminnot toimii edelleen.</li>
 <li><strong>Tiedot:</strong> Kaikki pysyy laitteellasi, kunhan et ota pilveä käyttöön. Ei mainoksia, ei seurantaa, ei käyttäjätiliä. Lisätietoja <a href="datenschutz.html">tietosuojaselosteessa</a> (saksaksi).</li>

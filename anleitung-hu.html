@@ -19,7 +19,7 @@
 <div class="lang"><select aria-label="Language / Sprache" onchange="try{localStorage.setItem('mw_guide_lang',this.value.slice(9,-5))}catch(e){}location.href=this.value"><option value="anleitung-cs.html">Čeština</option><option value="anleitung-da.html">Dansk</option><option value="anleitung-de.html">Deutsch</option><option value="anleitung-en.html">English</option><option value="anleitung-el.html">Ελληνικά</option><option value="anleitung-es.html">Español</option><option value="anleitung-fr.html">Français</option><option value="anleitung-hr.html">Hrvatski</option><option value="anleitung-it.html">Italiano</option><option value="anleitung-hu.html" selected>Magyar</option><option value="anleitung-nl.html">Nederlands</option><option value="anleitung-no.html">Norsk</option><option value="anleitung-pl.html">Polski</option><option value="anleitung-pt.html">Português</option><option value="anleitung-ro.html">Română</option><option value="anleitung-ru.html">Русский</option><option value="anleitung-sk.html">Slovenčina</option><option value="anleitung-fi.html">Suomi</option><option value="anleitung-sv.html">Svenska</option><option value="anleitung-uk.html">Українська</option><option value="anleitung-ja.html">日本語</option><option value="anleitung-ko.html">한국어</option><option value="anleitung-zh.html">简体中文</option><option value="anleitung-hi.html">हिन्दी</option></select></div>
 
 <h1>Felhasználói útmutató – My Whiskey Collection</h1>
-<p><small>Frissítve: 2026. november 15. · Az alkalmazás verziója: 2.0</small></p>
+<p><small>Frissítve: 2026. december 22. · Az alkalmazás verziója: 1.0</small></p>
 
 <div class="toc">
 
@@ -76,7 +76,7 @@
 <ul>
 <li><strong>Év:</strong> Az év az üveg palackozásának vagy a lepárlásnak az éve. A <strong>Kor</strong> az érlelési idő években (pl. 12), az <strong>ABV</strong> az alkoholtartalom százalékban, a <strong>Hordó</strong> pedig a hordó fajtája (pl. sherry, bourbonhordó).</li>
 <li><strong>Készlet, Min és Max:</strong> Ha megadsz egy minimumot, az alkalmazás figyelmeztet, ha a készlet ez alá csökken, és felajánlja, hogy a whiskyt a kívánságlistára teszi (<a href="#cellar">3. fejezet</a>).</li>
-<li><strong>Saját fotó:</strong> A „Fotó készítése / kiválasztása” egy fotót csatol a whiskyhez. Ez ezen az eszközön marad, bekerül a JSON biztonsági mentésbe, de a felhővel nem szinkronizálódik.</li>
+<li><strong>Saját fotó:</strong> A „Fotó készítése / kiválasztása” egy fotót csatol a whiskyhez. Bekapcsolt felhős szinkronizálásnál a <em>Fotó mentése</em> mezőben választhatsz: <em>☁️ A felhőben (minden eszközön)</em> (alapértelmezett) vagy <em>📱 Csak ezen a telefonon</em>; felhős szinkronizálás nélkül a fotó az eszközön marad. Bekerül a JSON biztonsági mentésbe. Az üvegre vágáshoz a fotó az MI-hez (Anthropic) kerül; az iPhone-alkalmazásban ez 1 MI-beolvasásba kerül.</li>
 </ul>
 <h3>b) Címke beolvasása (MI)</h3>
 <p>Koppints a <em>Címke beolvasása (MI)</em> gombra, és fényképezd le az üveg címkéjét. Az MI kiolvassa a nevet, az évet, a típust, a régiót, az országot, a lepárlót, a kort, az ABV-t és a hordót, és megbecsüli a felszolgálási hőmérsékletet. Ellenőrizd az értékeket, és mentsd el. Az első használat előtt az alkalmazás hozzájárulásodat kéri (<a href="#privacy">14. fejezet</a>).</p>
@@ -105,17 +105,22 @@
 <p>A kártya alján: <em>Szerkesztés</em>, <em>Iszom</em> és 🗑 (whisky törlése).</p>
 <h3>Készlet, Min/Max és a bevásárlólista</h3>
 <p>Ha egy whiskyhez megadsz egy minimumot (és igény szerint egy maximumot), a kártya a „Készlet · Min · Max” értékeket mutatja, és ⚠ jellel figyelmeztet, ha alatta vagy. Az <em>Utánrendelés</em> gomb megnyitja a <strong>bevásárlólistát</strong>: felsorolja az összes minimum alatti whiskyt (a cél a maximum, ennek hiányában a minimum). A listát megoszthatod vagy átmásolhatod, vagy a whiskyket a kívánságlistára teheted.</p>
+<h3 id="shopcheck">Ellenőrzés a boltban</h3>
+<p>Koppints a gyűjteményben a <em>🛒 Ellenőrzés a boltban</em> gombra, és olvasd be az üveg vonalkódját. Az alkalmazás megmutatja, hogy a whisky <em>A gyűjteményedben</em> van-e, <em>Korábban megittad</em>-e, vagy <em>A kívánságlistádon</em> szerepel-e. Innen választhatod a <em>Kívánságlistára</em> vagy a <em>Megvétel &amp; betárolás</em> lehetőséget. Ha még egyetlen bejegyzésnek sincs meg a vonalkód, a <em>Hozzárendelés meglévő termékhez</em> gombbal hozzákapcsolhatod a gyűjtemény, a kívánságlista vagy a korábban megivottak egyik whiskyjéhez; a következő alkalommal az üveget rögtön felismeri.</p>
 
 <!-- ───────────────── 4 ───────────────── -->
 <h2 id="drink">4. Whisky elfogyasztása</h2>
 
 <p>Koppints az <em>Iszom</em> gombra a whiskykártyán. Megnyílik a <em>Whisky elfogyasztása</em> ablak:</p>
 <ul>
-<li><strong>Melyik helyről vették ki?</strong> – válaszd ki a polchelyet, ahonnan az üveg származik, vagy az „Elhelyezetlen üveg” lehetőséget. A hely felszabadul.</li>
+<li><strong>Mennyiség cl-ben</strong> – mekkora dramot töltesz ki (<a href="#dram">4a. fejezet</a>).</li>
+<li><strong>Értékelés (kötelező)</strong> – 1–5 csillag; a whisky jelenlegi értékelése előre ki van töltve. Értékelés nélkül ez jelenik meg: „Előbb adj értékelést (1–5 csillag)”.</li>
+<li><strong>Kóstolási jegyzet (nem kötelező)</strong> és fotó (<em>Fotó készítése / kiválasztása</em>) – mindkettő megjelenik a <a href="#history">Napló</a> bejegyzésében, és ott szerkeszthető.</li>
+<li><strong>Melyik helyről vették ki?</strong> – amikor az üveg kiürül, válaszd ki a polchelyet, ahonnan származik, vagy az „Elhelyezetlen üveg” lehetőséget. A hely felszabadul.</li>
 <li><strong>Kivel ittad?</strong> – a vendégeid nevei (nem kötelező).</li>
 <li><strong>Alkalom</strong> – Tavasz, Nyár, Ősz, Tél, Születésnap, Buli vagy „Csak úgy” (több is választható).</li>
 </ul>
-<p>Az <em>Iszom</em> eltávolít egy palackot, és bejegyzést hoz létre a <a href="#history">Naplóban</a>. Konfetti és hang ünnepli (a Beállításokban kikapcsolható). Ha ez az <strong>utolsó palack</strong>, az alkalmazás szól: a whisky ekkor eltűnik a gyűjteményből (de megmarad a Naplóban).</p>
+<p>Az <em>Iszom</em> kitölt egy dramot, és bejegyzést hoz létre a <a href="#history">Naplóban</a>. A palack csak akkor kerül ki a készletből, amikor kiürült. Konfetti és hang ünnepli (a Beállításokban kikapcsolható). Ha ez volt az <strong>utolsó palack</strong>, az alkalmazás szól: a whisky ekkor eltűnik a gyűjteményből (de megmarad a Naplóban).</p>
 <p>A whiskyt legjobb tisztán, kb. 16–20 °C-on felszolgálni; az alkalmazás ezt a becslést mutatja felszolgálási hőmérsékletként.</p>
 <div class="tip"><strong>Gyorsan beolvasással:</strong> A gyűjteményben a kerek 🥃 gomb lefényképez egy címkét, felismeri a whiskyt a gyűjteményedben, és azonnal megnyitja az Iszom ablakot.</div>
 
@@ -149,7 +154,7 @@
 <li><strong>Töltöttségi szint (kötelező):</strong> A mező értéke 1 (tele). Írj be 0,5-öt félig teli palackhoz vagy 0,25-öt negyedhez; százalék, például 50, szintén megadható. A folytatáshoz nyomd meg a <em>Return</em> gombot vagy az <em>OK ›</em> gombot.</li>
 <li><strong>Tárolóhely (kötelező):</strong> A polc, a szint és a hely előre ki van töltve az utoljára használt hellyel. Megváltoztathatod őket. Egy helyre tetszőleges számú palack elfér. Ha még nincs polc, az alkalmazás megkérdezi, szeretnél-e létrehozni egyet itt: <em>Beállítások</em> (a jelenlegi bevitel ilyenkor elvész).</li>
 <li><strong>Mezőről mezőre:</strong> A töltöttségi szint után a kurzor a polcra ugrik, majd a szintre, a helyre, végül a <em>Mentés</em> gombra. Addig semmi nem mentődik, amíg meg nem érinted.</li>
-<li><strong>Saját fotók:</strong> A <em>Fotó készítése / kiválasztása</em> gombbal elmentheted a palack saját képét. Válaszd a <em>📱 Csak ezen a telefonon</em> vagy a <em>☁️ A felhőben (minden eszközön)</em> lehetőséget. A felhős fotó minden olyan eszközön megjelenik, amelyen ugyanaz a szinkronkód van.</li>
+<li><strong>Saját fotók:</strong> A <em>Fotó készítése / kiválasztása</em> gombbal elmentheted a palack saját képét. Válaszd a <em>📱 Csak ezen a telefonon</em> vagy a <em>☁️ A felhőben (minden eszközön)</em> lehetőséget. A felhős fotó minden olyan eszközön megjelenik, amelyen ugyanaz a szinkronkód van. Az üvegre vágáshoz a saját fotó az MI-hez (Anthropic) kerül; az iPhone-alkalmazásban ez 1 MI-beolvasásba kerül.</li>
 </ul>
 
 <!-- ───────────────── 5 ───────────────── -->
@@ -178,7 +183,16 @@
 <!-- ───────────────── 6 ───────────────── -->
 <h2 id="history">6. Napló</h2>
 
-<p>A Napló felsorol minden megivott whiskyt dátummal, whiskyvel, értékkel, vendégekkel és alkalommal. Szűrhetsz whisky típusa és alkalom szerint, és szerkeszthetsz egy bejegyzést (vendégek, alkalom). A Napló táplálja a Statisztika „Megivott havonta/évente” kimutatásait, a költéseket és a gyakoriságot.</p>
+<p>A Napló felsorol minden megivott whiskyt dátummal, whiskyvel, értékkel, vendégekkel és alkalommal. Szűrhetsz whisky típusa és alkalom szerint, és szerkeszthetsz egy bejegyzést (vendégek, alkalom, értékelés, kóstolási jegyzet, fotó). A Napló táplálja a Statisztika „Megivott havonta/évente” kimutatásait, a költéseket és a gyakoriságot.</p>
+<h3 id="tastings">Whiskykóstolók</h3>
+<p>A gyűjtemény <em>🥃 Whiskykóstolók</em> gombja nyitja meg a kóstolóidat. Így működik:</p>
+<ol>
+<li><em>Új whiskykóstoló</em>: add meg a címet, dátumot, helyet, témát és a vendégeket.</li>
+<li>Add hozzá a whiskyket a kóstolás sorrendjében (<em>+ Whisky a gyűjteményből</em> vagy <em>+ Whisky kézzel</em>), és állítsd be a vendégenkénti cl-t. A <em>Kóstolólap (PDF)</em> nyomtatható lapot ad.</li>
+<li><em>Értékelések rögzítése</em>: csillagok és jegyzet minden vendégnek.</li>
+<li><em>Eredmény megtekintése</em>: rangsor az est kedvenc whiskyjével, <em>Eredmény (PDF)</em> formában is.</li>
+<li><em>Kóstoló lezárása</em>: a gyűjteményből általad kijelölt whiskyk kitöltött mennyisége kérésre levonódik a palackokból, és bekerül a Naplóba.</li>
+</ol>
 
 <!-- ───────────────── 7 ───────────────── -->
 <h2 id="wish">7. Kívánságlista</h2>
@@ -267,7 +281,7 @@
 <tbody><tr><th>Funkció</th><th>Feladat</th></tr>
 <tr><td>CSV exportálása</td><td>Táblázat Excelhez vagy Numbershöz</td></tr>
 <tr><td>Excel exportálása</td><td>.xlsx fájlként</td></tr>
-<tr><td>PDF exportálása</td><td>Nyomtatható áttekintés</td></tr>
+<tr><td>PDF exportálása</td><td>Nyomtatható lista: fekvő tájolású táblázat az alkalmazás nyelvén írt oszlopfejlécekkel</td></tr>
 <tr id="kellerbuch"><td>Pincekönyv (PDF)</td><td>Szépen megtervezett könyv a gyűjteményedről: összefoglaló oldal, országok szerint csoportosított tételek, oldalankénti és végösszegek, valamint töltöttségi szint – biztosításhoz leltárlistaként is használható (az értékek a saját áraidból származnak)</td></tr>
 <tr><td><strong>JSON biztonsági mentés</strong></td><td><strong>Teljes adatmentés</strong> (whiskyk, kívánságlista, napló, polcok, megjelenített név, saját fotók)</td></tr>
 <tr><td>Vágólapra</td><td>Szöveges lista másolása</td></tr>
@@ -293,6 +307,7 @@
 <!--cloud--><p>Ha a <em>Felhő</em> van kiválasztva, itt találod a <em>Felhőverziók</em> funkciót is, amellyel visszahozhatod a legutóbbi 30 nap korábbi állapotait (<a href="#sync">13. fejezet</a>).</p>
 <h3>MI-kreditek (csak az iPhone-alkalmazásban)</h3>
 <p>Mutatja a hátralévő MI-beolvasásokat, az eszközazonosítót és – szükség esetén – a <em>Kredit feltöltése</em> lehetőséget vagy egy feloldó kódot. Lásd a <a href="#privacy">14. fejezetet</a>.</p>
+<p>A kreditegyenleg megmarad, ha ugyanazon az iPhone-on törlöd és újratelepíted az alkalmazást. A vásárlási kérelem (gyermekfiók) csak jóváhagyás után kerül jóváírásra; az alkalmazás felnőtteknek készült.</p>
 <h3>Whiskyadatbázis</h3>
 <ul>
 <li><strong>Összes whisky frissítése (MI):</strong> kitölti az összes whisky hiányzó régióját, országát, lepárlóját, korát, ABV-jét, hordóját, felszolgálási hőmérsékletét és árát (a webes változatban a palackképeket is). A meglévő értékek megmaradnak. Ha már vannak felszolgálási hőmérsékletek, az alkalmazás előbb megkérdezi, hogy MI-értékekre is cserélje-e őket. <em>Tipp: előbb készíts JSON biztonsági mentést.</em></li>
@@ -301,6 +316,7 @@
 <p>Lásd az <a href="#racks">5. fejezetet</a>. A címsor a polcok számát mutatja.</p>
 <h3>Adatvédelem, támogatás, verzió</h3>
 <p>A hivatkozások az adatvédelmi nyilatkozathoz és ehhez a támogatási oldalhoz vezetnek; a <em>Felhasználói útmutató</em> gomb ezt az útmutatót nyitja meg. Legalul találod az alkalmazás <strong>verzióját</strong> – kérjük, add meg, ha kapcsolatba lépsz velünk.</p>
+<p>Csak az iPhone-alkalmazásban található itt az <em>Alkalmazás értékelése</em> gomb is. Emellett az iOS időnként magától is kérhet értékelést, miután ivás közben jó értékelést adtál egy whiskynek.</p>
 <p>A <em>Kapcsolat</em> területen (koppintásra lenyílik) látod a fejlesztő nevét és a „Last Build: dátum” sort, vagyis az alkalmazás utolsó összeállításának dátumát.</p>
 
 <!-- ───────────────── 13 ───────────────── -->
@@ -312,7 +328,7 @@
 <li><strong>Második eszköz:</strong> Beállítások → Tárolás helye → <em>Felhő</em> → add meg a kódot (kisbetűkkel, szóközök nélkül) → Csatlakozás. Ha az eszközön már vannak whiskyk, az alkalmazás megkérdezi, egyesítse-e őket a felhős adatokkal.</li>
 <li>Ezután mindkét eszköz automatikusan szinkronizál (pl. az alkalmazás megnyitásakor); a <em>Szinkronizálás most</em> kézzel indítja el. A szabály: <strong>a legújabb módosítás nyer</strong>.</li>
 </ol>
-<p>A whiskyk, a kívánságlista, a napló, a polcok, a saját receptek, a kedvenc receptek, a hozzávalópolc és az olyan beállítások, mint a nyelv és a pénznem, szinkronizálódnak. <strong>Nem szinkronizálódnak</strong> a saját fotók és az eszközspecifikus adatok. Aki ismeri a kódodat, láthatja a whiskyidet – csak megbízható személyekkel oszd meg. Emellett tarts egy JSON biztonsági mentést is.</p>
+<p>A whiskyk, a kívánságlista, a napló, a polcok, a saját receptek, a kedvenc receptek, a hozzávalópolc és az olyan beállítások, mint a nyelv és a pénznem, szinkronizálódnak. A saját fotók akkor szinkronizálódnak, ha a <em>☁️ A felhőben (minden eszközön)</em> lehetőséget választottad; az ivás közben hozzáadott fotók bekapcsolt felhőnél automatikusan feltöltődnek. <strong>Nem szinkronizálódnak</strong> a <em>📱 Csak ezen a telefonon</em> beállítású fotók és az eszközspecifikus adatok. Aki ismeri a kódodat, láthatja a whiskyidet – csak megbízható személyekkel oszd meg. Emellett tarts egy JSON biztonsági mentést is.</p>
 <h3>Új iPhone: a mentés újbóli megtalálása</h3>
 <p>Az iPhone-alkalmazásban a szinkronkódot az iCloud-kulcskarika is megőrzi. Ha új iPhone-on ugyanazzal az Apple-azonosítóval jelentkezel be, és az iCloud-kulcskarika be van kapcsolva, az alkalmazás magától megtalálja a kódot, és felajánlja a mentés betöltését (<em>Mentés betöltése</em>). A kulcskarika szinkronizálása eltarthat néhány percig. Ha nem működik, add meg a kódot kézzel. A webes verzió (Safari, kezdőképernyő) nem fér hozzá a kulcskarikához; ott magadnak kell tudnod a kódot.</p>
 <h3>Felhőverziók</h3>
@@ -325,6 +341,7 @@
 
 <ul>
 <li><strong>Mire használják az MI-t?</strong> Címke beolvasása, whisky keresése, árak keresése és az „Összes whisky frissítése”. A fotót vagy a whisky nevét a szerverünkön keresztül egy MI-szolgáltatásnak (Anthropic, USA) küldjük kiértékelésre – nevek és fiókok nélkül. Az alkalmazás az első használat előtt hozzájárulásodat kéri.</li>
+<li><strong>Saját fotók:</strong> az üvegre vágáshoz a saját fotó az MI-hez (Anthropic) kerül; az iPhone-alkalmazásban ez 1 MI-beolvasásba kerül.</li>
 <li>A <strong>vonalkód-beolvasás</strong> csak a számot küldi egy ingyenes termékadatbázisnak, és nem fogyaszt MI-kreditet.</li>
 <li><strong>Költségek (iPhone-alkalmazás):</strong> telepítésenként 50 MI-hívás benne van a vételárban; továbbiak opcionális egyszeri vásárlással szerezhetők (nincs előfizetés, a kreditek nem járnak le). Az alkalmazásban minden más ingyenes. Ha a kreditek elfogytak, az MI-funkciókon kívül minden tovább működik.</li>
 <li><strong>Adatok:</strong> Minden az eszközödön marad, amíg nem kapcsolod be a felhőt. Nincs reklám, nincs követés, nincs felhasználói fiók. A részletek az <a href="datenschutz.html">adatvédelmi nyilatkozatban</a> (németül).</li>

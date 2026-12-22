@@ -205,6 +205,10 @@ body {
 }
 /* Chinesisch, Japanisch, Koreanisch: Zeichen sind breiter, Titel kleiner setzen, damit er nicht umbricht */
 :lang(ja) .page-header h1, :lang(zh) .page-header h1, :lang(ko) .page-header h1 { font-size: 24px; line-height: 1.25; font-weight: 600; }
+/* Japanisch: "マイウイスキーコレクション" und der Reiter "コレクション" sollen nicht mit einem einzelnen Zeichen umbrechen */
+:lang(ja) .page-header #title-keller { font-size: 20px; letter-spacing: 0; }
+:lang(ja) .nav-btn { padding-left: 0; padding-right: 0; }
+:lang(ja) .nav-btn > span:last-child { font-size: 8px; letter-spacing: 0; white-space: nowrap; }
 .page-header .subtitle {
   font-size: 11px;
   color: var(--text);
@@ -2652,7 +2656,9 @@ async function photoSyncCycle() {
       if (r && r.found && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(r.data) && r.data.length < 4000000) { await photoPut(id, r.data); got = true; }
     }
   }
-  if (wines.length) {
+  // Nur löschen, wenn dieser Stand wirklich mit der Cloud abgeglichen ist: nach "Abbrechen" bei der Schrumpf-Abfrage
+  // (z. B. alte Sicherung importiert) gehören die übrigen Fotos noch zum Cloud-Stand.
+  if (wines.length && syncBase === dataStamp) {
     const used = new Set(want.map(w => w.photo));
     for (const id of remote) if (!used.has(id)) await photoCall('del', { id });
   }
@@ -3867,6 +3873,23 @@ function getInstallId() {
     return id;
   } catch (e) { return 'session-' + Math.random().toString(36).slice(2) + Date.now().toString(36); }
 }
+// Die ID liegt zusätzlich im Schlüsselbund (nur iPhone-App): nach Löschen und Neuinstallieren bleibt so das gekaufte Guthaben erreichbar.
+// Vor jeder Anfrage mit X-Install-Id abwarten. Bei einem Lesefehler wird NICHTS überschrieben und beim nächsten Mal erneut versucht.
+const KC_ID_KEY = 'whiskey_installid';
+let installIdPromise = null;
+function ensureInstallId() {
+  if (!installIdPromise) installIdPromise = (async () => {
+    const P = isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.SecureStorage;
+    if (!P) return;
+    try {
+      const r = await P.internalGetItem({ prefixedKey: KC_ID_KEY, sync: false });
+      const kept = r && typeof r.data === 'string' ? r.data : '';
+      if (/^[A-Za-z0-9_-]{16,64}$/.test(kept)) localStorage.setItem(INSTALL_ID_KEY, kept);
+      else await P.internalSetItem({ prefixedKey: KC_ID_KEY, data: getInstallId(), sync: false });
+    } catch (e) { installIdPromise = null; }
+  })();
+  return installIdPromise;
+}
 function isNativeApp() {
   try { return !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()); } catch (e) { return false; }
 }
@@ -3899,6 +3922,7 @@ function setCredits(v) {
 }
 async function refreshCredits() {
   if (!isNativeApp()) return;
+  await ensureInstallId();
   try {
     const r = await fetch(AI_PROXY_URL + '/acct/status', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Install-Id': getInstallId() }, body: '{}' });
     const j = await r.json();
@@ -3945,6 +3969,7 @@ function imageToBase64(file, maxDim) {
 // und meldet "Guthaben aufgebraucht" (HTTP 402) mit einem Hinweisfenster statt mit einem Fehler-Toast.
 async function aiFetch(url, init) {
   init = init || {};
+  await ensureInstallId();
   init.headers = Object.assign({}, init.headers, { 'X-Install-Id': getInstallId() });
   if (isNativeApp() && aiOutOfCredits) { showCreditsModal(); const e0 = new Error('no_credits'); e0.noCredits = true; throw e0; }
   if (!ensureAiConsent()) { const e2 = new Error('no_consent'); e2.noConsent = true; throw e2; }
@@ -3988,6 +4013,7 @@ function iapReady() {
   if (!iapReadyPromise) {
     iapReadyPromise = (async () => {
       const p = IAP_PLUGIN();
+      await ensureInstallId();   // Gutschrift und appAccountToken brauchen die endgültige Geräte-ID
       await p.configure({ autoFinishTransactions: false });
       try { p.addListener('transactionUpdated', (tx) => { if (tx && tx.needsFinish) redeemTransaction(tx, true); }); } catch (e) {}
     })().catch((e) => { iapReadyPromise = null; throw e; });
@@ -4029,9 +4055,11 @@ async function buyCredits(pid) {
     closeModal('iap-modal');
     await redeemTransaction(tx, false);
   } catch (e) {
-    // Abbruch im Kaufdialog ist kein Fehler
-    if (!/cancel|abgebrochen/i.test(String((e && (e.message || e.code)) || e))) { showToast(t('iap_failed')); }
+    // Abbruch im Kaufdialog ist kein Fehler. "pending" = Kaufanfrage (Kinderkonto): Hinweis mit Altersangabe, Gutschrift folgt nach Genehmigung
+    const msg = String((e && (e.message || e.code)) || e);
     closeModal('iap-modal');
+    if (/pending/i.test(msg)) alert(t('iap_pending'));
+    else if (!/cancel|abgebrochen/i.test(msg)) showToast(t('iap_failed'));
   } finally {
     iapBusy = false;
     document.querySelectorAll('#iap-list button').forEach((b) => { b.disabled = false; });
@@ -4086,6 +4114,7 @@ async function submitUnlock() {
   const inp = document.getElementById('unlock-code');
   const code = inp ? inp.value.trim() : '';
   if (!code) return;
+  await ensureInstallId();
   try {
     const r = await fetch(AI_PROXY_URL + '/acct/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Install-Id': getInstallId() }, body: JSON.stringify({ code }) });
     const j = await r.json().catch(() => ({}));
@@ -24145,8 +24174,40 @@ hi: {
 // Englisch (US): fehlende Schlüssel kommen automatisch aus Englisch (t() fällt auf I18N.en zurück); hier nur US-Schreibweisen
 I18N.us = {
   barcode_miss_text: "This barcode is not in the database. The number is still saved with the whisky so the bottle is recognized next time. Photograph the label now?",
-  photo_hint: "The photo stays on this device and is not synchronized."
 };
+// Hinweis zum Zuschneiden per KI (ersetzt photo_hint), Ergänzungen zu Einwilligung und Guthaben, Meldung zur Kaufanfrage: [Foto, Einwilligung, Guthaben, Kaufanfrage]
+const AI_PHOTO_TEXT = {
+  de: ['Zum Zuschneiden auf die Flasche wird das Foto an die KI (Anthropic) gesendet; in der iPhone-App kostet das 1 KI-Scan. Gespeichert wird es auf diesem Gerät oder, wenn du „In der Cloud“ wählst, auch in der Cloud.', 'Das gilt auch für eigene Fotos, die zugeschnitten werden.', 'Auch das Zuschneiden eines eigenen Fotos verbraucht 1 KI-Scan.', 'Der Kauf wartet auf Genehmigung (Kaufanfrage) und ist noch nicht abgeschlossen. Diese App rund um Whiskey ist für Erwachsene bestimmt (ab 18 Jahren bzw. dem Mindestalter für Alkohol in deinem Land). Bitte nicht erneut kaufen: Nach der Genehmigung wird das Guthaben gutgeschrieben.'],
+  en: ['To crop it to the bottle, the photo is sent to the AI (Anthropic); in the iPhone app this uses 1 AI scan. It is stored on this device or, if you choose “In the cloud”, also in the cloud.', 'This also applies to your own photos that are cropped.', 'Cropping one of your own photos also uses 1 AI scan.', 'The purchase is waiting for approval (Ask to Buy) and is not complete yet. This whiskey app is intended for adults (18 or over, or the legal drinking age in your country). Please do not buy again: the credits are added once it is approved.'],
+  es: ['Para recortarla a la botella, la foto se envía a la IA (Anthropic); en la app para iPhone consume 1 escaneo de IA. Se guarda en este dispositivo o, si eliges «En la nube», también en la nube.', 'Esto también se aplica a tus propias fotos cuando se recortan.', 'Recortar una foto propia también consume 1 escaneo de IA.', 'La compra está pendiente de aprobación (Pedir la compra) y aún no se ha completado. Esta app sobre whisky está destinada a adultos (mayores de 18 años o de la edad legal para beber en tu país). No vuelvas a comprar: el saldo se añade cuando se apruebe.'],
+  sv: ['För att beskäras till flaskan skickas fotot till AI:n (Anthropic); i iPhone-appen kostar det 1 AI-skanning. Det sparas på den här enheten eller, om du väljer ”I molnet”, även i molnet.', 'Detta gäller även dina egna foton som beskärs.', 'Att beskära ett eget foto kostar också 1 AI-skanning.', 'Köpet väntar på godkännande (Be att få köpa) och är inte slutfört än. Den här whiskyappen är avsedd för vuxna (18 år eller äldre, eller den lagliga åldern för alkohol i ditt land). Köp inte igen: krediterna läggs till när köpet har godkänts.'],
+  da: ['For at blive beskåret til flasken sendes billedet til AI’en (Anthropic); i iPhone-appen koster det 1 AI-scanning. Det gemmes på denne enhed eller, hvis du vælger ”I skyen”, også i skyen.', 'Det gælder også dine egne billeder, der beskæres.', 'Beskæring af et eget billede koster også 1 AI-scanning.', 'Købet afventer godkendelse (Spørg om køb) og er ikke gennemført endnu. Denne whiskyapp er beregnet til voksne (fra 18 år eller den lovlige alder for alkohol i dit land). Køb ikke igen: Kreditterne tilføjes, når købet er godkendt.'],
+  fi: ['Pullon rajaamista varten kuva lähetetään tekoälylle (Anthropic); iPhone-sovelluksessa se kuluttaa 1 tekoälyskannauksen. Kuva tallennetaan tälle laitteelle tai, jos valitset ”Pilvessä”, myös pilveen.', 'Tämä koskee myös omia kuviasi, jotka rajataan.', 'Myös oman kuvan rajaaminen kuluttaa 1 tekoälyskannauksen.', 'Ostos odottaa hyväksyntää (Pyydä ostolupaa) eikä ole vielä valmis. Tämä viskisovellus on tarkoitettu aikuisille (vähintään 18-vuotiaille tai maasi alkoholin ikärajan täyttäneille). Älä osta uudelleen: saldo lisätään hyväksynnän jälkeen.'],
+  ru: ['Чтобы обрезать фото по бутылке, оно отправляется ИИ (Anthropic); в приложении для iPhone это расходует 1 ИИ-скан. Фото сохраняется на этом устройстве или, если выбрать «В облаке», также в облаке.', 'Это относится и к вашим собственным фото, которые обрезаются.', 'Обрезка собственного фото также расходует 1 ИИ-скан.', 'Покупка ожидает одобрения (запрос на покупку) и ещё не завершена. Это приложение о виски предназначено для взрослых (от 18 лет или с возраста, разрешённого для алкоголя в вашей стране). Не покупайте повторно: кредиты будут начислены после одобрения.'],
+  it: ['Per ritagliarla sulla bottiglia, la foto viene inviata all’IA (Anthropic); nell’app per iPhone consuma 1 scansione IA. Viene salvata su questo dispositivo o, se scegli «Nel cloud», anche nel cloud.', 'Questo vale anche per le tue foto che vengono ritagliate.', 'Anche ritagliare una tua foto consuma 1 scansione IA.', 'L’acquisto è in attesa di approvazione (Chiedi di acquistare) e non è ancora concluso. Questa app sul whisky è destinata agli adulti (dai 18 anni o dall’età legale per bere nel tuo Paese). Non acquistare di nuovo: il credito viene aggiunto dopo l’approvazione.'],
+  fr: ['Pour la recadrer sur la bouteille, la photo est envoyée à l’IA (Anthropic) ; dans l’app iPhone, cela utilise 1 scan IA. Elle est enregistrée sur cet appareil ou, si vous choisissez « Dans le cloud », aussi dans le cloud.', 'Cela s’applique aussi à vos propres photos lorsqu’elles sont recadrées.', 'Le recadrage d’une photo personnelle utilise aussi 1 scan IA.', 'L’achat attend une autorisation (Demander l’autorisation d’achat) et n’est pas encore terminé. Cette application sur le whisky est destinée aux adultes (18 ans ou plus, ou l’âge légal de consommation d’alcool dans votre pays). N’achetez pas à nouveau : le crédit sera ajouté après l’autorisation.'],
+  pl: ['Aby przyciąć je do butelki, zdjęcie jest wysyłane do AI (Anthropic); w aplikacji na iPhone’a zużywa to 1 skan AI. Jest zapisywane na tym urządzeniu lub, jeśli wybierzesz „W chmurze”, także w chmurze.', 'Dotyczy to także własnych zdjęć, które są przycinane.', 'Przycięcie własnego zdjęcia również zużywa 1 skan AI.', 'Zakup czeka na zatwierdzenie (Poproś o zakup) i nie został jeszcze zakończony. Ta aplikacja o whisky jest przeznaczona dla dorosłych (od 18 lat lub od wieku, w którym w Twoim kraju można pić alkohol). Nie kupuj ponownie: środki zostaną dodane po zatwierdzeniu.'],
+  hu: ['A palackra vágáshoz a fotó az MI-hez (Anthropic) kerül; az iPhone-alkalmazásban ez 1 MI-beolvasást használ. A fotó ezen az eszközön, vagy a „Felhőben” választásakor a felhőben is tárolódik.', 'Ez a saját fotóidra is vonatkozik, amikor körbevágásra kerülnek.', 'Egy saját fotó körbevágása is 1 MI-beolvasást használ.', 'A vásárlás jóváhagyásra vár (Vásárlási kérelem), még nem fejeződött be. Ez a whiskyalkalmazás felnőtteknek szól (18 éves kortól, illetve az országodban érvényes alkoholfogyasztási korhatártól). Ne vásárolj újra: a kredit a jóváhagyás után kerül jóváírásra.'],
+  cs: ['Kvůli oříznutí na láhev se fotka odesílá umělé inteligenci (Anthropic); v aplikaci pro iPhone to stojí 1 AI sken. Ukládá se v tomto zařízení, nebo při volbě „V cloudu“ také v cloudu.', 'To platí i pro vaše vlastní fotky, které se ořezávají.', 'Oříznutí vlastní fotky také stojí 1 AI sken.', 'Nákup čeká na schválení (Požádat o koupi) a ještě není dokončen. Tato aplikace o whisky je určena dospělým (od 18 let, resp. od věku povoleného pro alkohol ve vaší zemi). Nekupujte znovu: kredit se připíše po schválení.'],
+  sk: ['Na orezanie na fľašu sa fotka odosiela umelej inteligencii (Anthropic); v aplikácii pre iPhone to stojí 1 AI sken. Ukladá sa v tomto zariadení, alebo pri voľbe „V cloude“ aj v cloude.', 'To platí aj pre vaše vlastné fotky, ktoré sa orezávajú.', 'Orezanie vlastnej fotky tiež stojí 1 AI sken.', 'Nákup čaká na schválenie (Požiadať o kúpu) a ešte nie je dokončený. Táto aplikácia o whisky je určená dospelým (od 18 rokov, resp. od veku povoleného pre alkohol vo vašej krajine). Nekupujte znova: kredit sa pripíše po schválení.'],
+  ro: ['Pentru a fi decupată pe sticlă, fotografia este trimisă la IA (Anthropic); în aplicația pentru iPhone aceasta consumă 1 scanare IA. Se salvează pe acest dispozitiv sau, dacă alegi „În cloud”, și în cloud.', 'Acest lucru se aplică și fotografiilor tale care sunt decupate.', 'Și decuparea unei fotografii proprii consumă 1 scanare IA.', 'Achiziția așteaptă aprobarea (Solicitați cumpărarea) și nu este încă finalizată. Această aplicație despre whisky este destinată adulților (de la 18 ani sau de la vârsta legală pentru alcool din țara ta). Nu cumpăra din nou: creditele se adaugă după aprobare.'],
+  hr: ['Radi izrezivanja na bocu fotografija se šalje umjetnoj inteligenciji (Anthropic); u aplikaciji za iPhone to troši 1 AI skeniranje. Sprema se na ovom uređaju ili, ako odabereš „U oblaku”, i u oblaku.', 'To vrijedi i za tvoje vlastite fotografije koje se izrezuju.', 'I izrezivanje vlastite fotografije troši 1 AI skeniranje.', 'Kupnja čeka odobrenje (Zatraži kupnju) i još nije dovršena. Ova aplikacija o viskiju namijenjena je odraslima (od 18 godina ili od dobi dopuštene za alkohol u tvojoj zemlji). Nemoj kupovati ponovno: krediti se dodaju nakon odobrenja.'],
+  pt: ['Para ser recortada à garrafa, a foto é enviada para a IA (Anthropic); na app para iPhone isto consome 1 leitura de IA. Fica guardada neste dispositivo ou, se escolher «Na nuvem», também na nuvem.', 'Isto aplica-se também às suas próprias fotos quando são recortadas.', 'Recortar uma foto própria também consome 1 leitura de IA.', 'A compra aguarda aprovação (Pedir para comprar) e ainda não foi concluída. Esta app sobre whisky destina-se a adultos (18 anos ou mais, ou a idade legal para beber no seu país). Não compre novamente: o saldo é adicionado após a aprovação.'],
+  no: ['For å bli beskåret til flasken sendes bildet til KI-en (Anthropic); i iPhone-appen koster det 1 KI-skanning. Det lagres på denne enheten eller, hvis du velger «I skyen», også i skyen.', 'Dette gjelder også dine egne bilder som beskjæres.', 'Å beskjære et eget bilde koster også 1 KI-skanning.', 'Kjøpet venter på godkjenning (Be om å kjøpe) og er ikke fullført ennå. Denne whiskyappen er beregnet på voksne (fra 18 år eller lovlig alder for alkohol i landet ditt). Ikke kjøp på nytt: Kreditten legges til når kjøpet er godkjent.'],
+  nl: ['Om bij te snijden tot de fles wordt de foto naar de AI (Anthropic) gestuurd; in de iPhone-app kost dat 1 AI-scan. Hij wordt op dit apparaat bewaard of, als je “In de cloud” kiest, ook in de cloud.', 'Dit geldt ook voor je eigen foto’s die worden bijgesneden.', 'Ook het bijsnijden van een eigen foto kost 1 AI-scan.', 'De aankoop wacht op goedkeuring (Vraag om te kopen) en is nog niet voltooid. Deze whisky-app is bedoeld voor volwassenen (18 jaar of ouder, of de wettelijke leeftijd voor alcohol in jouw land). Koop niet opnieuw: het tegoed wordt na goedkeuring bijgeschreven.'],
+  el: ['Για να περικοπεί στη φιάλη, η φωτογραφία αποστέλλεται στην τεχνητή νοημοσύνη (Anthropic)· στην εφαρμογή iPhone αυτό καταναλώνει 1 σάρωση AI. Αποθηκεύεται σε αυτή τη συσκευή ή, αν επιλέξετε «Στο cloud», και στο cloud.', 'Αυτό ισχύει και για τις δικές σας φωτογραφίες που περικόπτονται.', 'Και η περικοπή δικής σας φωτογραφίας καταναλώνει 1 σάρωση AI.', 'Η αγορά περιμένει έγκριση (Αίτημα αγοράς) και δεν έχει ολοκληρωθεί ακόμη. Αυτή η εφαρμογή για το ουίσκι προορίζεται για ενήλικες (18 ετών και άνω ή με τη νόμιμη ηλικία κατανάλωσης αλκοόλ στη χώρα σας). Μην αγοράσετε ξανά: οι μονάδες προστίθενται μετά την έγκριση.'],
+  uk: ['Щоб обрізати фото по пляшці, воно надсилається ШІ (Anthropic); у застосунку для iPhone це витрачає 1 AI-скан. Фото зберігається на цьому пристрої або, якщо вибрати «У хмарі», також у хмарі.', 'Це стосується й ваших власних фото, які обрізаються.', 'Обрізання власного фото також витрачає 1 AI-скан.', 'Покупка очікує схвалення (запит на купівлю) і ще не завершена. Цей застосунок про віскі призначений для дорослих (від 18 років або з віку, дозволеного для алкоголю у вашій країні). Не купуйте повторно: кредити нарахують після схвалення.'],
+  ja: ['ボトルに合わせて切り抜くため、写真はAI（Anthropic）に送信されます。iPhoneアプリではAIスキャンを1回消費します。写真はこの端末に保存され、「クラウド」を選ぶとクラウドにも保存されます。', 'ご自身の写真を切り抜く場合も同様です。', 'ご自身の写真の切り抜きにもAIスキャンを1回消費します。', '購入は承認待ち（承認と購入のリクエスト）で、まだ完了していません。このウイスキーアプリは成人向けです（18歳以上、またはお住まいの国の飲酒可能年齢以上）。もう一度購入しないでください。承認後にクレジットが追加されます。'],
+  ko: ['병에 맞게 자르기 위해 사진이 AI(Anthropic)로 전송돼요. iPhone 앱에서는 AI 스캔 1회를 사용해요. 사진은 이 기기에 저장되며, ‘클라우드’를 선택하면 클라우드에도 저장돼요.', '직접 찍은 사진을 자를 때도 마찬가지예요.', '직접 찍은 사진을 자를 때도 AI 스캔 1회를 사용해요.', '구매가 승인 대기 중(구입 요청)이며 아직 완료되지 않았어요. 이 위스키 앱은 성인용이에요(만 18세 이상 또는 거주 국가의 음주 가능 연령 이상). 다시 구매하지 마세요. 승인되면 크레딧이 추가돼요.'],
+  zh: ['为了按酒瓶裁剪，照片会发送给 AI（Anthropic）；在 iPhone 应用中会消耗 1 次 AI 扫描。照片保存在此设备上，如果选择“云端”，也会保存到云端。', '裁剪您自己的照片时同样适用。', '裁剪自己的照片也会消耗 1 次 AI 扫描。', '此次购买正在等待批准（购买前询问），尚未完成。本威士忌应用仅供成年人使用（年满 18 岁或达到所在国家/地区的法定饮酒年龄）。请勿重复购买：批准后额度会自动到账。'],
+  hi: ['बोतल के अनुसार क्रॉप करने के लिए फ़ोटो AI (Anthropic) को भेजी जाती है; iPhone ऐप में इसमें 1 AI स्कैन लगता है। फ़ोटो इसी डिवाइस पर, और “क्लाउड में” चुनने पर क्लाउड में भी सहेजी जाती है।', 'यह आपकी अपनी फ़ोटो को क्रॉप करने पर भी लागू होता है।', 'अपनी फ़ोटो क्रॉप करने में भी 1 AI स्कैन लगता है।', 'खरीद मंज़ूरी का इंतज़ार कर रही है (Ask to Buy) और अभी पूरी नहीं हुई है। यह व्हिस्की ऐप वयस्कों के लिए है (18 वर्ष या उससे अधिक, या आपके देश में शराब पीने की कानूनी उम्र)। दोबारा न खरीदें: मंज़ूरी के बाद क्रेडिट जुड़ जाएँगे।']
+};
+Object.keys(AI_PHOTO_TEXT).forEach(l => {
+  const x = AI_PHOTO_TEXT[l], o = I18N[l]; if (!o) return;
+  o.photo_hint = x[0]; o.iap_pending = x[3];
+  if (o.ai_consent) o.ai_consent += ' ' + x[1];
+  if (o.credits_info) o.credits_info += ' ' + x[2];
+});
 const baseLang = () => (settings.lang === 'us' ? 'en' : (settings.lang || 'de'));   // Sprache für Tabellen, die es nur je Sprache (nicht je Region) gibt
 
 function t(key, vars) {
@@ -24726,8 +24787,8 @@ async function tastPdf(mode) {
   try {
     const pages = await buildTastingPages(x, mode), { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
     pages.forEach((src, i) => { if (i) doc.addPage(); doc.addImage(src, 'JPEG', 0, 0, 210, 297, undefined, 'FAST'); });
-    const slug = (tastTitleOf(x) || 'weinprobe').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'weinprobe';
-    await saveFile('weinprobe-' + slug + (mode === 'result' ? '-ergebnis' : '') + '.pdf', doc.output('blob'));
+    const slug = String(tastTitleOf(x) || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+    await saveFile('tasting' + (slug ? '-' + slug : '') + (mode === 'result' ? '-result' : '') + '.pdf', doc.output('blob'));
     showToast(t('toast_pdf'));
   } catch (err) { exportFailed(err); }
 }
@@ -25707,7 +25768,7 @@ function openAddModal() {
   document.getElementById('add-modal').classList.add('show');
 }
 
-function closeModal(id) { if (id === 'drink-modal') tasteDiscard('drink'); if (id === 'hist-edit-modal') tasteDiscard('hist-edit'); if (id === 'bulk-modal') { bulkQueue = []; bulkCur = null; renderKeller(); } if (id === 'add-modal') { storeFromScan = false; const sb = document.getElementById('add-save-btn'); if (sb) { sb.dataset.i18n = 'btn_save'; sb.textContent = t('btn_save'); } formToken++; if (formPhotoPending) { photoDel(formPhotoPending); formPhotoPending = null; } } document.getElementById(id).classList.remove('show'); }
+function closeModal(id) { if (id === 'wish-modal') wishToken++; if (id === 'drink-modal') tasteDiscard('drink');if (id === 'hist-edit-modal') tasteDiscard('hist-edit'); if (id === 'bulk-modal') { bulkQueue = []; bulkCur = null; renderKeller(); } if (id === 'add-modal') { storeFromScan = false; const sb = document.getElementById('add-save-btn'); if (sb) { sb.dataset.i18n = 'btn_save'; sb.textContent = t('btn_save'); } formToken++; if (formPhotoPending) { photoDel(formPhotoPending); formPhotoPending = null; } } document.getElementById(id).classList.remove('show'); }
 
 // Fenster per Wischen nach unten schließen (wie iOS-Sheets). Gilt nur am Griff und am oberen Rand des Fensters (und nur ganz oben im Fenster),
 // damit das Scrollen im Fenster nie versehentlich schließt. Das Fenster folgt dem Finger, bei zu kurzem Zug schnappt es zurück.
@@ -26076,9 +26137,11 @@ async function handleLocationScan(e) {
   }
 }
 
+let wishToken = 0;   // wie formToken: wird das Wunsch-Fenster geschlossen oder neu geöffnet, verfällt eine späte Scan-Antwort
 async function handleWishScan(e) {
   const file = e.target.files[0];
   if (!file) return;
+  const tok = wishToken;
   const loading = document.getElementById('wish-scan-loading');
   loading.style.display = 'block';
   try {
@@ -26099,7 +26162,7 @@ async function handleWishScan(e) {
     const data = await aiJson(resp);
     const text = data.content?.find(b => b.type==='text')?.text || '{}';
     let info;
-    try { info = JSON.parse(text.replace(/```json?|```/g,'')); } catch { info = {}; } if (!scanKindOk(info)) return;
+    try { info = JSON.parse(text.replace(/```json?|```/g,'')); } catch { info = {}; } if (tok !== wishToken || !scanKindOk(info)) return;
     if (info.name) document.getElementById('w-name').value = info.name;
     if (info.year) document.getElementById('w-year').value = info.year;
     if (info.type) document.getElementById('w-type').value = info.type;
@@ -26108,7 +26171,7 @@ async function handleWishScan(e) {
     if (info.grape) document.getElementById('w-grape').value = info.grape;
     showToast(t('toast_label'));
   } catch {
-    showToast(t('toast_scanfail'));
+    if (tok === wishToken) showToast(t('toast_scanfail'));
   } finally {
     loading.style.display = 'none';
     e.target.value = '';
@@ -27682,6 +27745,7 @@ function goToWine(id) {
 // WISHLIST
 // ═══════════════════════════════════════
 function openWishModal() {
+  wishToken++;
   ['w-name','w-year','w-region','w-country','w-grape','w-note'].forEach(id => document.getElementById(id).value='');
   document.getElementById('w-type').value = 'rot';
   scEanPending = null;
@@ -28025,29 +28089,51 @@ async function exportBook() {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ unit: 'mm', format: 'a4' });
     pages.forEach((src, i) => { if (i) doc.addPage(); doc.addImage(src, 'JPEG', 0, 0, 210, 297, undefined, 'FAST'); });
-    await saveFile('mywhiskey-kellerbuch.pdf', doc.output('blob'));
+    await saveFile('mywhiskey-book.pdf', doc.output('blob'));
     showToast(t('toast_pdf'));
   } catch (err) { exportFailed(err); }
 }
 
+// Tabellen-PDF: die Seiten werden auf einer Zeichenfläche gesetzt (A4 quer), weil die eingebauten PDF-Schriften
+// kein Kyrillisch, Griechisch, Japanisch, Koreanisch, Chinesisch, Hindi und auch viele mitteleuropäische Zeichen nicht können.
+async function buildListPages() {
+  const W = 1754, H = 1240, M = 60;
+  const FB = '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif';
+  try { await Promise.all(['400 18px ' + FB, '700 18px ' + FB].map(f => document.fonts.load(f))); } catch (e) {}
+  const short = (k) => String(t(k)).replace(/\s*[(（].*$/, '');
+  const head = [short('sx_rec_name'), short('l_year'), short('l_type'), short('l_region'), short('l_grape'), short('l_age'), 'ABV', short('l_cask'), short('book_loc'), short('fl'), short('l_rating'), short('l_price')];
+  const widths = [260, 66, 150, 190, 150, 90, 70, 130, 210, 60, 110, 148];
+  const rows = wines.map(w => [w.name, w.year||'', TYPE_LABELS[w.type]||w.type, [w.region,w.country].filter(Boolean).join(', '), w.grape||'', w.age||'', w.abv?w.abv+'%':'', w.cask||'', formatLocation(w), w.count||1, w.rating?w.rating+'/5':'', w.price?fmtMoney(Number(w.price).toFixed(2)):'']);
+  const perPage = 27, total = Math.max(1, Math.ceil(rows.length / perPage)), pages = [];
+  const sub = t('pdf_sub', { n: wines.length, d: new Date().toLocaleDateString(dateLocale()) });
+  for (let p = 0; p < total; p++) {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const fit = (s, max) => { s = String(s); if (g.measureText(s).width <= max) return s; while (s.length > 1 && g.measureText(s + '…').width > max) s = s.slice(0, -1); return s + '…'; };
+    const line = (cells, y) => { let x = M; cells.forEach((v, i) => { g.fillText(fit(v, widths[i] - 12), x + 6, y); x += widths[i]; }); };
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#1d1710'; g.font = '700 34px ' + FB; g.fillText(fit(composeTitles(ownerForTitles()).cellar, W - 2 * M), M, M + 30);
+    g.fillStyle = '#6b6258'; g.font = '400 20px ' + FB; g.fillText(sub, M, M + 62);
+    g.fillStyle = '#c4a24a'; g.fillRect(M, M + 82, W - 2 * M, 40);
+    g.fillStyle = '#1e140a'; g.font = '700 18px ' + FB; line(head, M + 108);
+    g.font = '400 18px ' + FB;
+    rows.slice(p * perPage, (p + 1) * perPage).forEach((r, i) => {
+      const y = M + 122 + i * 36;
+      if (i % 2) { g.fillStyle = '#f5f0eb'; g.fillRect(M, y, W - 2 * M, 36); }
+      g.fillStyle = '#1d1710'; line(r, y + 25);
+    });
+    g.fillStyle = '#6b6258'; g.textAlign = 'right'; g.fillText((p + 1) + ' / ' + total, W - M, H - 30); g.textAlign = 'left';
+    pages.push(c.toDataURL('image/jpeg', 0.9));
+  }
+  return pages;
+}
 async function exportPDF() {
   try { await loadLib('pdf'); } catch { showToast(t('toast_exportfail')); return; }
-  const { jsPDF } = window.jspdf;
-  const doc = new jsPDF();
-  doc.setFontSize(18);
-  doc.text(composeTitles(ownerForTitles()).cellar, 14, 18);
-  doc.setFontSize(10);
-  doc.setTextColor(120);
-  doc.text(t('pdf_sub', {n: wines.length, d: new Date().toLocaleDateString(dateLocale())}), 14, 25);
-  doc.autoTable({
-    head: [['Name','Jahr','Typ','Region','Destillerie','Alter','ABV','Fass','Lagerplatz','Fl.','Bew.','Preis']],
-    body: wines.map(w => [w.name, w.year||'', TYPE_LABELS[w.type]||w.type, [w.region,w.country].filter(Boolean).join(', '), w.grape||'', w.age||'', w.abv?w.abv+'%':'', w.cask||'', formatLocation(w), w.count||1, w.rating?w.rating+'/5':'', w.price?fmtMoney(Number(w.price).toFixed(2)):'']),
-    startY: 30,
-    styles: { fontSize: 8, cellPadding: 3 },
-    headStyles: { fillColor: [196,162,74], textColor: [30,20,10] },
-    alternateRowStyles: { fillColor: [245,240,235] }
-  });
   try {
+    const pages = await buildListPages();
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    pages.forEach((src, i) => { if (i) doc.addPage(); doc.addImage(src, 'JPEG', 0, 0, 297, 210, undefined, 'FAST'); });
     await saveFile('mywhiskey.pdf', doc.output('blob'));
     showToast(t('toast_pdf'));
   } catch (err) { exportFailed(err); }

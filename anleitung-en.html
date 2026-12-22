@@ -19,7 +19,7 @@
 <div class="lang"><select aria-label="Language / Sprache" onchange="try{localStorage.setItem('mw_guide_lang',this.value.slice(9,-5))}catch(e){}location.href=this.value"><option value="anleitung-cs.html">Čeština</option><option value="anleitung-da.html">Dansk</option><option value="anleitung-de.html">Deutsch</option><option value="anleitung-en.html" selected>English</option><option value="anleitung-el.html">Ελληνικά</option><option value="anleitung-es.html">Español</option><option value="anleitung-fr.html">Français</option><option value="anleitung-hr.html">Hrvatski</option><option value="anleitung-it.html">Italiano</option><option value="anleitung-hu.html">Magyar</option><option value="anleitung-nl.html">Nederlands</option><option value="anleitung-no.html">Norsk</option><option value="anleitung-pl.html">Polski</option><option value="anleitung-pt.html">Português</option><option value="anleitung-ro.html">Română</option><option value="anleitung-ru.html">Русский</option><option value="anleitung-sk.html">Slovenčina</option><option value="anleitung-fi.html">Suomi</option><option value="anleitung-sv.html">Svenska</option><option value="anleitung-uk.html">Українська</option><option value="anleitung-ja.html">日本語</option><option value="anleitung-ko.html">한국어</option><option value="anleitung-zh.html">简体中文</option><option value="anleitung-hi.html">हिन्दी</option></select></div>
 
 <h1>User guide – My Whiskey Collection</h1>
-<p><small>Updated: 15 November 2026 · App version 2.0</small></p>
+<p><small>Updated: 22 December 2026 · App version 1.0</small></p>
 
 <div class="toc">
 
@@ -76,7 +76,7 @@
 <ul>
 <li><strong>Year:</strong> The year is the bottling or distillation year of the bottle. <strong>Age</strong> is the maturation time in years (e.g. 12), <strong>ABV</strong> the alcohol content in percent and <strong>Cask</strong> the type of cask (e.g. sherry, bourbon barrel).</li>
 <li><strong>Stock, Min and Max:</strong> If you enter a minimum, the app warns you when the stock falls below it and offers to put the whiskey on the wishlist (<a href="#cellar">section 3</a>).</li>
-<li><strong>Own photo:</strong> “Take / choose photo” attaches a photo to the whiskey. It stays on this device and is included in the JSON backup, but is not synchronised to the cloud.</li>
+<li><strong>Own photo:</strong> “Take / choose photo” attaches a photo to the whiskey. With cloud sync on, you choose under <em>Save photo</em> between <em>☁️ In the cloud (on all devices)</em> (default) and <em>📱 Only on this phone</em>; without it, the photo stays on the device. To crop it to the bottle, the photo is sent to the AI (Anthropic); in the iPhone app this uses 1 AI scan (<a href="#privacy">section 14</a>). Own photos are included in the JSON backup.</li>
 </ul>
 <h3>b) Scan label (AI)</h3>
 <p>Tap <em>Scan label (AI)</em> and photograph the bottle label. The AI reads name, year, type, region, country, distillery, age, ABV and cask and estimates the serving temperature. Check the values and save. Before the first use the app asks for your consent (<a href="#privacy">section 14</a>).</p>
@@ -105,17 +105,22 @@
 <p>At the bottom of the card: <em>Edit</em>, <em>Drink</em> and 🗑 (delete whiskey).</p>
 <h3>Stock, Min/Max and the shopping list</h3>
 <p>If you enter a minimum (and optionally a maximum) for a whiskey, the card shows “Stock · Min · Max” and warns with ⚠ when you are below it. The <em>Reorder</em> button opens the <strong>shopping list</strong>: it lists all whiskeys under their minimum (the target is the maximum, otherwise the minimum). You can share or copy the list, or put the whiskeys on the wishlist.</p>
+<h3 id="shopcheck">Check in store</h3>
+<p>The <em>🛒 Check in store</em> button in the collection (next to the filters) scans the barcode of a bottle you are holding in a shop. The app shows whether the whiskey is <em>In your collection</em>, was <em>Drunk before</em> or is <em>On your wish list</em>. From there you can <em>Add to wish list</em> or <em>Buy &amp; store</em>. If the barcode is not yet saved with any entry, <em>Assign to an existing product</em> links it to a whiskey from the collection, the wishlist or those drunk before; at the next scan the app recognises the bottle right away. The check uses no AI scan.</p>
 
 <!-- ───────────────── 4 ───────────────── -->
 <h2 id="drink">4. Drinking a whiskey</h2>
 
 <p>Tap <em>Drink</em> on the whiskey card. The <em>Drink whiskey</em> dialog opens:</p>
 <ul>
-<li><strong>Taken from which slot?</strong> – choose the rack slot the bottle came from, or “Bottle not stored”. The slot becomes free.</li>
+<li><strong>Amount in cl</strong> – the size of the dram (<a href="#dram">section 4a</a>).</li>
+<li><strong>Taken from which slot?</strong> – appears when the bottle becomes empty: choose the rack slot it came from, or “Bottle not stored”. The slot becomes free.</li>
+<li><strong>Rating (required)</strong> – 1 to 5 stars; an existing rating is pre-selected.</li>
+<li><strong>Tasting note (optional)</strong> and a <strong>photo</strong> (<em>Take / choose photo</em>) – both appear in the <a href="#history">History</a> entry.</li>
 <li><strong>Drunk with whom?</strong> – names of your guests (optional).</li>
 <li><strong>Occasion</strong> – Spring, Summer, Autumn, Winter, Birthday, Party or “Just because” (several allowed).</li>
 </ul>
-<p><em>Drink</em> removes one bottle and creates an entry in the <a href="#history">History</a>. Confetti and sound celebrate it (can be switched off in Setup). If it is the <strong>last bottle</strong>, the app tells you: the whiskey then disappears from the collection (but stays in the History).</p>
+<p><em>Drink</em> pours a dram and creates an entry in the <a href="#history">History</a>. Only an empty bottle leaves your stock. Confetti and sound celebrate it (can be switched off in Setup). If it was the <strong>last bottle</strong>, the whiskey disappears from the collection (but stays in the History).</p>
 <p>Whiskey is best served neat at about 16–20 °C; the app shows this estimate as the serving temperature.</p>
 <div class="tip"><strong>Quick by scan:</strong> The round 🥃 button in the collection photographs a label, recognises the whiskey in your collection and opens the Drink dialog right away.</div>
 
@@ -140,6 +145,15 @@
 <li>Statistics: volume in cl, open bottles, amount drunk and number of drams, market value compared with the purchase price, average price per cl, and bars by cask, age and peat.</li>
 <li>The CSV and Excel export contains the new columns; the import understands them.</li>
 </ul>
+<h3 id="tastings">Whiskey tastings</h3>
+<p>The <em>🥃 Whiskey tastings</em> button in the collection guides you through a tasting evening:</p>
+<ol>
+<li><strong>Plan:</strong> <em>New tasting</em> with title, date, place, theme / occasion, note and guests.</li>
+<li><strong>Whiskeys:</strong> add them with <em>+ Whiskey from the collection</em> or <em>+ Whiskey by hand</em>, set the order and the cl per guest. You can print the <em>Tasting sheet (PDF)</em>.</li>
+<li><strong>Rate:</strong> under <em>Enter ratings</em> you give stars and a note for each guest.</li>
+<li><strong>Result:</strong> <em>View result</em> shows the ranking with the <em>Favourite of the evening</em>, also as <em>Result (PDF)</em>.</li>
+<li><strong>Finish:</strong> with <em>Finish tasting</em> the app deducts the poured amounts from the ticked whiskeys of your collection and writes them to the <a href="#history">History</a>. You can untick any of them.</li>
+</ol>
 
 <h2 id="addflow">4b. Adding a bottle: scan, fill level, storage place</h2>
 
@@ -149,7 +163,7 @@
 <li><strong>Fill level (required):</strong> The field is set to 1 (full). Enter 0.5 for half full or 0.25 for a quarter; percentages such as 50 also work. Press <em>Return</em> or <em>OK ›</em> to continue.</li>
 <li><strong>Storage place (required):</strong> Rack, level and slot are pre-filled with the place you used last. You can change them. Any number of bottles fit in one slot. If there is no rack yet, the app asks whether you want to create one under <em>Setup</em> (your current entry is lost in the process).</li>
 <li><strong>Field to field:</strong> After the fill level the cursor jumps to the rack, then the level, then the slot, and finally to the <em>Save</em> button. Nothing is saved until you tap it.</li>
-<li><strong>Your own photos:</strong> Use <em>Take / choose photo</em> to save your own picture of the bottle. Choose <em>Only on this phone</em> or <em>In the cloud (on all devices)</em>. A cloud photo appears on every device with the same sync code.</li>
+<li><strong>Your own photos:</strong> Use <em>Take / choose photo</em> to save your own picture of the bottle. With cloud sync on, choose <em>In the cloud (on all devices)</em> (default) or <em>Only on this phone</em>; without it, the photo stays on the device. A cloud photo appears on every device with the same sync code. Photos you take when drinking are uploaded automatically while the cloud is on. To crop it to the bottle, the photo is sent to the AI (Anthropic); in the iPhone app this uses 1 AI scan.</li>
 </ul>
 
 <!-- ───────────────── 5 ───────────────── -->
@@ -178,7 +192,7 @@
 <!-- ───────────────── 6 ───────────────── -->
 <h2 id="history">6. History</h2>
 
-<p>The History lists all whiskeys you have drunk with date, whiskey, value, guests and occasion. You can filter by whiskey type and occasion and edit an entry (guests, occasion). The History feeds the evaluations “Drunk per month/year”, the spending and the frequency in the Statistics.</p>
+<p>The History lists all whiskeys you have drunk with date, whiskey, value, guests and occasion. You can filter by whiskey type and occasion and edit an entry (guests, occasion, rating, tasting note, photo). The note and photo from the Drink dialog appear in the entry. The History feeds the evaluations “Drunk per month/year”, the spending and the frequency in the Statistics.</p>
 
 <!-- ───────────────── 7 ───────────────── -->
 <h2 id="wish">7. Wishlist</h2>
@@ -255,7 +269,7 @@
 <tbody><tr><th>Function</th><th>Purpose</th></tr>
 <tr><td>Export CSV</td><td>Table for Excel or Numbers</td></tr>
 <tr><td>Export Excel</td><td>As .xlsx file</td></tr>
-<tr><td>Export PDF</td><td>Printable overview</td></tr>
+<tr><td>Export PDF</td><td>Printable list as a table in landscape format, with column headings in the app language</td></tr>
 <tr id="kellerbuch"><td>Cellar book (PDF)</td><td>Nicely designed book of your collection: summary page, entries grouped by country, page and grand totals and fill level – also usable as an inventory list for insurance (values come from your own prices)</td></tr>
 <tr><td><strong>JSON backup</strong></td><td><strong>Complete data backup</strong> (whiskeys, wishlist, history, racks, display name, own photos)</td></tr>
 <tr><td>To clipboard</td><td>Copy a text list</td></tr>
@@ -290,6 +304,7 @@
 <p>See <a href="#racks">section 5</a>. The heading shows the number of racks.</p>
 <h3>User guide, privacy, support, version</h3>
 <p>The <em>User guide</em> button opens this guide in your language; the other links lead to the privacy policy and to the support page. At the very bottom you find the app <strong>version</strong> – please state it when you contact us.</p>
+<p>Only in the iPhone app you also find the button <em>Rate the app</em> there. In addition, iOS may occasionally ask you on its own to rate the app after a good rating when drinking.</p>
 
 <!-- ───────────────── 13 ───────────────── -->
 <h2 id="sync">13. Syncing two devices</h2>
@@ -300,7 +315,7 @@
 <li><strong>Second device:</strong> Setup → Storage → <em>Cloud</em> → enter the code (lowercase, no spaces) → Connect. If the device already contains whiskeys, the app asks whether to merge them with the cloud data.</li>
 <li>After that both devices sync automatically (e.g. when the app is opened); <em>Sync now</em> triggers it by hand. The rule is: <strong>the latest change wins</strong>.</li>
 </ol>
-<p>Whiskeys, wishlist, history, racks, recipes, favourites, ingredient shelf and settings such as language and currency are synchronised. <strong>Not synchronised</strong> are own photos and device-specific data. Anyone who knows your code can see your whiskeys – only share it with people you trust. Also keep a JSON backup.</p>
+<p>Whiskeys, wishlist, history, racks, recipes, favourites, ingredient shelf and settings such as language and currency are synchronised. Own photos are synchronised when they are saved in the cloud (<a href="#addflow">section 4b</a>); photos taken when drinking are uploaded automatically while the cloud is on. <strong>Not synchronised</strong> are photos set to <em>Only on this phone</em> and device-specific data. Anyone who knows your code can see your whiskeys – only share it with people you trust. Also keep a JSON backup.</p>
 <h3>New iPhone: finding your backup again</h3>
 <p>In the iPhone app the sync code is also kept in iCloud Keychain. If you sign in on a new iPhone with the same Apple ID and iCloud Keychain is turned on, the app finds the code by itself and offers to load the backup (<em>Load backup</em>). The Keychain can take a few minutes to sync. If it does not work, enter the code by hand. The web version (Safari, Home Screen) has no Keychain access; there you need the code yourself.</p>
 <h3>Cloud versions</h3>
@@ -314,7 +329,8 @@
 <ul>
 <li><strong>What is AI used for?</strong> Scan label, look up whiskey, find prices, “Update all whiskeys”, the AI recommendation for the perfect serve and “Create recipe”. The photo or the whiskey name is sent via our server to an AI service (Anthropic, USA) for evaluation – without names or accounts. The app asks for your consent before the first use.</li>
 <li><strong>Barcode scan</strong> only sends the number to a free product database and costs no AI credit.</li>
-<li><strong>Costs (iPhone app):</strong> 50 AI calls per installation are included in the purchase price; more can be bought as an optional one-time purchase (no subscription, credits do not expire). Everything else in the app costs nothing extra. When the credits are used up, everything except the AI functions keeps working.</li>
+<li><strong>Costs (iPhone app):</strong> 50 AI calls per installation are included in the purchase price; more can be bought as an optional one-time purchase (no subscription, credits do not expire). Everything else in the app costs nothing extra. When the credits are used up, everything except the AI functions keeps working. Your credits are kept if you delete the app and install it again on the same iPhone. A purchase request (child account) is only credited after approval; the app is intended for adults.</li>
+<li><strong>Own photos:</strong> to crop it to the bottle, your photo is sent to the AI (Anthropic); in the iPhone app this uses 1 AI scan.</li>
 <li><strong>Data:</strong> Everything stays on your device as long as you do not enable the cloud. No ads, no tracking, no user account. Details in the <a href="datenschutz.html">privacy policy</a> (German).</li>
 </ul>
 
