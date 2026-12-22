@@ -2558,7 +2558,8 @@ function persistAll() {
 // Cloud-Stand übernehmen (ersetzt die lokalen Daten); alles wird vorher bereinigt
 function applyData(d) {
   if (!d || typeof d !== 'object') return;
-  wines = cleanWines(d.wines); wishes = cleanWishes(d.wishes); drunkWines = cleanDrunk(d.drunkWines);
+  const oldW = wines, oldD = drunkWines;
+  wines = keepLocalPhotos(oldW, cleanWines(d.wines)); wishes = cleanWishes(d.wishes); drunkWines = keepLocalPhotos(oldD, cleanDrunk(d.drunkWines));
   if (Array.isArray(d.tastings)) tastings = cleanTastings(d.tastings);   // ältere Geräte schicken keine Proben mit: dann bleiben die lokalen erhalten
   settings.cellars = cleanCellars(d.cellars);
   settings.racks = cleanRacks(d.racks);
@@ -2575,11 +2576,21 @@ function mergeById(local, remote) {
   const other = new Map(remote.map(x => [x.id, x])), seen = new Set(local.map(x => x.id));
   return local.map(x => { const o = other.get(x.id); return o && (o.mod || 0) > (x.mod || 0) ? o : x; }).concat(remote.filter(x => !seen.has(x.id)));
 }
+// Ein Foto, das nur auf diesem Gerät liegt, nicht verlieren, wenn die Fassung eines anderen Geräts übernommen wird
+// (das andere Gerät kennt die Datei nicht; ohne Verweis würde photoGC sie löschen)
+function keepLocalPhotos(local, next) {
+  const old = new Map(local.map(x => [x.id, x]));
+  next.forEach(x => {
+    const o = old.get(x.id);
+    if (o && o !== x && o.photo && !o.photoCloud && photoCache.has(o.photo) && !x.photoCloud && !(x.photo && photoCache.has(x.photo))) { x.photo = o.photo; x.photoCloud = false; }
+  });
+  return next;
+}
 function mergeData(d) {
   if (!d || typeof d !== 'object') return;
-  wines = mergeById(wines, cleanWines(d.wines));
+  wines = keepLocalPhotos(wines, mergeById(wines, cleanWines(d.wines)));
   wishes = mergeById(wishes, cleanWishes(d.wishes));
-  drunkWines = mergeById(drunkWines, cleanDrunk(d.drunkWines));
+  drunkWines = keepLocalPhotos(drunkWines, mergeById(drunkWines, cleanDrunk(d.drunkWines)));
   if (Array.isArray(d.tastings)) tastings = mergeById(tastings, cleanTastings(d.tastings));
   const haveN = new Set(settings.racks.map(r => r.name)), haveI = new Set(settings.racks.map(r => r.id));
   // gleiche id -> die zuletzt geänderte Fassung; ein fremdes Regal mit schon vergebenem Namen wird nicht doppelt angelegt
@@ -2802,7 +2813,7 @@ async function connectWithCode(typed) {
       // Kein Eintrag zu diesem Code: NICHT verbinden und nichts hochladen (sonst entsteht ein leerer Cloud-Eintrag)
       restore(); showToast(t('sync_code_notfound'));
     } else {
-      const hasLocal = wines.length || wishes.length || drunkWines.length;
+      const hasLocal = wines.length || wishes.length || drunkWines.length || tastings.length || (settings.recipes || []).length || settings.racks.length;
       if (hasLocal && !confirm(t('sync_merge_confirm', { n: wines.length }))) {
         restore();                                    // Abbruch: nichts ändern
       } else {
@@ -3428,10 +3439,13 @@ async function handlePhotoPick(e) {
   if (!file) return;
   { const cur = document.getElementById('f-photo').value; if (cur && photoCache.has(cur) && !confirm(t('photo_replace_ask'))) return; }
   photoBusy('add-modal', true);
+  const tok = formToken;   // wurde das Formular inzwischen geschlossen oder ein anderer Eintrag geöffnet, verfällt das Foto
   try {
     const pr = await photoPrepare(file, 'f-photo-box');
+    if (tok !== formToken) { updateFormPhoto(); photoBusy('add-modal', false); return; }
     const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     await photoPut(id, pr.url);
+    if (tok !== formToken) { photoDel(id); updateFormPhoto(); photoBusy('add-modal', false); return; }
     if (formPhotoPending) photoDel(formPhotoPending);   // ein früher gewähltes, nicht gespeichertes Foto verwerfen
     formPhotoPending = id;
     document.getElementById('f-photo').value = id;
@@ -4519,8 +4533,11 @@ async function enrichAllWines() {
   try {
     const queue = targets.slice(), retried = new Set();   // Weine, bei denen die KI-Abfrage scheiterte (z. B. weil die App kurz eingefroren war), kommen am Ende noch einmal dran
     for (let i = 0; i < queue.length; i++) {
-      const w = queue[i];
       await whenVisible();
+      // Ein Cloud-Abgleich kann die Liste inzwischen ersetzt haben: immer am aktuellen Eintrag arbeiten
+      let w = wines.find(x => x.id === queue[i].id);
+      if (!w) continue;
+      const fresh = () => { w = wines.find(x => x.id === w.id) || w; };
       showEnrichProgress(i, queue.length, w.name);
       await nextFrame();
       let failed = false;
@@ -4535,6 +4552,7 @@ async function enrichAllWines() {
             meta.failed = false;
             newImg = await resolveWineImage(null, wineCriteria(w), meta);
           }
+          fresh();
           const curIsAuto = (w.image || '').includes('images.vivino.com');
           if (meta.failed && !newImg) {
             imgFailed++;   // kein Urteil möglich: das vorhandene Bild bleibt auf jeden Fall erhalten
@@ -4552,6 +4570,7 @@ async function enrichAllWines() {
         if ((needsFields || needsImageFallback) && !(isNativeApp() && aiOutOfCredits)) {
           await workerPace();
           const info = await lookupWineData(w.name, w.year);
+          fresh();
           if (info) {
             if (!w.region && info.region) { w.region = info.region; changed = true; }
             if (!w.country && info.land) { w.country = info.land; changed = true; }
@@ -4559,7 +4578,7 @@ async function enrichAllWines() {
             if ((w.tempFrom == null || overwriteTemp) && info.tempFrom != null) { const tt = cleanTemps({ tempFrom: info.tempFrom, tempTo: info.tempTo }); if (tt.tempFrom != null && (tt.tempFrom !== w.tempFrom || tt.tempTo !== w.tempTo)) { w.tempFrom = tt.tempFrom; w.tempTo = tt.tempTo; changed = true; } }
             if (!w.price && info.price != null) { w.price = parseFloat(info.price)||null; changed = true; }
             // KI-Direktbild / og:image (mit jetzt ggf. ergänzten Kriterien)
-            if (!w.image && !autoImagesOff()) { const alt = await resolveWineImage(info, wineCriteria(w)); if (alt) { w.image = alt; changed = true; } }
+            if (!w.image && !autoImagesOff()) { const alt = await resolveWineImage(info, wineCriteria(w)); fresh(); if (alt) { w.image = alt; changed = true; } }
           } else failed = true;
         }
         if (changed) { updated++; save(); }
@@ -24555,7 +24574,7 @@ const LANG_CURRENCY = { de: ['€', 'CHF'], en: ['£', 'A$', 'C$'], us: ['$'], e
 // Preise beim Währungswechsel auf Wunsch umrechnen: Euro-Referenzkurse der EZB über den Worker (/rates). Für RUB und UAH gibt es keine aktuellen Kurse (dort nur umbeschriften).
 const CUR_ISO = { '€': 'EUR', '$': 'USD', '£': 'GBP', 'CHF': 'CHF', 'A$': 'AUD', 'C$': 'CAD', 'SEK': 'SEK', 'NOK': 'NOK', 'DKK': 'DKK', 'PLN': 'PLN', 'JPY': 'JPY', 'CNY': 'CNY', 'KRW': 'KRW', 'INR': 'INR', 'HUF': 'HUF', 'CZK': 'CZK', 'RON': 'RON' };
 const WHOLE_CUR = ['JPY', 'KRW', 'HUF'];   // üblicherweise ohne Nachkommastellen
-const hasAnyPrice = () => wines.some(w => w.price) || drunkWines.some(d => d.price) || wishes.some(w => w.prices && w.prices.items && w.prices.items.length);
+const hasAnyPrice = () => wines.some(w => w.price || w.value) ||drunkWines.some(d => d.price) || wishes.some(w => w.prices && w.prices.items && w.prices.items.length);
 async function offerPriceConversion(fromCur, toCur) {
   if (fromCur === toCur || !CUR_ISO[fromCur] || !CUR_ISO[toCur] || !CURRENCIES[fromCur] || !CURRENCIES[toCur] || !hasAnyPrice()) return;
   if (!confirm(t('cur_convert_ask', { from: t(CURRENCIES[fromCur].key), to: t(CURRENCIES[toCur].key) }))) return;
@@ -24567,7 +24586,7 @@ async function offerPriceConversion(fromCur, toCur) {
     if (!rates || !rates[CUR_ISO[fromCur]] || !rates[CUR_ISO[toCur]]) throw new Error('rates');
     const factor = (a, b) => rates[CUR_ISO[b]] / rates[CUR_ISO[a]];
     const conv = (p, a, b) => { const v = p * factor(a, b); return WHOLE_CUR.includes(CUR_ISO[b]) ? Math.round(v) : Math.round(v * 100) / 100; };
-    wines.forEach(w => { if (w.price) w.price = conv(w.price, fromCur, toCur); });
+    wines.forEach(w => { if (w.price) w.price = conv(w.price, fromCur, toCur); if (w.value) w.value = conv(w.value, fromCur, toCur); });
     drunkWines.forEach(x => { if (x.price) x.price = conv(x.price, fromCur, toCur); });
     wishes.forEach(w => {
       const pr = w.prices;
@@ -25186,7 +25205,7 @@ function renderKeller() {
         ${wineImgHtml(w,'wine-row-img')}
         <div class="wine-row-info">
           <div class="wine-row-name">${esc(w.name)}</div>
-          <div class="wine-row-sub">${w.year||'–'} · ${TYPE_LABELS[w.type]||TYPE_LABELS.other||''}${w.grape?' · '+esc(w.grape):''}${w.age?' · '+w.age+' y':''}${w.abv?' · '+w.abv+'%':''}${w.score?' · '+w.score+' P':''}${(w.opened||[]).length?' · 🔓 '+(w.opened||[]).length:''}${regionCountry?' · '+esc(regionCountry):''}${loc?' · 📍 '+esc(loc):''}</div>
+          <div class="wine-row-sub">${w.year||'–'} · ${TYPE_LABELS[w.type]||TYPE_LABELS.other||''}${w.grape?' · '+esc(w.grape):''}${w.age?' · '+w.age+' '+t('unit_years'):''}${w.abv?' · '+w.abv+'%':''}${w.score?' · '+w.score+'/100':''}${(w.opened||[]).length?' · 🔓 '+(w.opened||[]).length:''}${regionCountry?' · '+esc(regionCountry):''}${loc?' · 📍 '+esc(loc):''}</div>
         </div>
         <button class="wine-row-delete" onclick="emptyOne('${w.id}')" aria-label="${esc(t('dm_empty_title'))}" title="${esc(t('dm_empty_title'))}">🏁</button>
         <button class="wine-row-delete" onclick="deleteWine('${w.id}')" aria-label="${esc(t('rack_delete'))}" title="${esc(t('rack_delete'))}">🗑</button>
@@ -25205,7 +25224,7 @@ function renderKeller() {
         ${wineImgHtml(w,'wine-card-img')}
         <div style="flex:1;min-width:0">
           <div class="wine-name">${esc(w.name)}</div>
-          <div class="wine-year">${w.year||''} ${w.grape?'· '+esc(w.grape):''}${w.age?' · '+w.age+' y':''}${w.abv?' · '+w.abv+'%':''}${w.score?' · '+w.score+' P':''}${w.peat?' · 🌫 '+t('peat_'+w.peat):''}</div>${serveCardLine(w)}
+          <div class="wine-year">${w.year||''} ${w.grape?'· '+esc(w.grape):''}${w.age?' · '+w.age+' '+t('unit_years'):''}${w.abv?' · '+w.abv+'%':''}${w.score?' · '+w.score+'/100':''}${w.peat?' · 🌫 '+t('peat_'+w.peat):''}</div>${serveCardLine(w)}
         </div>
         ${typeGrape(w)}
       </div>
@@ -25425,7 +25444,9 @@ const TYPE_TEXT = {
   uk: ['Односолодовий', 'Купажований', 'Бурбон', 'Житній', 'Теннессі', 'Світовий'],
   el: ['Μονής βύνης', 'Χαρμάνι', 'Μπέρμπον', 'Σίκαλης', 'Τενεσί', 'Διεθνές']
 };
-Object.keys(TYPE_TEXT).forEach(l => { if (I18N[l]) ['t_rot', 't_rose', 't_weiss', 't_rye', 't_tenn', 't_sekt'].forEach((k, i) => { I18N[l][k] = TYPE_TEXT[l][i]; }); });
+const TYPE_EMOJI =['🥃', '🔀', '🌽', '🌾', '🔥', '🌍'];
+Object.keys(TYPE_TEXT).forEach(l => { if (I18N[l]) ['rot', 'rose', 'weiss', 'rye', 'tenn', 'sekt'].forEach((k, i) => { I18N[l]['t_' + k] = TYPE_TEXT[l][i]; I18N[l]['o_' + k] = TYPE_EMOJI[i] + ' ' + TYPE_TEXT[l][i]; }); });
+if (I18N.el) { I18N.el.t_bmalt = 'Χαρμάνι βύνης'; I18N.el.o_bmalt = '🍂 Χαρμάνι βύνης'; }
 const FILTER_HEAD_TEXT = {
   de: 'Filter', en: 'Filter', es: 'Filtro', sv: 'Filter', da: 'Filter', fi: 'Suodatin', ru: 'Фильтр', it: 'Filtro', fr: 'Filtre', pl: 'Filtr', hu: 'Szűrő', cs: 'Filtr',
   sk: 'Filter', ro: 'Filtru', hr: 'Filtar', pt: 'Filtro', no: 'Filter', nl: 'Filter', el: 'Φίλτρο', uk: 'Фільтр', ja: '絞り込み', ko: '필터', zh: '筛选', hi: 'फ़िल्टर'
@@ -26001,7 +26022,8 @@ function saveWine() {
     photo: document.getElementById('f-photo').value || null,
     photoCloud: !!document.getElementById('f-photo').value && (photoCloudOn() ? document.getElementById('f-photo-where').value === 'cloud' : !!(editId && (wines.find(x => x.id === editId) || {}).photoCloud)),
     minMax: readMinMaxFields(),
-    added: editId ? (wines.find(w=>w.id===editId)||{}).added : new Date().toISOString()
+    added: editId ? (wines.find(w=>w.id===editId)||{}).added : new Date().toISOString(),
+    mod: editId ? (wines.find(w=>w.id===editId)||{}).mod : undefined   // Änderungszeit behalten; modStamp setzt sie bei echten Änderungen neu
   });
   // Ort der ersten Flasche kommt aus dem Formular; weitere Flaschen (placements) bleiben beim Bearbeiten erhalten.
   // Ein Platz fasst so viele Flaschen, wie das Regal erlaubt (Weinregal: 1, Boden/Kiste: mehr).
@@ -26232,6 +26254,7 @@ async function handleLocationScan(e) {
   const file = e.target.files[0];
   if (!file) return;
   showToast(t('toast_locreading'));
+  const tok = formToken;
   try {
     const base64 = await imageToBase64(file);
     const resp = await aiFetch(AI_PROXY_URL, {
@@ -26251,6 +26274,7 @@ async function handleLocationScan(e) {
     const text = (data.content?.find(b => b.type==='text')?.text || '{}');
     let info;
     try { info = JSON.parse(text.replace(/```json?|```/g,'')); } catch { info = {}; }
+    if (tok !== formToken) return;   // späte Antwort einer alten Formular-Sitzung
     if (info.regal || info.ebene || info.platz) {
       if (info.regal) document.getElementById('f-loc-regal').value = info.regal;
       if (info.ebene) document.getElementById('f-loc-ebene').value = info.ebene;
@@ -28307,7 +28331,7 @@ function importBackupData(data) {
       if (!hasW && !hasWish && !hasD) throw new Error('empty');
       // Erst bereinigen, dann den Nutzer fragen, bevor bestehende Daten ersetzt werden
       const nw = hasW ? cleanWines(data.wines) : null, nwish = hasWish ? cleanWishes(data.wishes) : null, nd = hasD ? cleanDrunk(data.drunkWines) : null;
-      const hasLocalNow = !!(wines.length || wishes.length || drunkWines.length), cloudNote = (settings.storage === 'cloud' && settings.syncCode) ? '\n\n' + t('import_cloud_note') : '';
+      const hasLocalNow = !!(wines.length || wishes.length || drunkWines.length || tastings.length || (settings.recipes || []).length || settings.racks.length),cloudNote = (settings.storage === 'cloud' && settings.syncCode) ? '\n\n' + t('import_cloud_note') : '';
       if (hasLocalNow && !confirm(t('import_replace_confirm', { cur: wines.length, n: nw ? nw.length : wines.length }) + cloudNote)) return false;
       if (!hasLocalNow && cloudNote && !confirm(t('import_cloud_note'))) return false;
       reviveAll({ wines: nw, wishes: nwish, tastings: data.tastings, recipes: data.recipes });   // Importiertes gilt wieder als vorhanden, auch auf anderen Geräten
@@ -28380,7 +28404,11 @@ function importRowsIntoWines(rows) {
   let added = 0;
   rows.slice(1).forEach(cols => {
     // cleanWine begrenzt Typ, Bewertung (0-5), Anzahl (>=1), Preis (versteht Dezimalkomma) und vergibt eine saubere ID
+    // Regal über den Namen suchen: nach dem Umbenennen passt die aus dem Namen abgeleitete Kennung nicht mehr
+    const rack = settings.racks.find(r => r.name === get(cols, 'locRegal'));
+    const re = parseInt(get(cols, 'locEbene')), rp = parseInt(get(cols, 'locPlatz'));
     const w = cleanWine({
+      placements: rack && re >= 1 && rp >= 1 ? [{ rack: rack.id, e: re, p: rp }] : undefined,
       name: get(cols, 'name'), year: get(cols, 'year'), type: get(cols, 'type').toLowerCase(),
       region: get(cols, 'region'), country: get(cols, 'country'), grape: get(cols, 'grape'), age: get(cols, 'age'), abv: get(cols, 'abv'), cask: get(cols, 'cask'), size: get(cols, 'size'), bottled: get(cols, 'bottled'), bottler: get(cols, 'bottler'), batch: get(cols, 'batch'), peat: get(cols, 'peat'), score: get(cols, 'score'), value: get(cols, 'value'), location: get(cols, 'location'),
       locRegal: get(cols, 'locRegal'), locEbene: get(cols, 'locEbene'), locPlatz: get(cols, 'locPlatz'),
