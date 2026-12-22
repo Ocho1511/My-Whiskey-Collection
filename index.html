@@ -779,9 +779,18 @@ a.wine-type-grape { cursor: pointer; padding: 4px; margin: -4px; }
 .rack-setup-del { flex-shrink: 0; width: 30px; height: 30px; border-radius: 8px; border: none; background: var(--red-alert); color: #fff; font-size: 13px; cursor: pointer; }
 .input-with-scan { display: flex; gap: 8px; }
 .input-with-scan input { flex: 1; min-width: 0; }
-.sort-row { padding: 0 16px 12px; }
+.sort-row { padding: 0 16px 12px; display: flex; gap: 8px; }
+.sort-extra { display: flex; gap: 8px; flex-shrink: 0; }
+.sort-extra .filter-chip { border-radius: 10px; }
+#filter-scroll { display: block; }
+.chip-title { font-size: 11px; font-weight: 700; color: var(--text-muted); margin: 12px 2px 6px; }
+.chip-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.chip-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.chip-grid .filter-chip { border-radius: 10px; padding: 8px 6px; line-height: 1.2; overflow-wrap: anywhere; }
+.chip-grid .filter-chip.action { border-color: var(--gold); }
 .sort-select {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   padding: 7px 12px;
   border-radius: 10px;
   border: 1px solid var(--border);
@@ -1188,6 +1197,7 @@ input[type="file"] { display: none; }
       <option value="age" data-i18n="sort_age">↕ Alter</option>
       <option value="score" data-i18n="sort_score">↕ Punkte</option>
           </select>
+    <div class="sort-extra" id="sort-extra"></div>
   </div>
   <div class="wine-list" id="wine-list"></div>
 </div>
@@ -25114,15 +25124,18 @@ function renderKeller() {
   document.getElementById('keller-subtitle').textContent = `${wines.length} ${wines.length===1?t('keller_sub_one'):t('keller_sub_many')}`;
 
   // filter chips
-  document.getElementById('filter-scroll').innerHTML = TYPES.map(ty => `
-    <button class="filter-chip ${activeFilter===ty?'active':''}" onclick="setFilter('${ty}')">${TYPE_LABELS[ty]}</button>
-  `).join('') + `
-    ${stateChipsHtml()}
-    <button class="filter-chip ${viewMode==='list'?'active':''}" onclick="toggleViewMode()">${t('list_chip')}</button>
-    ${shoppingChipHtml()}
-    <button class="filter-chip" onclick="scStart()">🛒 ${t('sc_btn')}</button>
-    <button class="filter-chip" onclick="openTastings()">${t('tast_btn')}</button>
+  // In Gruppen: Aktionen, Sorte, Filter; Listenansicht und Einkaufsliste stehen neben der Sortierung
+  document.getElementById('filter-scroll').innerHTML = `
+    <div class="chip-grid two">
+      <button class="filter-chip action" onclick="scStart()">🛒 ${t('sc_btn')}</button>
+      <button class="filter-chip action" onclick="openTastings()">${t('tast_btn')}</button>
+    </div>
+    <div class="chip-title">${t('l_type')}</div>
+    <div class="chip-grid">${TYPES.map(ty => `<button class="filter-chip ${activeFilter===ty?'active':''}" onclick="setFilter('${ty}')">${TYPE_LABELS[ty]}</button>`).join('')}</div>
+    <div class="chip-title">${t('filter_head')}</div>
+    <div class="chip-grid">${stateChipsHtml()}</div>
   `;
+  document.getElementById('sort-extra').innerHTML = `<button class="filter-chip ${viewMode==='list'?'active':''}" onclick="toggleViewMode()">${t('list_chip')}</button>${shoppingChipHtml()}`;
 
   // list
   let list = wines.filter(w => {
@@ -25393,6 +25406,11 @@ const REVIEW_MIN_WINES = 5, REVIEW_MIN_DRUNK = 3, REVIEW_MIN_STARS = 4, REVIEW_G
 const APP_STORE_ID = '6847798100';   // Apple-ID der App aus App Store Connect; ist sie leer, bleibt der Setup-Knopf ausgeblendet
 const RATE_TEXT = { de: 'App bewerten', en: 'Rate the app', es: 'Valorar la app', sv: 'Betygsätt appen', da: 'Bedøm appen', fi: 'Arvioi sovellus', ru: 'Оценить приложение', it: "Valuta l'app", fr: "Noter l'application", pl: 'Oceń aplikację', hu: 'Alkalmazás értékelése', cs: 'Ohodnotit aplikaci', sk: 'Ohodnotiť aplikáciu', ro: 'Evaluarea aplicației', hr: 'Ocijeni aplikaciju', pt: 'Avaliar a app', no: 'Vurder appen', nl: 'App beoordelen', el: 'Αξιολόγηση της εφαρμογής', uk: 'Оцінити застосунок', ja: 'アプリを評価する', ko: '앱 평가하기', zh: '评价应用', hi: 'ऐप को रेट करें' };
 Object.keys(RATE_TEXT).forEach(l => { if (I18N[l]) I18N[l].rate_app = RATE_TEXT[l]; });
+const FILTER_HEAD_TEXT = {
+  de: 'Filter', en: 'Filter', es: 'Filtro', sv: 'Filter', da: 'Filter', fi: 'Suodatin', ru: 'Фильтр', it: 'Filtro', fr: 'Filtre', pl: 'Filtr', hu: 'Szűrő', cs: 'Filtr',
+  sk: 'Filter', ro: 'Filtru', hr: 'Filtar', pt: 'Filtro', no: 'Filter', nl: 'Filter', el: 'Φίλτρο', uk: 'Фільтр', ja: '絞り込み', ko: '필터', zh: '筛选', hi: 'फ़िल्टर'
+};
+Object.keys(FILTER_HEAD_TEXT).forEach(l => { if (I18N[l]) I18N[l].filter_head = FILTER_HEAD_TEXT[l]; });
 const SYNC_BLOCKED_TEXT = {
   de: 'Noch nicht gesichert: In der Cloud ist deutlich mehr als hier. Bitte neu synchronisieren und entscheiden.',
   en: 'Not backed up yet: the cloud holds much more than this device. Sync again and decide.',
