@@ -2420,7 +2420,7 @@ function cleanRacks(arr) {
         if (cp !== cap || nm) { lv[e] = { cap: cp }; if (nm) lv[e].name = nm; }
       });
     }
-    return { id, name, rows, cols, cap, lv, cellarId: ID_RE.test(cellarId) ? cellarId : DEFAULT_CELLAR_ID };
+    return { id, name, rows, cols, cap, lv, cellarId: ID_RE.test(cellarId) ? cellarId : DEFAULT_CELLAR_ID, ...(Number(r.mod) > 0 ? { mod: Number(r.mod) } : {}) };
   }).filter(Boolean);
 }
 // Jedes Regal gehört zu einem vorhandenen Keller (ein Keller = ein Raum mit mehreren Regalen)
@@ -2462,7 +2462,7 @@ function modStamp(kind, list) {
   const now = Date.now();
   list.forEach(x => { const s = modJson(x); if (m.get(x.id) !== s) { x.mod = now; m.set(x.id, s); } });
 }
-function modRememberAll() { modRemember('wines', wines); modRemember('wishes', wishes); modRemember('drunk', drunkWines); modRemember('tastings', tastings); }
+function modRememberAll() { modRemember('wines', wines); modRemember('wishes', wishes); modRemember('drunk', drunkWines); modRemember('tastings', tastings); modRemember('racks', settings.racks || []); }
 let wines = cleanWines(safeParse(STORE_KEY, []));
 let wishes = cleanWishes(safeParse(WISH_KEY, []));
 let drunkWines = cleanDrunk(safeParse(DRUNK_KEY, []));
@@ -2495,6 +2495,8 @@ function saveSettings() { safeSet(SETTINGS_KEY, JSON.stringify(settings)); }
 
 // Daten-Zeitstempel: bei jeder inhaltlichen Änderung neu setzen (nie rückwärts, auch bei falscher Geräteuhr) + (falls Cloud) abgleichen
 function touchData() {
+  modStamp('racks', settings.racks || []);            // geänderte Regale bekommen eine Zeit, damit beim Zusammenführen die neuere Fassung gewinnt
+  saveSettings();
   dataStamp = Math.max(Date.now(), dataStamp + 1);
   try { localStorage.setItem(STAMP_KEY, String(dataStamp)); } catch(e) {}
   cloudPushDebounced();
@@ -2567,7 +2569,8 @@ function mergeData(d) {
   drunkWines = mergeById(drunkWines, cleanDrunk(d.drunkWines));
   if (Array.isArray(d.tastings)) tastings = mergeById(tastings, cleanTastings(d.tastings));
   const haveN = new Set(settings.racks.map(r => r.name)), haveI = new Set(settings.racks.map(r => r.id));
-  settings.racks = settings.racks.concat(cleanRacks(d.racks).filter(r => !haveN.has(r.name) && !haveI.has(r.id)));
+  // gleiche id -> die zuletzt geänderte Fassung; ein fremdes Regal mit schon vergebenem Namen wird nicht doppelt angelegt
+  settings.racks = mergeById(settings.racks, cleanRacks(d.racks).filter(r => haveI.has(r.id) || !haveN.has(r.name)));
   const haveC = new Set(settings.cellars.map(c => c.id));
   settings.cellars = settings.cellars.concat(cleanCellars(d.cellars).filter(c => !haveC.has(c.id)));
   fixRackCellars();
@@ -2590,7 +2593,7 @@ function markGone(kind, id) {
 function cleanGone(o) {
   const out = {};
   if (!o || typeof o !== 'object' || Array.isArray(o)) return out;
-  ['wines', 'wishes', 'tastings', 'recipes', 'rackOff', 'rackOn', 'favOff', 'favOn', 'herbOff', 'herbOn'].forEach(kind => {
+  ['wines', 'wishes', 'tastings', 'recipes', 'winesOn', 'wishesOn', 'tastingsOn', 'recipesOn', 'rackOff', 'rackOn', 'favOff', 'favOn', 'herbOff', 'herbOn'].forEach(kind => {
     const m = o[kind]; if (!m || typeof m !== 'object' || Array.isArray(m)) return;
     Object.keys(m).forEach(id => { const v = Number(m[id]); if (ID_RE.test(id) && Number.isFinite(v) && v > 0) (out[kind] = out[kind] || {})[id] = v; });
   });
@@ -2601,7 +2604,16 @@ function mergeGone(remote) {
   Object.keys(c).forEach(kind => { const m = goneMap(kind); Object.keys(c[kind]).forEach(id => { if (c[kind][id] > lim && !(m[id] >= c[kind][id])) m[id] = c[kind][id]; }); });
   saveSettings();
 }
-function dropGone(kind, list) { const m = (settings.gone || {})[kind]; return m ? list.filter(x => !m[x.id]) : list; }
+// Gelöscht ist ein Eintrag, wenn die Löschung jünger ist als eine spätere Wiederherstellung ("…On")
+function dropGone(kind, list) { const g = settings.gone || {}, m = g[kind], on = g[kind + 'On'] || {}; return m ? list.filter(x => !(m[x.id] && !(on[x.id] >= m[x.id]))) : list; }
+function revive(kind, id) { if (((settings.gone || {})[kind] || {})[id]) markGone(kind + 'On', id); }
+// Ein Stand wird ausdrücklich zurückgeholt (Version, Sicherung): alles darin gilt wieder als vorhanden, auch auf den anderen Geräten
+function reviveAll(d) {
+  [['wines', d.wines], ['wishes', d.wishes], ['tastings', d.tastings], ['recipes', d.recipes]].forEach(([k, arr]) => { if (Array.isArray(arr)) arr.forEach(x => { if (x && x.id) revive(k, x.id); }); });
+  (Array.isArray(d.racks) ? d.racks : []).forEach(r => { if (r && r.id) markOnOff('rack', r.id, true); });
+  (Array.isArray(d.favRecipes) ? d.favRecipes : []).forEach(id => markOnOff('fav', id, true));
+  (Array.isArray(d.herbs) ? d.herbs : []).forEach(id => markOnOff('herb', id, true));
+}
 // Regale, Favoriten und Kräuter lassen sich entfernen und wieder hinzufügen (gleiche id): die spätere Aktion zählt
 function goneNow(prefix, id) { const g = settings.gone || {}; return ((g[prefix + 'Off'] || {})[id] || 0) > ((g[prefix + 'On'] || {})[id] || 0); }
 function markOnOff(prefix, id, on) { markGone(prefix + (on ? 'On' : 'Off'), id); }
@@ -2642,7 +2654,9 @@ async function photoCall(op, extra) {
   return resp.json();
 }
 // Hochladen, was fehlt; herunterladen, was auf diesem Gerät fehlt; Verwaistes in der Cloud löschen
-async function photoSyncCycle() {
+const PHOTO_ORPHAN_KEY = 'mywhiskey_photo_orphans', PHOTO_KEEP_MS = 30 * 86400000;
+// allowDelete nur, wenn der Datenabgleich geklappt hat; verwaiste Cloud-Fotos bleiben 30 Tage (so lange gibt es auch die Versionen)
+async function photoSyncCycle(allowDelete) {
   if (!photoCloudOn()) return;
   const remote = new Set((await photoCall('list')).ids || []);
   const want = wines.filter(w => w.photo && w.photoCloud).map(w => ({ photo: w.photo })).concat(drunkWines.filter(d => d.tphoto && d.tcloud).map(d => ({ photo: d.tphoto })));
@@ -2658,9 +2672,15 @@ async function photoSyncCycle() {
   }
   // Nur löschen, wenn dieser Stand wirklich mit der Cloud abgeglichen ist: nach "Abbrechen" bei der Schrumpf-Abfrage
   // (z. B. alte Sicherung importiert) gehören die übrigen Fotos noch zum Cloud-Stand.
-  if (wines.length && syncBase === dataStamp) {
-    const used = new Set(want.map(w => w.photo));
-    for (const id of remote) if (!used.has(id)) await photoCall('del', { id });
+  if (allowDelete && wines.length && syncBase === dataStamp) {
+    const used = new Set(want.map(w => w.photo)), now = Date.now(), next = {};
+    let seen = {};
+    try { seen = JSON.parse(localStorage.getItem(PHOTO_ORPHAN_KEY) || '{}') || {}; } catch (e) {}
+    for (const id of remote) if (!used.has(id)) {
+      const since = Number(seen[id]) || now;
+      if (now - since > PHOTO_KEEP_MS) await photoCall('del', { id }); else next[id] = since;
+    }
+    try { localStorage.setItem(PHOTO_ORPHAN_KEY, JSON.stringify(next)); } catch (e) {}
   }
   if (got) { try { rerenderActive(); } catch (e) {} }
 }
@@ -2672,46 +2692,65 @@ async function syncCycle() {
   const localChanged = dataStamp > syncBase;
   if (cloudChanged && !localChanged) {
     applyData(r.data); setStamp(cloudAt); setSyncBase(cloudAt); rerenderActive();
-    return;
+    return 'ok';
   }
   if (cloudChanged && localChanged) {
     mergeData(r.data);
     setStamp(Math.max(Date.now(), cloudAt + 1, dataStamp + 1)); rerenderActive();
   }
   if (!exists || localChanged || cloudChanged) {
-    const pr = await cloudCall('push', { data: collectData(), updatedAt: dataStamp, guard: 1 });
-    if (pr && pr.stored) setSyncBase(dataStamp);
-    else if (pr && pr.shrink) await cloudShrinkAsk(pr);
+    const at = dataStamp;                          // Stand, der wirklich hochgeladen wird (während des Hochladens kann sich etwas ändern)
+    const pr = await cloudCall('push', { data: collectData(), updatedAt: at, guard: 1 });
+    if (pr && pr.stored) setSyncBase(at);
+    else if (pr && pr.shrink) return (await cloudShrinkAsk(pr)) ? 'ok' : 'blocked';
     else if (pr && pr.newer && pr.data) {          // zwischenzeitlich hat ein weiteres Gerät hochgeladen: zusammenführen, erneut abgleichen
       mergeData(pr.data); setStamp(Math.max(Date.now(), (pr.updatedAt || 0) + 1, dataStamp + 1)); rerenderActive();
       cloudAgain = true;
-    }
+      return 'retry';
+    } else return 'retry';
   }
+  return 'ok';
+}
+// Daten und Fotos abgleichen, Ergebnis anzeigen
+async function syncAll() {
+  const state = await syncCycle();
+  try { await photoSyncCycle(state === 'ok'); } catch (e) { /* Fotos später erneut */ }
+  updateSyncStatus(state === 'blocked' ? 'blocked' : '');
+  return state;
 }
 async function cloudPush() {
   if (settings.storage !== 'cloud' || !settings.syncCode) return;
   if (cloudBusy) { cloudAgain = true; return; }       // Änderung während eines laufenden Abgleichs: danach erneut
   cloudBusy = true;
-  try { await syncCycle(); try { await photoSyncCycle(); } catch (e) { /* Fotos später erneut */ } updateSyncStatus(); }
+  try { await syncAll(); }
   catch (e) { updateSyncStatus('err'); }
   finally { cloudBusy = false; if (cloudAgain) { cloudAgain = false; cloudPushDebounced(); } }
 }
 async function syncNow(silent) {
   if (settings.storage !== 'cloud' || !settings.syncCode) return;
   if (cloudBusy) return;
-  if (!silent) showToast(t('sync_running'));
+  if (!silent) { showToast(t('sync_running')); shrinkAsked = false; }   // von Hand angestoßen: erneut fragen dürfen
   cloudBusy = true;
-  try { await syncCycle(); try { await photoSyncCycle(); } catch (e) { /* Fotos später erneut */ } updateSyncStatus(); if (!silent) showToast(t('sync_done')); }
+  try { const state = await syncAll(); if (!silent) showToast(t(state === 'blocked' ? 'sync_status_blocked' : 'sync_done')); }
   catch (e) { updateSyncStatus('err'); if (!silent) showToast(t('sync_fail')); }
   finally { cloudBusy = false; if (cloudAgain) { cloudAgain = false; cloudPushDebounced(); } }
 }
 async function createSyncCode() {
+  // Liegt im iCloud-Schlüsselbund schon eine Sicherung, erst diese anbieten (ein neuer Code würde den alten dort ersetzen)
+  try {
+    const kc = await kcLoad();
+    if (kc && kc !== settings.syncCode) {
+      const r = await cloudCall('pull', {}, kc);
+      if (r && r.exists && confirm(t('co_found_text', { n: cloudLabel(cloudCountOf(r.data)), d: cloudFmt(r.updatedAt) }))) { await connectWithCode(kc); return; }
+    }
+  } catch (e) { /* ohne Schlüsselbund oder Netz weiter wie bisher */ }
   const code = (crypto.randomUUID ? crypto.randomUUID() : (Date.now()+''+Math.random())).replace(/-/g,'').slice(0,20);
   settings.storage = 'cloud'; settings.syncCode = code; saveSettings();
   if (!dataStamp) setStamp(Date.now());
   try {
-    await cloudCall('push', { data: collectData(), updatedAt: dataStamp });
-    setSyncBase(dataStamp);
+    const at = dataStamp;
+    await cloudCall('push', { data: collectData(), updatedAt: at });
+    setSyncBase(at);
     kcSave(code);
     showToast(t('sync_code_created'));
   } catch(e) { showToast(t('sync_fail')); }
@@ -2781,6 +2820,7 @@ function rerenderActive() {
 function updateSyncStatus(state) {
   const el = document.getElementById('sync-status'); if (!el) return;
   if (state === 'err') { el.textContent = t('sync_status_err'); return; }
+  if (state === 'blocked') { el.textContent = t('sync_status_blocked'); return; }
   el.textContent = t('sync_status_ok', { t: new Date().toLocaleTimeString(dateLocale(), {hour:'2-digit', minute:'2-digit'}) });
 }
 function renderSetupSync() {
@@ -2819,17 +2859,24 @@ function cloudFmt(ms) { try { return new Date(ms).toLocaleString(dateLocale(), {
 
 // Schutz: die Cloud meldet "shrink", wenn dieses Gerät viel weniger hat als die Cloud (z. B. neues Handy oder älterer Import)
 var shrinkAsked = false;
-async function cloudShrinkAsk(pr) {
-  if (shrinkAsked) return;            // pro Programmstart höchstens einmal fragen
+async function cloudShrinkAsk(pr) {  // true: entschieden und abgeglichen
+  if (shrinkAsked) return false;      // von selbst pro Programmstart höchstens einmal fragen
   shrinkAsked = true;
   const p = { c: cloudLabel(pr.cloudCount), n: cloudLabel(pr.newCount) };
   if (confirm(t('sync_shrink_load', p))) {
     const r = await cloudCall('pull');
-    if (r && r.exists) { applyData(r.data); setStamp(r.updatedAt || Date.now()); setSyncBase(r.updatedAt || 0); rerenderActive(); showToast(t('sync_connected')); }
+    if (r && r.exists) {
+      reviveAll(r.data); applyData(r.data);
+      setStamp(Math.max(Date.now(), (r.updatedAt || 0) + 1)); rerenderActive(); showToast(t('sync_connected'));
+      cloudAgain = true;               // Wiederherstellungs-Vermerke noch hochladen
+      return true;
+    }
   } else if (confirm(t('sync_shrink_overwrite', p))) {
-    const p2 = await cloudCall('push', { data: collectData(), updatedAt: dataStamp, guard: 1, force: 1 });
-    if (p2 && p2.stored) setSyncBase(dataStamp);
+    const at = dataStamp;
+    const p2 = await cloudCall('push', { data: collectData(), updatedAt: at, guard: 1, force: 1 });
+    if (p2 && p2.stored) { setSyncBase(at); return true; }
   }
+  return false;
 }
 
 // Versionen: frühere Stände der letzten 30 Tage ansehen und zurückholen
@@ -2851,13 +2898,16 @@ async function cloudVersionRestore(id) {
     cloudBusy = true;
     try {
       const d = r.data;
-      // Wiederhergestellte Einträge sind ausdrücklich gewollt: ihre Löschvermerke entfernen, sonst würden sie gleich wieder ausgeblendet
-      [['wines', d.wines], ['wishes', d.wishes], ['tastings', d.tastings]].forEach(([k, arr]) => { if (Array.isArray(arr)) arr.forEach(x => { if (x && x.id) delete goneMap(k)[x.id]; }); });
+      // Wiederhergestellte Einträge sind ausdrücklich gewollt: als wiederhergestellt vermerken (auch Löschungen anderer Geräte)
+      const cur = await cloudCall('pull');
+      if (cur && cur.exists && cur.data) mergeGone(cur.data.gone);
+      reviveAll(d);
       applyData(d);
       setStamp(Date.now());
       rerenderActive();
-      const pr = await cloudCall('push', { data: collectData(), updatedAt: dataStamp, guard: 1, force: 1 });
-      if (pr && pr.stored) setSyncBase(dataStamp);
+      const at = dataStamp;
+      const pr = await cloudCall('push', { data: collectData(), updatedAt: at, guard: 1, force: 1 });
+      if (pr && pr.stored) setSyncBase(at);
       showToast(t('ver_restored'));
     } finally { cloudBusy = false; }
     cloudVersionsOpen();
@@ -2877,6 +2927,7 @@ async function cloudOfferCheck() {
       const r = await cloudCall('pull', {}, kc);
       if (r && r.exists) { cloudOfferShow('found', { code: kc, n: cloudCountOf(r.data), at: r.updatedAt }); return; }
     }
+    if (kc && o.foundAt && Date.now() - o.foundAt <= 3 * 864e5) return;   // "Später" bei gefundener Sicherung: nicht stattdessen einen neuen Code anbieten
     if (o.never || (o.at && Date.now() - o.at < 14 * 864e5)) return;
     cloudOfferShow('offer');
   } catch (e) { /* Angebot ist ein Zusatz */ }
@@ -3207,17 +3258,19 @@ function tasteDiscard(p) {
 var scEanPending = null;   // EAN, die beim Speichern eines Wunsches aus diesem Check mitgegeben wird
 var scCtx = null;          // Ergebnis des letzten Checks (für die beiden Schaltflächen)
 function scNorm(s) { return String(s || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim(); }
-// Gleiches Produkt? Jahre dürfen sich nicht widersprechen; Namen: gleich oder mindestens 2 gemeinsame Wörter und ≥ 60 % der Wörter des kürzeren Namens im längeren
+// Gleiches Produkt? Jahre dürfen sich nicht widersprechen
 function scSameWine(aName, aYear, bName, bYear) {
   const a = scNorm(aName), b = scNorm(bName);
   if (!a || !b) return false;
   if (aYear && bYear && Number(aYear) !== Number(bYear)) return false;
   if (a === b) return true;
-  const ta = a.split(' '), tb = b.split(' ');
+  // Gattungswörter und Flaschengrößen zählen nicht; alle übrigen Wörter (auch die Altersangabe) des kürzeren Namens müssen im längeren vorkommen
+  const ta = scWords(a), tb = scWords(b);
   const sh = ta.length <= tb.length ? ta : tb, set = new Set(ta.length <= tb.length ? tb : ta);
-  const common = sh.filter(x => set.has(x)).length;
-  return common >= 2 && common / sh.length >= 0.6;
+  return sh.length > 0 && sh.every(x => set.has(x));
 }
+// "12yo" / "12y" / "12 Years" zählen als "12"
+function scWords(s) { return s.split(' ').map(x => x.replace(/^(\d+)(yo|y|years?|jahre)$/, '$1')).filter(x => !/^(whisky|whiskey|single|malt|scotch|years?|yo|jahre|old|aged|the|vol|ml|cl|l|0|\d+(ml|cl|l))$/.test(x)); }
 function scFind(ean, name, year) {
   const hit = (x) => (ean && x.ean === ean) || (name && scSameWine(name, year, x.name, x.year));
   const viaName = (x) => !(ean && x.ean === ean);
@@ -3386,6 +3439,8 @@ function updateFormPhoto() {
   box.style.display = u ? 'block' : 'none';
   rm.style.display = u ? '' : 'none';
   const ww = document.getElementById('photo-where-wrap'); if (ww) ww.style.display = (u && photoCloudOn()) ? 'block' : 'none';
+  // Der Hinweis "bleibt auf diesem Gerät" stimmt nur ohne Cloud-Fotos
+  const ph = document.querySelector('[data-i18n="photo_hint"]'); if (ph) ph.style.display = photoCloudOn() ? 'none' : '';
 }
 function showPhoto(id) {
   const u = photoCache.get(id);
@@ -3786,7 +3841,7 @@ function mmLowRows(w, gone) {
   return stock < mm.min ? [{ stock, min: mm.min, max: mm.max }] : [];
 }
 function makeRestockWish(w, need) {
-  return { id: 'rs' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: w.name, year: w.year || null, type: w.type, region: w.region || null, country: w.country || null, grape: w.grape || null, note: t('mm_restock_note', { n: need }), done: false, minMax: cleanMinMax(w.minMax), restock: true, qty: need };
+  return { id: 'rs' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: w.name, year: w.year || null, type: w.type, region: w.region || null, country: w.country || null, grape: w.grape || null, note: t('mm_restock_note', { n: need }), done: false, minMax: cleanMinMax(w.minMax), restock: true, qty: need, ean: w.ean || null };
 }
 // Anzahl der zu beschaffenden Flaschen: Maximum (sonst Minimum) minus Bestand, mindestens 1
 const restockNeed = (row) => Math.max(1, (row.max != null ? row.max : row.min) - row.stock);
@@ -24659,7 +24714,7 @@ function tastFinishDo() {
       else w.opened[cur.idx] = { at: cur.o.at, left: finishing ? 0.1 : newLeft };
       const removed = finishing ? removeBottleFromStock(w, cur, null) : false;
       if (removed) markGone('wines', w.id); else w.opened = cleanOpened(w.opened, w.count || 1, size);
-      drunkWines.push({ id: Date.now().toString() + Math.random().toString(36).slice(2, 7), name: w.name, year: w.year || null, type: w.type || 'other', region: w.region || '', country: w.country || '', grape: w.grape || '', cask: w.cask || '', age: w.age || 0, peat: w.peat || null, location: formatLocation(w), price: w.price || 0, rating, cl: poured, size, empty: finishing, companions: names, occasions: ['tasting'], date: iso });
+      drunkWines.push({ id: Date.now().toString() + Math.random().toString(36).slice(2, 7), name: w.name, year: w.year || null, type: w.type || 'other', region: w.region || '', country: w.country || '', grape: w.grape || '', cask: w.cask || '', age: w.age || 0, peat: w.peat || null, location: formatLocation(w), price: w.price || 0, rating, cl: poured, size, empty: finishing, companions: names, occasions: ['tasting'], date: iso, ean: w.ean || null });
       rest = Math.round((rest - poured) * 10) / 10;
       if (removed) break;
     }
@@ -25338,6 +25393,43 @@ const REVIEW_MIN_WINES = 5, REVIEW_MIN_DRUNK = 3, REVIEW_MIN_STARS = 4, REVIEW_G
 const APP_STORE_ID = '6847798100';   // Apple-ID der App aus App Store Connect; ist sie leer, bleibt der Setup-Knopf ausgeblendet
 const RATE_TEXT = { de: 'App bewerten', en: 'Rate the app', es: 'Valorar la app', sv: 'Betygsätt appen', da: 'Bedøm appen', fi: 'Arvioi sovellus', ru: 'Оценить приложение', it: "Valuta l'app", fr: "Noter l'application", pl: 'Oceń aplikację', hu: 'Alkalmazás értékelése', cs: 'Ohodnotit aplikaci', sk: 'Ohodnotiť aplikáciu', ro: 'Evaluarea aplicației', hr: 'Ocijeni aplikaciju', pt: 'Avaliar a app', no: 'Vurder appen', nl: 'App beoordelen', el: 'Αξιολόγηση της εφαρμογής', uk: 'Оцінити застосунок', ja: 'アプリを評価する', ko: '앱 평가하기', zh: '评价应用', hi: 'ऐप को रेट करें' };
 Object.keys(RATE_TEXT).forEach(l => { if (I18N[l]) I18N[l].rate_app = RATE_TEXT[l]; });
+const SYNC_BLOCKED_TEXT = {
+  de: 'Noch nicht gesichert: In der Cloud ist deutlich mehr als hier. Bitte neu synchronisieren und entscheiden.',
+  en: 'Not backed up yet: the cloud holds much more than this device. Sync again and decide.',
+  es: 'Aún sin copia: la nube tiene mucho más que este dispositivo. Sincroniza de nuevo y decide.',
+  sv: 'Inte säkerhetskopierat än: molnet har mycket mer än den här enheten. Synkronisera igen och välj.',
+  da: 'Endnu ikke sikkerhedskopieret: skyen har meget mere end denne enhed. Synkroniser igen og vælg.',
+  fi: 'Ei vielä varmuuskopioitu: pilvessä on paljon enemmän kuin tällä laitteella. Synkronoi uudelleen ja päätä.',
+  ru: 'Ещё не сохранено: в облаке намного больше, чем на этом устройстве. Синхронизируйте снова и выберите.',
+  it: 'Non ancora salvato: nel cloud c’è molto più che su questo dispositivo. Sincronizza di nuovo e scegli.',
+  fr: 'Pas encore sauvegardé : le cloud contient bien plus que cet appareil. Synchronisez à nouveau et choisissez.',
+  pl: 'Jeszcze nie zapisano: w chmurze jest dużo więcej niż na tym urządzeniu. Zsynchronizuj ponownie i zdecyduj.',
+  hu: 'Még nincs mentve: a felhőben jóval több van, mint ezen az eszközön. Szinkronizálj újra, és dönts.',
+  cs: 'Zatím nezálohováno: v cloudu je mnohem víc než v tomto zařízení. Synchronizujte znovu a rozhodněte.',
+  sk: 'Zatiaľ nezálohované: v cloude je oveľa viac ako v tomto zariadení. Synchronizujte znova a rozhodnite.',
+  ro: 'Încă nesalvat: în cloud este mult mai mult decât pe acest dispozitiv. Sincronizează din nou și decide.',
+  hr: 'Još nije spremljeno: u oblaku je znatno više nego na ovom uređaju. Ponovno sinkronizirajte i odlučite.',
+  pt: 'Ainda sem cópia: a nuvem tem muito mais do que este dispositivo. Sincronize novamente e decida.',
+  no: 'Ikke sikkerhetskopiert ennå: skyen har mye mer enn denne enheten. Synkroniser på nytt og velg.',
+  nl: 'Nog niet opgeslagen: in de cloud staat veel meer dan op dit apparaat. Synchroniseer opnieuw en kies.',
+  el: 'Δεν αποθηκεύτηκε ακόμη: το cloud έχει πολύ περισσότερα από αυτή τη συσκευή. Συγχρονίστε ξανά και αποφασίστε.',
+  uk: 'Ще не збережено: у хмарі значно більше, ніж на цьому пристрої. Синхронізуйте знову та виберіть.',
+  ja: '未保存です：クラウドにはこの端末よりずっと多くのデータがあります。もう一度同期して選んでください。',
+  ko: '아직 백업되지 않음: 클라우드에 이 기기보다 훨씬 많은 데이터가 있습니다. 다시 동기화하고 선택하세요.',
+  zh: '尚未备份：云端的数据远多于本机。请重新同步并做出选择。',
+  hi: 'अभी सहेजा नहीं गया: क्लाउड में इस डिवाइस से कहीं ज़्यादा डेटा है। फिर से सिंक करें और चुनें।'
+};
+Object.keys(SYNC_BLOCKED_TEXT).forEach(l => { if (I18N[l]) I18N[l].sync_status_blocked = SYNC_BLOCKED_TEXT[l]; });
+// Ebenen haben nur noch einen Namen (keine Flaschen pro Platz mehr)
+const LEVELS_TITLE_TEXT = {
+  de: 'Ebenen: Name', en: 'Levels: name', es: 'Niveles: nombre', sv: 'Hyllor: namn', da: 'Hylder: navn', fi: 'Tasot: nimi',
+  ru: 'Ярусы: название', it: 'Ripiani: nome', fr: 'Niveaux : nom', pl: 'Poziomy: nazwa', hu: 'Szintek: név', cs: 'Úrovně: název',
+  sk: 'Úrovne: názov', ro: 'Niveluri: nume', hr: 'Razine: naziv', pt: 'Níveis: nome', no: 'Hyller: navn', nl: 'Niveaus: naam',
+  el: 'Επίπεδα: όνομα', uk: 'Рівні: назва', ja: '段: 名前', ko: '단: 이름', zh: '层：名称', hi: 'स्तर: नाम'
+};
+Object.keys(LEVELS_TITLE_TEXT).forEach(l => { if (I18N[l]) I18N[l].rack_levels_title = LEVELS_TITLE_TEXT[l]; });
+if (I18N.ru) I18N.ru.tast_title_ph = 'напр. Вечер Айлы';
+if (I18N.hi) I18N.hi.tast_title_ph = 'जैसे Islay की शाम';
 function reviewState() {
   try { const s = JSON.parse(localStorage.getItem(REVIEW_KEY) || '{}'); return { last: +s.last || 0, ver: String(s.ver || ''), n: +s.n || 0 }; } catch (e) { return { last: 0, ver: '', n: 0 }; }
 }
@@ -28180,15 +28272,14 @@ function importBackupData(data) {
       const hasLocalNow = !!(wines.length || wishes.length || drunkWines.length), cloudNote = (settings.storage === 'cloud' && settings.syncCode) ? '\n\n' + t('import_cloud_note') : '';
       if (hasLocalNow && !confirm(t('import_replace_confirm', { cur: wines.length, n: nw ? nw.length : wines.length }) + cloudNote)) return false;
       if (!hasLocalNow && cloudNote && !confirm(t('import_cloud_note'))) return false;
-      if (nw) { nw.forEach(w => { delete goneMap('wines')[w.id]; }); saveSettings(); }
-      if (nwish) { nwish.forEach(w => { delete goneMap('wishes')[w.id]; }); saveSettings(); }
+      reviveAll({ wines: nw, wishes: nwish, tastings: data.tastings, recipes: data.recipes });   // Importiertes gilt wieder als vorhanden, auch auf anderen Geräten
       if (nw) { wines = nw; save(); restorePhotos(data.photos, nw).then(() => { try { rerenderActive(); } catch (e) {} }); }
       if (nwish) { wishes = nwish; saveWishes(); }
       if (Array.isArray(data.tastings)) { tastings = cleanTastings(data.tastings); saveTastings(); }
       if (nd) { drunkWines = nd; saveDrunk(); restorePhotos(data.photos, nd).then(() => { try { rerenderActive(); } catch (e) {} }); }
       if (Array.isArray(data.racks)) { settings.cellars = cleanCellars(data.cellars); settings.racks = cleanRacks(data.racks); fixRackCellars(); settings.racks.forEach(x => markOnOff('rack', x.id, true)); saveSettings(); }
       // Eigene Rezepte, Favoriten und Kräuter (ältere Sicherungen haben sie nicht: dann bleiben die vorhandenen)
-      if (Array.isArray(data.recipes)) { settings.recipes = cleanRecipes(data.recipes); settings.recipes.forEach(x => { delete goneMap('recipes')[x.id]; }); }
+      if (Array.isArray(data.recipes)) { settings.recipes = cleanRecipes(data.recipes); }
       if (Array.isArray(data.favRecipes)) { settings.favRecipes = cleanIdList(data.favRecipes); settings.favRecipes.forEach(id => markOnOff('fav', id, true)); }
       if (Array.isArray(data.herbs)) { settings.herbs = cleanIdList(data.herbs); settings.herbs.forEach(id => markOnOff('herb', id, true)); }
       saveRecipesData();
