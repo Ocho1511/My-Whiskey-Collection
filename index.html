@@ -645,7 +645,7 @@ a.wine-type-grape { cursor: pointer; padding: 4px; margin: -4px; }
 .rack-tile-sel.drop-target { border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
 .rack-scanbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
 .rack-scanbar .rack-tile { margin-bottom: 0; width: auto; min-height: 68px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 600; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
-.rack-tile .rtile-ico { font-size: 20px; line-height: 1; }
+:lang(ja) .rack-scanbar .rack-tile { font-size: 10px; word-break: keep-all; padding-left: 2px; padding-right: 2px; }.rack-tile .rtile-ico { font-size: 20px; line-height: 1; }
 #photo-overlay { display: none; position: fixed; inset: 0; z-index: 420; background: rgba(0,0,0,.92); align-items: center; justify-content: center; }
 #photo-overlay.show { display: flex; }
 #photo-overlay img { max-width: 96vw; max-height: 92vh; border-radius: 10px; }
@@ -731,7 +731,8 @@ a.wine-type-grape { cursor: pointer; padding: 4px; margin: -4px; }
 .rack-preview.solo { margin: 0 0 10px; }
 .rack-action-name { font-size: 13px; font-weight: 700; color: var(--text); min-width: 0; }
 .rack-action-name span { display: block; font-size: 11px; font-weight: 600; color: var(--text-muted); margin-top: 2px; }
-.rack-action-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.rack-action-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.rack-action-btns > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .rack-slot.droppable { outline: 2px dashed var(--gold); outline-offset: 2px; border-radius: 6px; cursor: pointer; }
 .rack-slot.droppable .rack-empty { background: rgba(196,162,74,0.15); }
 .rack-add-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -21605,7 +21606,7 @@ ja: {
   rack_sort_az: "A–Zで並べ替え",
   rack_sorted_az: "ラックをアルファベット順に並べ替えました",
   rack_drag_hint: "ドラッグして並べ替え",
-  store_scan_btn: "📷 ウイスキーをスキャンして保管",
+  store_scan_btn: "📷 ウイスキーを\u200Bスキャンして保管",
   store_save_btn: "保存して保管",
   store_modal_title: "ウイスキーを保管",
   rack_country_all: "すべての国",
@@ -25412,6 +25413,17 @@ const REVIEW_MIN_WINES = 5, REVIEW_MIN_DRUNK = 3, REVIEW_MIN_STARS = 4, REVIEW_G
 const APP_STORE_ID = '6847798100';   // Apple-ID der App aus App Store Connect; ist sie leer, bleibt der Setup-Knopf ausgeblendet
 const RATE_TEXT = { de: 'App bewerten', en: 'Rate the app', es: 'Valorar la app', sv: 'Betygsätt appen', da: 'Bedøm appen', fi: 'Arvioi sovellus', ru: 'Оценить приложение', it: "Valuta l'app", fr: "Noter l'application", pl: 'Oceń aplikację', hu: 'Alkalmazás értékelése', cs: 'Ohodnotit aplikaci', sk: 'Ohodnotiť aplikáciu', ro: 'Evaluarea aplicației', hr: 'Ocijeni aplikaciju', pt: 'Avaliar a app', no: 'Vurder appen', nl: 'App beoordelen', el: 'Αξιολόγηση της εφαρμογής', uk: 'Оцінити застосунок', ja: 'アプリを評価する', ko: '앱 평가하기', zh: '评价应用', hi: 'ऐप को रेट करें' };
 Object.keys(RATE_TEXT).forEach(l => { if (I18N[l]) I18N[l].rate_app = RATE_TEXT[l]; });
+// Sorten in Sprachen mit eigener Schrift in dieser Schrift: Single Malt, Blended, Bourbon, Rye, Tennessee, World
+const TYPE_TEXT = {
+  ja: ['シングルモルト', 'ブレンデッド', 'バーボン', 'ライ', 'テネシー', 'ワールド'],
+  ko: ['싱글 몰트', '블렌디드', '버번', '라이', '테네시', '월드'],
+  zh: ['单一麦芽', '调和型', '波本', '黑麦', '田纳西', '世界'],
+  hi: ['सिंगल माल्ट', 'ब्लेंडेड', 'बर्बन', 'राई', 'टेनेसी', 'वर्ल्ड'],
+  ru: ['Односолодовый', 'Купажированный', 'Бурбон', 'Ржаной', 'Теннесси', 'Мировой'],
+  uk: ['Односолодовий', 'Купажований', 'Бурбон', 'Житній', 'Теннессі', 'Світовий'],
+  el: ['Μονής βύνης', 'Χαρμάνι', 'Μπέρμπον', 'Σίκαλης', 'Τενεσί', 'Διεθνές']
+};
+Object.keys(TYPE_TEXT).forEach(l => { if (I18N[l]) ['t_rot', 't_rose', 't_weiss', 't_rye', 't_tenn', 't_sekt'].forEach((k, i) => { I18N[l][k] = TYPE_TEXT[l][i]; }); });
 const FILTER_HEAD_TEXT = {
   de: 'Filter', en: 'Filter', es: 'Filtro', sv: 'Filter', da: 'Filter', fi: 'Suodatin', ru: 'Фильтр', it: 'Filtro', fr: 'Filtre', pl: 'Filtr', hu: 'Szűrő', cs: 'Filtr',
   sk: 'Filter', ro: 'Filtru', hr: 'Filtar', pt: 'Filtro', no: 'Filter', nl: 'Filter', el: 'Φίλτρο', uk: 'Фільтр', ja: '絞り込み', ko: '필터', zh: '筛选', hi: 'फ़िल्टर'
