@@ -1331,7 +1331,7 @@ input[type="file"] { display: none; }
         <a class="contact-line" href="mailto:t.knecht@web.de">✉️ t.knecht@web.de</a>
         <a class="contact-line" href="tel:+491722644305">📞 +49 172 2644305</a>
         <div class="contact-copyright">© 2026 Thomas Knecht. All rights reserved.</div>
-        <div class="contact-build" id="last-build">2026-12-20</div>
+        <div class="contact-build" id="last-build">2026-12-22</div>
       </div>
     </details>
   </div>
@@ -2143,7 +2143,7 @@ input[type="file"] { display: none; }
 // DATA
 // ═══════════════════════════════════════
 const APP_VERSION = '1.0';   // = MARKETING_VERSION im iOS-Projekt (ios/App/App.xcodeproj): bei jeder neuen App-Version beide ändern
-const BUILD_DATE = '2026-12-20';   // bei jedem Build auf das aktuelle Datum setzen (Anzeige: Kontakt → Last Build)
+const BUILD_DATE = '2026-12-22';   // bei jedem Build auf das aktuelle Datum setzen (Anzeige: Kontakt → Last Build)
 const SCAN_PROXY_URL = 'https://weinkeller-scan-proxy.scan-proxy.workers.dev';   // Sync, Barcode, Webseiten-Bild, KI, Kurse (ein gemeinsamer Worker mit den Weinkeller-Apps)
 // KI-Aufrufe, Wechselkurse und Konto der Store-Version laufen über den bestehenden Worker mit dem Anthropic-Key.
 const AI_PROXY_URL = 'https://weinkeller-scan-proxy.scan-proxy.workers.dev';
@@ -2317,7 +2317,8 @@ function cleanWine(w, used) {
     price: parsePrice(w.price), image: cleanImage(w.image), imageUser: !!w.imageUser,
     rating: Math.min(5, Math.max(0, parseInt(w.rating) || 0)) || null,
     note: cleanText(w.note, 5000),
-    added: /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(String(w.added)) ? String(w.added) : new Date().toISOString()
+    added: /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(String(w.added)) ? String(w.added) : new Date().toISOString(),
+    ...modOf(w)
   };
 }
 function cleanWines(arr) {
@@ -2333,7 +2334,8 @@ function cleanWishes(arr) {
     year: cleanInt(w.year, 1000, 2200), type: VALID_TYPES.includes(w.type) ? w.type : 'other',
     region: cleanText(w.region, 120), country: cleanText(w.country, 120), grape: cleanText(w.grape, 120),
     note: cleanText(w.note, 5000), done: !!w.done, minMax: cleanMinMax(w.minMax), restock: !!w.restock, qty: cleanInt(w.qty, 1, 9999), prices: cleanPrices(w.prices),
-    ean: /^\d{8,14}$/.test(String(w.ean || '')) ? String(w.ean) : null
+    ean: /^\d{8,14}$/.test(String(w.ean || '')) ? String(w.ean) : null,
+    ...modOf(w)
   }));
 }
 function cleanDrunk(arr) {
@@ -2351,7 +2353,8 @@ function cleanDrunk(arr) {
     ean: /^\d{8,14}$/.test(String(d.ean || '')) ? String(d.ean) : null,
     tnote: cleanStr(d.tnote, 1000), tphoto: ID_RE.test(String(d.tphoto || '')) ? String(d.tphoto) : null, tcloud: !!d.tcloud && ID_RE.test(String(d.tphoto || '')),
     occasions: Array.isArray(d.occasions) ? d.occasions.filter(o => typeof o === 'string' && /^[a-z]{2,20}$/.test(o)).slice(0, 10) : [],
-    date: Number.isFinite(Date.parse(d.date)) ? new Date(Date.parse(d.date)).toISOString() : new Date().toISOString()
+    date: Number.isFinite(Date.parse(d.date)) ? new Date(Date.parse(d.date)).toISOString() : new Date().toISOString(),
+    ...modOf(d)
   }));
 }
 // Weinproben: Gäste (src 'local' | 'online' für spätere Online-Teilnahme), Weine mit Reihenfolge, Bewertungen je Gast und Wein
@@ -2379,7 +2382,8 @@ function cleanTastings(arr) {
       guests, wines: tw, ratings,
       online: o && cleanStr(o.code, 12) ? { code: cleanStr(o.code, 12), hostToken: cleanStr(o.hostToken, 80), at: cleanStr(o.at, 40) } : null,
       doneAt: Number.isFinite(Date.parse(x.doneAt)) ? new Date(Date.parse(x.doneAt)).toISOString() : null,
-      created: Number.isFinite(Date.parse(x.created)) ? new Date(Date.parse(x.created)).toISOString() : new Date().toISOString()
+      created: Number.isFinite(Date.parse(x.created)) ? new Date(Date.parse(x.created)).toISOString() : new Date().toISOString(),
+      ...modOf(x)
     };
   });
 }
@@ -2432,8 +2436,23 @@ function safeParse(key, fallback) {
 // Schreiben ohne Absturz: bei vollem Speicher oder im privaten Modus erscheint ein Hinweis statt eines Fehlers
 function safeSet(key, value) {
   try { localStorage.setItem(key, value); return true; }
-  catch (e) { try { showToast(t('toast_storage_full')); } catch (e2) {} return false; }
+  catch (e) {
+    try { storageWarnUntil = 0; showToast(t('toast_storage_full')); storageWarnUntil = Date.now() + 2500; } catch (e2) {}   // Warnung darf nicht gleich von einer Erfolgsmeldung verdeckt werden
+    return false;
+  }
 }
+var storageWarnUntil = 0;
+// ── Änderungszeit je Eintrag: damit beim Zusammenführen zweier Geräte die neuere Fassung gewinnt ──
+const modSnap = {};
+const modOf = x => Number(x && x.mod) > 0 ? { mod: Number(x.mod) } : {};
+const modJson = x => JSON.stringify(x, (k, v) => k === 'mod' ? undefined : v);
+function modRemember(kind, list) { const m = modSnap[kind] = new Map(); list.forEach(x => m.set(x.id, modJson(x))); }
+function modStamp(kind, list) {
+  const m = modSnap[kind]; if (!m) return;
+  const now = Date.now();
+  list.forEach(x => { const s = modJson(x); if (m.get(x.id) !== s) { x.mod = now; m.set(x.id, s); } });
+}
+function modRememberAll() { modRemember('wines', wines); modRemember('wishes', wishes); modRemember('drunk', drunkWines); modRemember('tastings', tastings); }
 let wines = cleanWines(safeParse(STORE_KEY, []));
 let wishes = cleanWishes(safeParse(WISH_KEY, []));
 let drunkWines = cleanDrunk(safeParse(DRUNK_KEY, []));
@@ -2458,9 +2477,10 @@ let sortMode = 'added';
 let histFilterType = 'alle';
 let histFilterOcc = 'alle';
 
-function save() { safeSet(STORE_KEY, JSON.stringify(wines)); touchData(); photoGC(); }
-function saveWishes() { safeSet(WISH_KEY, JSON.stringify(wishes)); touchData(); }
-function saveDrunk() { safeSet(DRUNK_KEY, JSON.stringify(drunkWines)); touchData(); }
+modRememberAll();
+function save() { modStamp('wines', wines); const ok = safeSet(STORE_KEY, JSON.stringify(wines)); touchData(); if (ok) photoGC(); }   // ohne gelungenes Speichern keine Fotos aufräumen
+function saveWishes() { modStamp('wishes', wishes); safeSet(WISH_KEY, JSON.stringify(wishes)); touchData(); }
+function saveDrunk() { modStamp('drunk', drunkWines); safeSet(DRUNK_KEY, JSON.stringify(drunkWines)); touchData(); }
 function saveSettings() { safeSet(SETTINGS_KEY, JSON.stringify(settings)); }
 
 // Daten-Zeitstempel: bei jeder inhaltlichen Änderung neu setzen (nie rückwärts, auch bei falscher Geräteuhr) + (falls Cloud) abgleichen
@@ -2522,12 +2542,13 @@ function applyData(d) {
   settings.recipes = cleanRecipes(d.recipes); settings.favRecipes = cleanIdList(d.favRecipes); settings.herbs = cleanIdList(d.herbs);
   mergeGone(d.gone); dropAllGone();   // Löschvermerke aller Geräte beachten
   persistAll();
+  modRememberAll();
   adoptPrefs(d.prefs);
 }
-// Cloud-Stand mit den lokalen Daten zusammenführen: Vereinigung nach id, bei gleicher id gewinnt die lokale Version
+// Cloud-Stand mit den lokalen Daten zusammenführen: Vereinigung nach id, bei gleicher id gewinnt die zuletzt geänderte Version (ohne Zeitangabe: die lokale)
 function mergeById(local, remote) {
-  const seen = new Set(local.map(x => x.id));
-  return local.concat(remote.filter(x => !seen.has(x.id)));
+  const other = new Map(remote.map(x => [x.id, x])), seen = new Set(local.map(x => x.id));
+  return local.map(x => { const o = other.get(x.id); return o && (o.mod || 0) > (x.mod || 0) ? o : x; }).concat(remote.filter(x => !seen.has(x.id)));
 }
 function mergeData(d) {
   if (!d || typeof d !== 'object') return;
@@ -2546,6 +2567,7 @@ function mergeData(d) {
   settings.herbs = cleanIdList((settings.herbs || []).concat(d.herbs || []));
   mergeGone(d.gone); dropAllGone();   // gelöscht bleibt gelöscht
   persistAll();
+  modRememberAll();
 }
 // ── Löschvermerke ──
 function goneMap(kind) { const g = settings.gone || (settings.gone = {}); return g[kind] || (g[kind] = {}); }
@@ -2558,7 +2580,7 @@ function markGone(kind, id) {
 function cleanGone(o) {
   const out = {};
   if (!o || typeof o !== 'object' || Array.isArray(o)) return out;
-  ['wines', 'wishes', 'tastings'].forEach(kind => {
+  ['wines', 'wishes', 'tastings', 'recipes', 'rackOff', 'rackOn', 'favOff', 'favOn', 'herbOff', 'herbOn'].forEach(kind => {
     const m = o[kind]; if (!m || typeof m !== 'object' || Array.isArray(m)) return;
     Object.keys(m).forEach(id => { const v = Number(m[id]); if (ID_RE.test(id) && Number.isFinite(v) && v > 0) (out[kind] = out[kind] || {})[id] = v; });
   });
@@ -2570,7 +2592,16 @@ function mergeGone(remote) {
   saveSettings();
 }
 function dropGone(kind, list) { const m = (settings.gone || {})[kind]; return m ? list.filter(x => !m[x.id]) : list; }
-function dropAllGone() { wines = dropGone('wines', wines); wishes = dropGone('wishes', wishes); tastings = dropGone('tastings', tastings); }
+// Regale, Favoriten und Kräuter lassen sich entfernen und wieder hinzufügen (gleiche id): die spätere Aktion zählt
+function goneNow(prefix, id) { const g = settings.gone || {}; return ((g[prefix + 'Off'] || {})[id] || 0) > ((g[prefix + 'On'] || {})[id] || 0); }
+function markOnOff(prefix, id, on) { markGone(prefix + (on ? 'On' : 'Off'), id); }
+function dropAllGone() {
+  wines = dropGone('wines', wines); wishes = dropGone('wishes', wishes); tastings = dropGone('tastings', tastings);
+  settings.recipes = dropGone('recipes', settings.recipes || []);
+  settings.racks = (settings.racks || []).filter(r => !goneNow('rack', r.id));
+  settings.favRecipes = (settings.favRecipes || []).filter(id => !goneNow('fav', id));
+  settings.herbs = (settings.herbs || []).filter(id => !goneNow('herb', id));
+}
 function setStamp(v) { dataStamp = v; safeSet(STAMP_KEY, String(v)); }
 function setSyncBase(v) { syncBase = v; try { localStorage.setItem(SYNCBASE_KEY, String(v)); } catch (e) {} }
 async function cloudCall(op, extra, code) {
@@ -3600,6 +3631,7 @@ function photoBoxPrompt(HU) {
 // Foto des Etikett-Scans als eigenes Foto des Getränks übernehmen (auf die Flasche zugeschnitten und mittig gesetzt, wenn die KI die Flasche gefunden hat).
 // Hat der Wein im Formular schon ein Foto, wird gefragt. Fehler hier dürfen den Scan nie stören.
 async function scanPhotoFromLabel(big, bottle, W, H) {
+  const tok = formToken;
   try {
     const cur = document.getElementById('f-photo').value;
     if (cur && photoCache.has(cur) && !confirm(t('photo_replace_ask'))) return;
@@ -3610,7 +3642,9 @@ async function scanPhotoFromLabel(big, bottle, W, H) {
     if (!url && rect) { let tight = rect; try { tight = await photoRefine(big, rect); } catch (e) {} url = await photoCompose(big, tight, 1000); }
     if (!url) url = await photoCrop(big, null, 1000);
     const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    if (tok !== formToken) return;   // Freistellen dauert: inzwischen anderes Formular
     await photoPut(id, url);
+    if (tok !== formToken) { photoDel(id); return; }
     if (formPhotoPending) photoDel(formPhotoPending);
     formPhotoPending = id;
     document.getElementById('f-photo').value = id;
@@ -24416,7 +24450,7 @@ async function offerPriceConversion(fromCur, toCur) {
 }
 // ── Weinproben (lokal; Online-Teilnahme ist im Datenmodell vorbereitet: guests[].src, tasting.online, tastMergeRatings) ──
 var tastView = { mode: 'list', id: null, guest: null, pickQ: '' }, tastSaveTimer = null;
-function saveTastings() { safeSet(TASTING_KEY, JSON.stringify(tastings)); touchData(); }
+function saveTastings() { modStamp('tastings', tastings); safeSet(TASTING_KEY, JSON.stringify(tastings)); touchData(); }
 function tastSaveSoon() { clearTimeout(tastSaveTimer); tastSaveTimer = setTimeout(saveTastings, 400); }
 function tastById(id) { return tastings.find(x => x.id === id); }
 function tastNewId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
@@ -24464,7 +24498,7 @@ function tastGo(mode) {
 function tastBack() {
   const x = tastById(tastView.id);
   if (tastView.mode === 'edit' || tastView.mode === 'result') {
-    if (x && x.status === 'plan' && !x.title && !x.wines.length && !x.theme && !x.place && x.guests.length <= 1 && !Object.keys(x.ratings).length) { tastings = tastings.filter(q => q.id !== x.id); saveTastings(); }
+    if (x && x.status === 'plan' && !x.title && !x.wines.length && !x.theme && !x.place && x.guests.length <= 1 && !Object.keys(x.ratings).length) { tastings = tastings.filter(q => q.id !== x.id); markGone('tastings', x.id); saveTastings(); }
     tastView = { mode: 'list', id: null, guest: null, pickQ: '' };
   } else tastView.mode = x && x.status === 'done' ? 'result' : 'edit';
   renderTasting();
@@ -24507,8 +24541,8 @@ function tastWineDel(wid) {
 }
 function tastDelete() {
   const x = tastById(tastView.id); if (!x || !confirm(t('tast_delete_confirm'))) return;
-  tastings = tastings.filter(q => q.id !== x.id); saveTastings();
-  tastView = { mode: 'list', id: null, guest: null, pickQ: '' }; renderTasting();
+  tastings = tastings.filter(q => q.id !== x.id); markGone('tastings', x.id); saveTastings();
+  tastView ={ mode: 'list', id: null, guest: null, pickQ: '' }; renderTasting();
 }
 function tastGuestSel(gid) { tastView.guest = gid; renderTasting(); }
 function tastStarsHtml(v) { let h = ''; for (let i = 1; i <= 5; i++) h += '<button type="button" class="star-btn' + (i <= v ? ' active' : '') + '" onclick="TASTRATE(' + i + ')">★</button>'; return h; }
@@ -25751,6 +25785,7 @@ function saveWine() {
     savedId = existing ? existing.id : wine.id;
     if (existing) {
       existing.count = (existing.count||1) + (wine.count||1);
+      if (!existing.photo && wine.photo) existing.photoCloud = !!wine.photoCloud;   // die Wahl "Cloud" gehört zum neuen Foto
       ['region','country','grape','age','abv','cask','bottled','batch','bottler','peat','nose','palate','finishNote','score','value','serve','locRegal','locEbene','locPlatz','tempFrom','tempTo','price','image','rating','note','ean','photo'].forEach(k => {
         if (!existing[k] && wine[k]) existing[k] = wine[k];
       });
@@ -25783,6 +25818,7 @@ async function handleScan0(e) {
   formScanned = true;
   const file = e.target.files[0];
   if (!file) return;
+  const tok = formToken;   // wird das Formular inzwischen geschlossen oder ein anderer Eintrag geöffnet, verfällt die Antwort
   const loading = document.getElementById('scan-loading');
   loading.style.display = 'block';
   showBarcodeMiss(false);
@@ -25806,7 +25842,7 @@ async function handleScan0(e) {
     const data = await aiJson(resp);
     const text = data.content?.find(b => b.type==='text')?.text || '{}';
     let info;
-    try { info = JSON.parse(text.replace(/```json?|```/g,'')); } catch { info = {}; } if (!scanKindOk(info)) return;
+    try { info = JSON.parse(text.replace(/```json?|```/g,'')); } catch { info = {}; } if (tok !== formToken || !scanKindOk(info)) return;
     if (info.name) document.getElementById('f-name').value = info.name;
     if (info.year) document.getElementById('f-year').value = info.year;
     if (info.type) document.getElementById('f-type').value = info.type;
@@ -25819,9 +25855,9 @@ async function handleScan0(e) {
     if (info.tempFrom != null) document.getElementById('f-temp-from').value = tempToDisplay(info.tempFrom);
     if (info.tempTo != null) document.getElementById('f-temp-to').value = tempToDisplay(info.tempTo);
     await scanPhotoFromLabel(big, info.bottle, bi.naturalWidth, bi.naturalHeight);
-    showToast(t('toast_label'));
+    if (tok === formToken) showToast(t('toast_label'));
   } catch {
-    showToast(t('toast_scanfail'));
+    if (tok === formToken) showToast(t('toast_scanfail'));
   } finally {
     loading.style.display = 'none';
     e.target.value = '';
@@ -27509,6 +27545,7 @@ function addRack() {
   let id = rackIdFor(name);
   while (settings.racks.some(x => x.id === id)) id += 'x';
   settings.racks.push({ id, name, rows: Math.min(rows,30), cols: Math.min(cols,40), cap, cellarId: (settings.cellars[0] || {}).id || DEFAULT_CELLAR_ID });
+  markOnOff('rack', id, true);
   saveSettings(); touchData();
   document.getElementById('rack-new-name').value = '';
   document.getElementById('rack-new-rows').value = '';
@@ -27535,7 +27572,8 @@ function clearRack(i) {
 }
 function removeRack(i) {
   if (!confirm(t('rack_del_confirm', {name: settings.racks[i].name}))) return;
-  settings.racks.splice(i,1);
+  const [gone] = settings.racks.splice(i,1);
+  markOnOff('rack', gone.id, false);
   saveSettings(); touchData();
   renderRackSetup();
 }
@@ -27956,7 +27994,7 @@ async function exportPDF() {
 }
 
 function buildBackupObject(withPhotos) {
-  const o = { app: 'mywhiskey', version: 2, dv: 2, exportedAt: new Date().toISOString(), wines, wishes, drunkWines, tastings, racks: settings.racks || [], cellars: settings.cellars || [], owner: settings.owner || '' };
+  const o = { app: 'mywhiskey', version: 2, dv: 2, exportedAt: new Date().toISOString(), wines, wishes, drunkWines, tastings, racks: settings.racks || [], cellars: settings.cellars || [], owner: settings.owner || '', recipes: settings.recipes || [], favRecipes: settings.favRecipes || [], herbs: settings.herbs || [] };
   o.photos = withPhotos === false ? {} : Object.fromEntries(wines.map(w => w.photo).concat(drunkWines.map(d => d.tphoto)).filter(id => id && photoCache.has(id)).map(id => [id, photoCache.get(id)]));
   return o;
 }
@@ -28002,7 +28040,12 @@ function importBackupData(data) {
       if (nwish) { wishes = nwish; saveWishes(); }
       if (Array.isArray(data.tastings)) { tastings = cleanTastings(data.tastings); saveTastings(); }
       if (nd) { drunkWines = nd; saveDrunk(); restorePhotos(data.photos, nd).then(() => { try { rerenderActive(); } catch (e) {} }); }
-      if (Array.isArray(data.racks)) { settings.cellars = cleanCellars(data.cellars); settings.racks = cleanRacks(data.racks); fixRackCellars(); saveSettings(); }
+      if (Array.isArray(data.racks)) { settings.cellars = cleanCellars(data.cellars); settings.racks = cleanRacks(data.racks); fixRackCellars(); settings.racks.forEach(x => markOnOff('rack', x.id, true)); saveSettings(); }
+      // Eigene Rezepte, Favoriten und Kräuter (ältere Sicherungen haben sie nicht: dann bleiben die vorhandenen)
+      if (Array.isArray(data.recipes)) { settings.recipes = cleanRecipes(data.recipes); settings.recipes.forEach(x => { delete goneMap('recipes')[x.id]; }); }
+      if (Array.isArray(data.favRecipes)) { settings.favRecipes = cleanIdList(data.favRecipes); settings.favRecipes.forEach(id => markOnOff('fav', id, true)); }
+      if (Array.isArray(data.herbs)) { settings.herbs = cleanIdList(data.herbs); settings.herbs.forEach(id => markOnOff('herb', id, true)); }
+      saveRecipesData();
       if (typeof data.owner === 'string') { settings.owner = cleanStr(data.owner, 60); saveSettings(); }
       renderKeller();
       showToast(t('toast_import_ok'));
@@ -28120,6 +28163,7 @@ function exportFailed(err) { if (!(err && /cancel/i.test(String(err.message || e
 // ═══════════════════════════════════════
 let toastTimer = null;
 function showToast(msg) {
+  if (Date.now() < storageWarnUntil) return;
   const el = document.getElementById('toast');
   el.textContent = msg;
   el.classList.add('show');
@@ -28420,6 +28464,7 @@ function toggleHerb(id) {
   if (!serveIngIds().includes(id)) return;
   const a = settings.herbs || [];
   settings.herbs = a.includes(id) ? a.filter(x => x !== id) : a.concat(id);
+  markOnOff('herb', id, !a.includes(id));
   saveRecipesData();
   renderRecipes();
 }
@@ -28446,8 +28491,9 @@ function shelfMissingToWish() {
 // ---- Rezepte (styles = Typ-Schlüssel: rot Single Malt, weiß Bourbon/Rye, rosé Blended, sekt World) ----
 function cleanRecipes(a) {
   if (!Array.isArray(a)) return [];
+  const used = new Set();
   return a.slice(0, 200).map(r => ({
-    id: cleanStr(r && r.id, 40).trim() || ('r' + Date.now() + Math.floor(Math.random() * 1000)),
+    id: cleanId(r && r.id, used),   // nur sichere Zeichen: die id steht später in onclick-Aufrufen
     name: cleanStr(r && r.name, 120).trim(), ing: cleanStr(r && r.ing, 2000), steps: cleanStr(r && r.steps, 4000), gin: cleanStr(r && r.gin, 120)
   })).filter(r => r.name);
 }
@@ -28460,6 +28506,7 @@ function toggleRecMine() { recMine = !recMine; renderRecipes(); }
 function toggleRecFav(id) {
   const a = settings.favRecipes || [];
   settings.favRecipes = a.includes(id) ? a.filter(x => x !== id) : a.concat(id);
+  markOnOff('fav', id, !a.includes(id));
   saveRecipesData(); renderRecipes();
 }
 function saveOwnRecipe() {
@@ -28474,6 +28521,7 @@ function deleteOwnRecipe(id) {
   if (!confirm(t('sx_rec_del'))) return;
   settings.recipes = (settings.recipes || []).filter(r => r.id !== id);
   settings.favRecipes = (settings.favRecipes || []).filter(x => x !== id);
+  markGone('recipes', id);
   saveRecipesData(); renderRecipes();
 }
 async function createAiRecipe() {
