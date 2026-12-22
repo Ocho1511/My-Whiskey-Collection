@@ -1,7 +1,7 @@
 {
   "name": "My Whiskey Collection",
   "short_name": "Whiskey",
-  "description": "Deine persönliche Whiskey-Sammlung – Bestand, Trinkreife, Regale und mehr.",
+  "description": "Deine persönliche Whiskey-Sammlung – Bestand, Regale, Whiskey-Proben und mehr.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
