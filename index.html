@@ -847,6 +847,8 @@ a.wine-type-grape { cursor: pointer; padding: 4px; margin: -4px; }
 }
 .type-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .type-bar-label { font-size: 12px; font-weight: 600; color: var(--text); width: 84px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:lang(ja) .type-bar-label { width: 120px; }
+:lang(ru) .type-bar-label, :lang(uk) .type-bar-label, :lang(el) .type-bar-label { width: 110px; white-space: normal; line-height: 1.25; }
 .type-bar-track { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
 .type-bar-fill { height: 100%; border-radius: 3px; transition: width .5s; }
 .type-bar-row.wide .type-bar-label { width: 120px; }
