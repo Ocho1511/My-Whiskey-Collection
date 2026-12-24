@@ -2310,6 +2310,16 @@ function cleanPlacements(w, count) {
   }
   return out.slice(0, count);
 }
+// Flaschen auf dem Proben-Platz (höchstens so viele, wie nicht im Regal liegen)
+function cleanProbe(w, max) {
+  if (!Array.isArray(w.probe)) return {};
+  const out = w.probe.filter(x => x && typeof x === 'object').map(x => {
+    const rack = cleanStr(x.rack, 40).trim(), e = parseInt(x.e), p = parseInt(x.p), tid = String(x.t || '');
+    const ok = ID_RE.test(rack) && e >= 1 && e <= 999 && p >= 1 && p <= 999;
+    return { t: ID_RE.test(tid) ? tid : '', rack: ok ? rack : '', e: ok ? e : 0, p: ok ? p : 0 };
+  }).slice(0, Math.max(0, max));
+  return out.length ? { probe: out } : {};
+}
 function cleanCellars(arr) {
   const out = [], ids = new Set();
   if (Array.isArray(arr)) arr.forEach(c => {
@@ -2360,6 +2370,7 @@ function cleanWine(w, used) {
     score: cleanInt(w.score, 0, 100), value: parsePrice(w.value),
     locRegal: cleanText(w.locRegal, 60), locEbene: cleanSlot(w.locEbene), locPlatz: cleanSlot(w.locPlatz),
     placements: cleanPlacements(w, count),
+    ...cleanProbe(w, count - cleanPlacements(w, count).length),
     ean: /^\d{8,14}$/.test(String(w.ean || '')) ? String(w.ean) : null,
     photo: ID_RE.test(String(w.photo || '')) ? String(w.photo) : null,
     photoCloud: !!w.photoCloud && ID_RE.test(String(w.photo || '')),
@@ -24743,6 +24754,121 @@ async function offerPriceConversion(fromCur, toCur) {
     showToast(t('cur_convert_fail'));
   }
 }
+// ── Virtueller Lagerplatz "Whiskey-Probe": w.probe = [{t: Proben-ID ('' = freigegeben), rack, e, p (alter Platz, rack '' = ohne Platz)}], ein Eintrag je Flasche ──
+const PROBE_KEYS = ['probe_name', 'probe_list', 'probe_back', 'probe_back_done', 'probe_released', 'probe_state'];
+const PROBE_TEXT = {
+  de: ['Whiskey-Probe', 'Liste', 'Zurückstellen', '{name} zurückgestellt', '{name}: alter Platz belegt – bitte neu einlagern', 'Zustand'],
+  en: ['Whiskey tasting', 'List', 'Put back', '{name} put back', '{name}: old slot is taken – please store it again', 'Condition'],
+  es: ['Cata de whisky', 'Lista', 'Devolver', '{name} devuelta a su sitio', '{name}: el antiguo hueco está ocupado; colócala de nuevo', 'Estado'],
+  sv: ['Whiskyprovning', 'Lista', 'Ställ tillbaka', '{name} ställdes tillbaka', '{name}: gamla platsen är upptagen – placera den igen', 'Skick'],
+  da: ['Whiskysmagning', 'Liste', 'Sæt tilbage', '{name} sat tilbage', '{name}: den gamle plads er optaget – placer den igen', 'Tilstand'],
+  fi: ['Viskitasting', 'Luettelo', 'Palauta', '{name} palautettu', '{name}: vanha paikka on varattu – sijoita uudelleen', 'Tila'],
+  ru: ['Дегустация виски', 'Список', 'Вернуть', '{name} возвращена на место', '{name}: прежнее место занято – разместите заново', 'Состояние'],
+  it: ['Degustazione di whisky', 'Elenco', 'Rimetti a posto', '{name} rimessa a posto', '{name}: il vecchio posto è occupato – riponila di nuovo', 'Stato'],
+  fr: ['Dégustation de whisky', 'Liste', 'Remettre', '{name} remise à sa place', '{name} : l’ancienne place est occupée – rangez-la à nouveau', 'État'],
+  pl: ['Degustacja whisky', 'Lista', 'Odstaw', '{name} odstawiona', '{name}: stare miejsce jest zajęte – umieść ponownie', 'Stan'],
+  hu: ['Whiskykóstoló', 'Lista', 'Visszatesz', '{name} visszatéve', '{name}: a régi hely foglalt – tedd el újra', 'Állapot'],
+  cs: ['Degustace whisky', 'Seznam', 'Vrátit', '{name} vrácena na místo', '{name}: původní místo je obsazené – uložte znovu', 'Stav'],
+  sk: ['Degustácia whisky', 'Zoznam', 'Vrátiť', '{name} vrátená na miesto', '{name}: pôvodné miesto je obsadené – uložte znova', 'Stav'],
+  ro: ['Degustare de whisky', 'Listă', 'Pune la loc', '{name} pusă la loc', '{name}: locul vechi este ocupat – așază din nou', 'Stare'],
+  hr: ['Degustacija viskija', 'Popis', 'Vrati', '{name} vraćena na mjesto', '{name}: staro mjesto je zauzeto – spremite ponovno', 'Stanje'],
+  pt: ['Prova de whisky', 'Lista', 'Arrumar de volta', '{name} arrumada de volta', '{name}: o lugar antigo está ocupado – arruma de novo', 'Estado'],
+  no: ['Whiskysmaking', 'Liste', 'Sett tilbake', '{name} satt tilbake', '{name}: den gamle plassen er opptatt – plasser på nytt', 'Tilstand'],
+  nl: ['Whiskyproeverij', 'Lijst', 'Terugzetten', '{name} teruggezet', '{name}: oude plek is bezet – berg opnieuw op', 'Toestand'],
+  el: ['Γευσιγνωσία ουίσκι', 'Λίστα', 'Επιστροφή', 'Η φιάλη {name} επέστρεψε', '{name}: η παλιά θέση είναι πιασμένη – τοποθετήστε ξανά', 'Κατάσταση'],
+  uk: ['Дегустація віскі', 'Список', 'Повернути', '{name} повернуто на місце', '{name}: старе місце зайняте – розмістіть знову', 'Стан'],
+  ja: ['ウイスキー試飲', 'リスト', '戻す', '{name}を戻しました', '{name}：元の場所が埋まっています。もう一度収納してください', '状態'],
+  ko: ['위스키 시음', '목록', '되돌려 놓기', '{name}을(를) 되돌려 놓았습니다', '{name}: 원래 자리가 차 있어요. 다시 보관해 주세요', '상태'],
+  zh: ['威士忌品鉴', '列表', '放回原位', '{name} 已放回', '{name}：原位置已被占用，请重新存放', '状态'],
+  hi: ['व्हिस्की टेस्टिंग', 'सूची', 'वापस रखें', '{name} वापस रख दी गई', '{name}: पुरानी जगह भरी है – फिर से रखें', 'हालत']
+};
+Object.keys(PROBE_TEXT).forEach(l => { const o = I18N[l]; if (o) PROBE_KEYS.forEach((k, i) => { o[k] = PROBE_TEXT[l][i]; }); });
+const probeList = w => Array.isArray(w.probe) ? w.probe : [];
+// Nie mehr Einträge als Flaschen, die nicht im Regal liegen
+function fitProbe(w) {
+  if (!w.probe) return;
+  const max = Math.max(0, (w.count || 1) - validPlacements(w).length);
+  if (w.probe.length > max) w.probe = w.probe.slice(0, max);
+  if (!w.probe.length) delete w.probe;
+}
+// Eine Flasche auf den Proben-Platz buchen: ref = genau dieser Regalplatz, sonst der erste Platz, sonst eine nicht eingelagerte
+function probeTake(w, tid, ref) {
+  const list = validPlacements(w);
+  const i = ref ? list.findIndex(x => x.rack === ref.rack && x.e === ref.e && x.p === ref.p) : (list.length ? 0 : -1);
+  if (i < 0 && (ref || unplacedCount(w) < 1)) return false;
+  let from = { rack: '', e: 0, p: 0 };
+  if (i >= 0) { from = list.splice(i, 1)[0]; setPlacements(w, list); }
+  else if ((w.placements || []).length > list.length) w.placements = list;   // Plätze in gelöschten Regalen zählen nicht
+  w.probe = probeList(w).concat({ t: tid, rack: from.rack, e: from.e, p: from.p });
+  return true;
+}
+// Alter Platz: true = frei, false = belegt, null = gab keinen (mehr)
+function probeSlotFree(en) {
+  const r = en.rack && rackById(en.rack);
+  if (!r || en.e > r.rows || en.p > rackCols(r, en.e)) return null;
+  return (slotMapFor(r.id).get(en.e + '|' + en.p) || []).length < rackCap(r, en.e);
+}
+// Eintrag i zurück an den alten Platz (ohne alten Platz: nicht eingelagert); false = Platz belegt, nichts geändert
+function probeRestore(w, i) {
+  const en = w.probe[i], free = probeSlotFree(en);
+  if (free === false) return false;
+  w.probe.splice(i, 1);
+  if (!w.probe.length) delete w.probe;
+  if (free) setPlacements(w, validPlacements(w).concat({ rack: en.rack, e: en.e, p: en.p }));
+  return true;
+}
+// Alle Flaschen einer Probe (optional nur eines Eintrags) zurückstellen; bei belegtem Platz bleiben sie auf dem Proben-Platz
+function probeReturn(tid, wineId) {
+  let changed = false;
+  wines.forEach(w => {
+    if (wineId && w.id !== wineId) return;
+    for (let i = probeList(w).length - 1; i >= 0; i--) {
+      if (!probeList(w)[i] || w.probe[i].t !== tid) continue;
+      changed = true;
+      if (!probeRestore(w, i)) w.probe[i] = Object.assign({}, w.probe[i], { t: '' });
+    }
+  });
+  return changed;
+}
+// Eine Flasche vom Proben-Platz ist verbraucht (tid = die dieser Probe; ohne tid zuerst eine freigegebene)
+function probeDrop(w, tid) {
+  const list = probeList(w);
+  let i = list.findIndex(en => en.t === (tid || ''));
+  if (i < 0 && !tid && list.length) i = 0;
+  if (i < 0) return false;
+  list.splice(i, 1);
+  if (!list.length) delete w.probe;
+  return true;
+}
+// Nach dem Verringern der Anzahl: zuerst überzählige Regalplätze frei geben, dann Einträge auf dem Proben-Platz
+function probeShrink(w) {
+  const keep = Math.max(0, (w.count || 1) - probeList(w).length);
+  if ((w.placements || []).length > keep) setPlacements(w, validPlacements(w).slice(0, keep));
+  fitProbe(w);
+}
+// Knopf im Regal-Tab: zurückstellen; ist der alte Platz belegt, wird die Flasche nur freigegeben (normal einlagern)
+function probeBack(id, i) {
+  const w = wines.find(x => x.id === id);
+  if (!w || !probeList(w)[i]) return;
+  const restored = probeRestore(w, i);
+  if (!restored) { w.probe.splice(i, 1); if (!w.probe.length) delete w.probe; }
+  save();
+  renderRacks();
+  showToast(t(restored ? 'probe_back_done' : 'probe_released', { name: w.name }));
+}
+function probeBoxHtml() {
+  const rows = [];
+  wines.forEach(w => probeList(w).forEach((en, i) => {
+    const r = en.rack && rackById(en.rack), x = en.t && tastById(en.t);
+    const sub = [x ? tastTitleOf(x) + ' · ' + tastDateStr(x) : '', r ? '📍 ' + r.name + ' · ' + levelLabel(r, en.e) + '/P' + en.p : ''].filter(Boolean).join(' · ');
+    rows.push('<div class="tast-pick-row" style="cursor:default"><div>' + esc(w.name) + (w.year ? ' · ' + w.year : '') + '<small>' + esc(sub) + '</small></div><button class="wine-btn" style="flex:0 0 auto" onclick="probeBack(\'' + w.id + '\',' + i + ')">' + esc(t('probe_back')) + '</button></div>');
+  }));
+  return rows.length ? '<div id="probe-box" style="margin:12px 0"><div class="stats-title" style="margin-bottom:6px">🥃 ' + esc(t('probe_name')) + ' (' + rows.length + ')</div>' + rows.join('') + '</div>' : '';
+}
+function goProbe() {
+  showTab('racks', document.querySelector('.nav-btn[onclick*="showTab(\'racks\'"]'));
+  setTimeout(() => { const el = document.getElementById('probe-box'); if (el) el.scrollIntoView({ block: 'center' }); }, 60);
+}
 // ── Weinproben (lokal; Online-Teilnahme ist im Datenmodell vorbereitet: guests[].src, tasting.online, tastMergeRatings) ──
 var tastView = { mode: 'list', id: null, guest: null, pickQ: '' }, tastSaveTimer = null;
 function saveTastings() { modStamp('tastings', tastings); safeSet(TASTING_KEY, JSON.stringify(tastings)); touchData(); }
@@ -24787,6 +24913,7 @@ function tastGo(mode) {
   const x = tastById(tastView.id);
   if (mode === 'rate' && x && !x.wines.length) { showToast(t('tast_need_wines')); return; }
   if (mode === 'rate' && x && !tastView.guest) tastView.guest = (x.guests[0] || {}).id || null;
+  if (mode === 'pick') { tastView.view = 'list'; tastView.chip = ''; tastView.pickQ = ''; }
   tastView.mode = mode; renderTasting();
 }
 // Zurück: aus Unteransichten zur Planung; aus der Planung zur Liste (leere, nie ausgefüllte Entwürfe verschwinden dabei)
@@ -24815,9 +24942,11 @@ function tastGuestDel(gid) {
 }
 function tastDefaultCl() { const n = Number(settings.dramCl); return n > 0 ? Math.min(20, n) : 4; }
 function tastAddWine(entry) { const x = tastById(tastView.id); if (!x || x.wines.length >= 60) return; x.wines.push(Object.assign({ id: tastNewId('w'), wineId: null, year: null, type: 'other', grape: '', region: '', country: '', cl: tastDefaultCl() }, entry)); saveTastings(); }
-function tastAddCellar(wineId) {
-  const w = wines.find(q => q.id === wineId); if (!w) return;
+function tastAddCellar(wineId, rack, e, p) {
+  const w = wines.find(q => q.id === wineId), x = tastById(tastView.id); if (!w || !x || x.wines.length >= 60) return;
+  const moved = x.status === 'plan' && probeTake(w, x.id, rack ? { rack, e, p } : null);
   tastAddWine({ wineId: w.id, name: w.name, year: w.year || null, type: w.type || 'other', grape: w.grape || '', region: w.region || '', country: w.country || '' });
+  if (moved) { save(); try { rerenderActive(); } catch (err) {} showToast(w.name + ' → ' + t('probe_name')); }
   tastView.mode = 'edit'; renderTasting();
 }
 function tastAddHand() {
@@ -24830,13 +24959,16 @@ function tastQty(wid, d) { const x = tastById(tastView.id); const w = x && x.win
 function tastMove(wid, d) { const x = tastById(tastView.id); if (!x) return; const i = x.wines.findIndex(q => q.id === wid), j = i + d; if (i < 0 || j < 0 || j >= x.wines.length) return; const [w] = x.wines.splice(i, 1); x.wines.splice(j, 0, w); saveTastings(); renderTasting(); }
 function tastWineDel(wid) {
   const x = tastById(tastView.id); if (!x) return;
+  const gone = x.wines.find(w => w.id === wid);
   x.wines = x.wines.filter(w => w.id !== wid);
   Object.keys(x.ratings).forEach(g => { delete x.ratings[g][wid]; });
+  if (gone && gone.wineId && probeReturn(x.id, gone.wineId)) { save(); try { rerenderActive(); } catch (e) {} }
   saveTastings(); renderTasting();
 }
 function tastDelete() {
   const x = tastById(tastView.id); if (!x || !confirm(t('tast_delete_confirm'))) return;
   tastings = tastings.filter(q => q.id !== x.id); markGone('tastings', x.id); saveTastings();
+  if (probeReturn(x.id)) { save(); try { rerenderActive(); } catch (e) {} }
   tastView ={ mode: 'list', id: null, guest: null, pickQ: '' }; renderTasting();
 }
 function tastGuestSel(gid) { tastView.guest = gid; renderTasting(); }
@@ -24863,10 +24995,38 @@ function tastProgressUpdate() {
 function tastPickRender() {
   const q = String(tastView.pickQ || '').toLowerCase(), x = tastById(tastView.id), box = document.getElementById('tast-pick-list'); if (!box || !x) return;
   const have = new Set(x.wines.map(w => w.wineId).filter(Boolean));
-  const list = wines.filter(w => !have.has(w.id) && (!q || (w.name + ' ' + (w.year || '') + ' ' + (w.grape || '') + ' ' + (w.region || '') + ' ' + (w.country || '')).toLowerCase().includes(q)))
-    .sort((a, b) => String(a.name).localeCompare(String(b.name), dateLocale())).slice(0, 80);
-  box.innerHTML = list.length ? list.map(w => '<div class="tast-pick-row" onclick="tastAddCellar(\'' + w.id + '\')"><div>' + esc(w.name) + (w.year ? ' · ' + w.year : '') + '<small>' + esc([w.grape, w.region].filter(Boolean).join(' · ')) + '</small></div><span>' + (w.count || 1) + '×</span></div>').join('') : '<div class="lvl-empty">' + esc(t('tast_pick_none')) + '</div>';
+  const free = w => validPlacements(w).length + unplacedCount(w);   // Flaschen, die noch nicht auf dem Proben-Platz stehen
+  let list = wines.filter(w => !have.has(w.id) && free(w) > 0 && (!q || (w.name + ' ' + (w.year || '') + ' ' + (w.grape || '') + ' ' + (w.region || '') + ' ' + (w.country || '')).toLowerCase().includes(q)))
+    .sort((a, b) => String(a.name).localeCompare(String(b.name), dateLocale()));
+  const row = (w, sub, n, args) => '<div class="tast-pick-row" onclick="tastAddCellar(\'' + w.id + '\'' + args + ')"><div>' + esc(w.name) + (w.year ? ' · ' + w.year : '') + '<small>' + esc(sub) + '</small></div><span>' + n + '×</span></div>';
+  const info = w => [w.grape, w.region].filter(Boolean).join(' · ');
+  const chips = document.getElementById('tast-pick-chips'), groups = tastView.view === 'group' ? probeGroups() : [];
+  if (chips) chips.innerHTML = groups.map(([k, label]) => '<button type="button" class="filter-chip' + (tastView.chip === k ? ' active' : '') + '" onclick="tastPickChip(\'' + k + '\')">' + esc(label) + '</button>').join('');
+  let h = '';
+  if (tastView.view === 'rack') {
+    const ok = new Set(list);
+    settings.racks.forEach(r => {
+      const rows = [];
+      [...slotMapFor(r.id)].map(([k, v]) => { const [e, p] = k.split('|').map(Number); return { e, p, v }; })
+        .filter(s => s.e <= r.rows && s.p <= rackCols(r, s.e)).sort((a, b) => a.e - b.e || a.p - b.p).forEach(s => {
+          const n = new Map(); s.v.forEach(en => { if (ok.has(en.w)) n.set(en.w, (n.get(en.w) || 0) + 1); });
+          n.forEach((count, w) => rows.push(row(w, '📍 ' + levelLabel(r, s.e) + '/P' + s.p + (info(w) ? ' · ' + info(w) : ''), count, ',\'' + r.id + '\',' + s.e + ',' + s.p)));
+        });
+      if (rows.length) h += '<div class="stats-title" style="margin-top:10px">' + esc(r.name) + '</div>' + rows.join('');
+    });
+  } else {
+    const g = groups.find(([k]) => k === tastView.chip);
+    if (g) list = list.filter(g[2]);
+    h = list.slice(0, 80).map(w => row(w, info(w), free(w), '')).join('');
+  }
+  box.innerHTML = h || '<div class="lvl-empty">' + esc(t('tast_pick_none')) + '</div>';
 }
+// Auswahl-Chips der dritten Ansicht: [Schlüssel, Beschriftung, Filter]
+function probeGroups() {
+  return [['open', t('filt_open'), w => (w.opened || []).length > 0], ['sealed', t('filt_sealed'), w => (w.count || 1) > (w.opened || []).length]];
+}
+function tastPickView(v) { tastView.view = v; tastView.chip = ''; renderTasting(); }
+function tastPickChip(k) { tastView.chip = tastView.chip === k ? '' : k; tastPickRender(); }
 function tastPickSearch(v) { tastView.pickQ = v; tastPickRender(); }
 // Abschluss: getrunkene Flaschen aus dem Bestand in die Historie
 function tastFinishDo() {
@@ -24880,19 +25040,23 @@ function tastFinishDo() {
     const st = tastStats(x, e), size = w.size || 70;
     const rating = st.n ? Math.min(5, Math.max(1, Math.round(st.avg))) : (w.rating || 0);
     let rest = Math.round((e.cl || 4) * Math.max(1, x.guests.length) * 10) / 10, guard = 0;
+    let fromProbe = probeList(w).some(en => en.t === x.id);   // die Flasche dieser Probe steht auf dem Proben-Platz
     while (rest > 0.05 && guard++ < 40 && wines.some(q => q.id === w.id)) {
       const cur = currentBottle(w), poured = Math.min(rest, cur.left), newLeft = Math.round((cur.left - poured) * 10) / 10, finishing = newLeft <= 0;
       w.opened = (w.opened || []).slice();
       if (cur.isNew) { w.opened.push({ at: new Date().toISOString(), left: finishing ? 0.1 : newLeft }); cur.idx = w.opened.length - 1; cur.isNew = false; }
       else w.opened[cur.idx] = { at: cur.o.at, left: finishing ? 0.1 : newLeft };
-      const removed = finishing ? removeBottleFromStock(w, cur, null) : false;
+      const where = fromProbe ? t('probe_name') : null;
+      const removed = finishing ? removeBottleFromStock(w, cur, fromProbe ? { probe: true, t: x.id } : null) : false;
+      if (finishing) fromProbe = false;   // leer: der Eintrag ist damit verbraucht
       if (removed) markGone('wines', w.id); else w.opened = cleanOpened(w.opened, w.count || 1, size);
-      drunkWines.push({ id: Date.now().toString() + Math.random().toString(36).slice(2, 7), name: w.name, year: w.year || null, type: w.type || 'other', region: w.region || '', country: w.country || '', grape: w.grape || '', cask: w.cask || '', age: w.age || 0, peat: w.peat || null, location: formatLocation(w), price: w.price || 0, rating, cl: poured, size, empty: finishing, companions: names, occasions: ['tasting'], date: iso, ean: w.ean || null });
+      drunkWines.push({ id: Date.now().toString() + Math.random().toString(36).slice(2, 7), name: w.name, year: w.year || null, type: w.type || 'other', region: w.region || '', country: w.country || '', grape: w.grape || '', cask: w.cask || '', age: w.age || 0, peat: w.peat || null, location: where || formatSlots(w), price: w.price || 0, rating, cl: poured, size, empty: finishing, companions: names, occasions: ['tasting'], date: iso, ean: w.ean || null });
       rest = Math.round((rest - poured) * 10) / 10;
       if (removed) break;
     }
   });
   x.status = 'done'; x.doneAt = new Date().toISOString();
+  probeReturn(x.id);   // nicht geleerte Flaschen zurück an den alten Platz
   save(); saveDrunk(); saveTastings();
   tastView.mode = 'result'; renderTasting();
   showToast(t('tast_finished'));
@@ -24910,7 +25074,7 @@ function renderTasting() {
     f = btn('btn-secondary', "closeModal('tasting-modal')", 'qr_close') + btn('btn-primary', 'tastCreate()', 'tast_new');
   } else if (tastView.mode === 'pick') {
     head.textContent = t('tast_pick_title');
-    h = '<div class="form-group"><input id="tast-pick-q" type="text" autocomplete="off" placeholder="' + esc(t('tast_pick_ph')) + '" value="' + esc(tastView.pickQ || '') + '" oninput="tastPickSearch(this.value)"></div><div id="tast-pick-list"></div>';
+    h = '<div class="form-group"><input id="tast-pick-q" type="text" autocomplete="off" placeholder="' + esc(t('tast_pick_ph')) + '" value="' + esc(tastView.pickQ || '') + '" oninput="tastPickSearch(this.value)"></div><div class="tast-chips">' + [['list', 'probe_list'], ['rack', 'nav_racks'], ['group', 'probe_state']].map(([v, key]) => '<button type="button" class="filter-chip' + ((tastView.view || 'list') === v ? ' active' : '') + '" onclick="tastPickView(\'' + v + '\')">' + esc(t(key)) + '</button>').join('') + '</div><div class="tast-chips" id="tast-pick-chips"></div><div id="tast-pick-list"></div>';
     f = btn('btn-secondary', 'tastBack()', 'tast_back');
   } else if (tastView.mode === 'edit') {
     head.textContent = tastTitleOf(x);
@@ -25158,7 +25322,14 @@ function typeGrape(w) {
 }
 let TYPE_LABELS = buildTypeLabels();
 
+// Lagerort inkl. Proben-Platz
 function formatLocation(w) {
+  const n = probeList(w).length;
+  if (!n) return formatSlots(w);
+  const core = validPlacements(w).length || unplacedCount(w) > 0 ? formatSlots(w) : '';
+  return [core, t('probe_name') + (n > 1 ? ' ×' + n : '')].filter(Boolean).join(' · ');
+}
+function formatSlots(w) {
   const vp = validPlacements(w), open = unplacedCount(w);
   const suffix = vp.length && open > 0 ? ' · ' + t('loc_open', { n: open }) : '';
   if (vp.length > 1) {
@@ -25410,8 +25581,8 @@ function pickDrinkSlot(i) {
 // Whiskey mit Lagerplätzen: Auswahl, aus welchem Platz die Flasche genommen wird (nur nötig, wenn sie leer wird; Vorauswahl: übergebener Platz, sonst der erste)
 function setupDrinkSlots(w, presetRef) {
   drinkSlotOpts = []; drinkSlotRef = null;
-  const vp = validPlacements(w);
-  if (vp.length) {
+  const vp = validPlacements(w), nProbe = probeList(w).length;
+  if (vp.length || nProbe) {
     const groups = new Map();
     vp.forEach(x => { const k = x.rack + '|' + x.e + '|' + x.p, g = groups.get(k); if (g) g.n++; else groups.set(k, { x, n: 1 }); });
     groups.forEach(g => {
@@ -25419,6 +25590,7 @@ function setupDrinkSlots(w, presetRef) {
       drinkSlotOpts.push({ ref: { rack: g.x.rack, e: g.x.e, p: g.x.p }, label: '📍 ' + r.name + ' · ' + levelLabel(r, g.x.e) + '/P' + g.x.p + (g.n > 1 ? ' ×' + g.n : '') });
     });
     if (unplacedCount(w) > 0) drinkSlotOpts.push({ ref: null, label: t('dm_slot_none') });
+    if (nProbe) drinkSlotOpts.push({ ref: { probe: true }, label: '🥃 ' + t('probe_name') + (nProbe > 1 ? ' ×' + nProbe : '') });
     let sel = presetRef ? drinkSlotOpts.findIndex(o => o.ref && o.ref.rack === presetRef.rack && o.ref.e === presetRef.e && o.ref.p === presetRef.p) : -1;
     if (sel < 0) sel = 0;
     drinkSlotOpts.forEach((o, k) => { o.sel = k === sel; });
@@ -25504,15 +25676,17 @@ function removeBottleFromStock(w, cur, ref) {
   if (!cur.isNew && cur.idx >= 0 && w.opened) w.opened.splice(cur.idx, 1);
   if ((w.count || 1) <= 1) { wines = wines.filter(x => x.id !== w.id); markGone('wines', w.id); return true; }
   w.count = (w.count || 1) - 1;
-  if (ref) {   // der Platz der Flasche wird frei
+  if (ref && ref.probe) probeDrop(w, ref.t);   // die Flasche stand auf dem Proben-Platz
+  else if (ref) {   // der Platz der Flasche wird frei
     const list = validPlacements(w);
     const i = list.findIndex(x => x.rack === ref.rack && x.e === ref.e && x.p === ref.p);
     if (i >= 0) { list.splice(i, 1); setPlacements(w, list); }
   }
-  if ((w.placements || []).length > w.count) setPlacements(w, validPlacements(w));
+  probeShrink(w);
   return false;
 }
 function drinkSlotText(ref) {
+  if (ref && ref.probe) return t('probe_name');
   const rr = ref && rackById(ref.rack);
   return rr ? t('ph_regal') + ' ' + rr.name + ' · ' + t('ph_ebene') + ' ' + ref.e + ' · ' + t('loc_slot') + ' ' + ref.p : null;   // genau dieser Platz kommt in die Historie
 }
@@ -25721,7 +25895,7 @@ function recordDrunk(w, companions, occasions, locText, extra) {
   drunkWines.push({
     id: Date.now().toString() + Math.random().toString(36).slice(2,7),
     name: w.name, year: w.year||null, type: w.type||'other',
-    region: w.region||'', country: w.country||'', grape: w.grape||'', cask: w.cask||'', age: w.age||0, peat: w.peat||null, location: locText != null ? locText : formatLocation(w),
+    region: w.region||'', country: w.country||'', grape: w.grape||'', cask: w.cask||'', age: w.age||0, peat: w.peat||null, location: locText != null ? locText : formatSlots(w),
     price: w.price||0, rating: w.rating||0, ean: w.ean||null,
     cl: extra && extra.cl ? extra.cl : null, size: extra && extra.size ? extra.size : null, empty: !!(extra && extra.empty),
     companions: companions||'', tnote: (extra && extra.tnote) || '', tphoto: (extra && extra.tphoto) || null, tcloud: !!(extra && extra.tphoto) && photoCloudOn(), occasions: occasions||[],
@@ -26204,8 +26378,10 @@ function saveWine() {
   const nz = v => v || null;
   const locUnchanged = !!oldWine && nz(wine.locRegal) === nz(oldWine.locRegal) && nz(wine.locEbene) === nz(oldWine.locEbene) && nz(wine.locPlatz) === nz(oldWine.locPlatz);
   let list = oldWine ? validPlacements(oldWine) : [];
+  if (oldWine && oldWine.probe) wine.probe = oldWine.probe.slice(0, wine.count);   // Flaschen auf dem Proben-Platz bleiben erhalten
   if (locUnchanged) {
     wine.placements = (oldWine.placements || []).slice(0, wine.count);
+    probeShrink(wine);
   } else {
     const typedRack = settings.racks.find(r => r.name === wine.locRegal);
     const te = parseInt(wine.locEbene), tp = parseInt(wine.locPlatz);
@@ -26220,7 +26396,9 @@ function saveWine() {
       }
     }
     list = typed ? [typed].concat(list.slice(1)) : list.slice(1);
+    if (list.length > 1) list = list.slice(0, Math.max(1, wine.count - probeList(wine).length));
     if (list.length) setPlacements(wine, list); else wine.placements = [];
+    fitProbe(wine);
   }
   if (editId) {
     wines = wines.map(w => w.id === editId ? wine : w);
@@ -27055,7 +27233,7 @@ function placedToast(r, e, p) {
 function validPlacements(w) {
   return (w.placements || []).filter(x => { const r = rackById(x.rack); return r && x.e <= r.rows && x.p <= rackCols(r, x.e); });
 }
-function unplacedCount(w) { return Math.max(0, (w.count || 1) - validPlacements(w).length); }
+function unplacedCount(w) { return Math.max(0, (w.count || 1) - validPlacements(w).length - (w.probe || []).length); }
 // Belegung eines Regals: "Ebene|Platz" -> [{w, i}], ein Eintrag je Flasche
 function slotMapFor(rackId) {
   const m = new Map();
@@ -27073,6 +27251,7 @@ function setPlacements(w, list) {
   const f = w.placements[0], r = f && rackById(f.rack);
   if (r) { w.locRegal = r.name; w.locEbene = String(f.e); w.locPlatz = String(f.p); }
   else if (!f) { w.locRegal = null; w.locEbene = null; w.locPlatz = null; w.location = null; }
+  fitProbe(w);   // wer eine Flasche einlagert, holt sie damit vom Proben-Platz
 }
 function setRackUnType(ty) { rackUnFilter.type = ty; renderRacks(); }
 function setRackUnCountry(c) { rackUnFilter.country = c; renderRacks(); }
@@ -27246,7 +27425,7 @@ function renderRacks() {
   const racks = settings.racks;
   if (!racks.length) {
     chips.innerHTML = '';
-    el.innerHTML = `<div class="empty-state"><div class="icon">🗄️</div><p>${t('racks_none')}</p></div>`;
+    el.innerHTML = `<div class="empty-state"><div class="icon">🗄️</div><p>${t('racks_none')}</p></div>` + probeBoxHtml();
     return;
   }
   if (rackActive >= racks.length) rackActive = 0;
@@ -27358,6 +27537,7 @@ function renderRacks() {
     const sel = `<select class="rack-un-country" aria-label="${esc(t('rack_country_all'))}" onchange="setRackUnCountry(this.value)"><option value="*">${esc(t('rack_country_all'))}</option>${opts}</select>`;
     filterBar = `<div class="rack-un-filter"><div class="rack-un-chips">${chips}</div>${sel}</div>`;
   }
+  html += probeBoxHtml();
   html += `<div class="stats-title" style="margin:8px 0 10px">${t('racks_unassigned')} (${unplaced.length}${unplaced.length !== allUn.length ? ' / ' + allUn.length : ''})</div>`;
   if (allUn.length) {
     const selW = allUn.find(w => w.id === rackSelectedWineId);
@@ -27389,10 +27569,12 @@ function wineSlotChips(w) {
     : `<span class="loc-open">${esc(t('loc_open', { n }))}</span>`;
   const open = unplacedCount(w);
   if (vp.length && open > 0) h += openChip(open);
+  const nProbe = probeList(w).length;
   if (!vp.length) {
-    const txt = formatLocation(w);
-    h = txt ? `<span class="loc-text">📍 ${esc(txt)}</span>` : openChip(w.count || 1);
+    const txt = nProbe && !open ? '' : formatSlots(w);
+    h = txt ? `<span class="loc-text">📍 ${esc(txt)}</span>` : (open > 0 ? openChip(open) : '');
   }
+  if (nProbe) h += `<button class="loc-chip" onclick="event.stopPropagation();goProbe()">🥃 ${esc(t('probe_name'))}${nProbe > 1 ? ' ×' + nProbe : ''}</button>`;
   return `<div class="ripeness-loc">${h}</div>`;
 }
 // Wein direkt einlagern: Regal-Tab mit vorgewähltem Wein öffnen, dann freies Fach antippen
@@ -27866,6 +28048,8 @@ function afterRackEdit() {
 // map(e) liefert die neue Ebenen-Nummer oder null, wenn die Ebene entfällt (ihre Flaschen werden aus dem Regal genommen, die Weine bleiben).
 function remapRackLevels(r, map) {
   wines.forEach(w => {
+    // auch der gemerkte alte Platz von Flaschen auf dem Proben-Platz zieht mit
+    if (w.probe) w.probe = w.probe.map(x => { if (x.rack !== r.id) return x; const ne = map(x.e); return ne == null ? { t: x.t, rack: '', e: 0, p: 0 } : { t: x.t, rack: x.rack, e: ne, p: x.p }; });
     if (!(w.placements || []).some(x => x.rack === r.id)) return;
     const list = w.placements.map(x => { if (x.rack !== r.id) return x; const ne = map(x.e); return ne == null ? null : { rack: x.rack, e: ne, p: x.p }; }).filter(Boolean);
     setPlacements(w, list);
