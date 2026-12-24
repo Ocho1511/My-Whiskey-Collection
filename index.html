@@ -24308,6 +24308,34 @@ Object.keys(AI_PHOTO_TEXT).forEach(l => {
   if (o.ai_consent) o.ai_consent += ' ' + x[1];
   if (o.credits_info) o.credits_info += ' ' + x[2];
 });
+// Einwilligung: auch die KI-Funktionen ohne Foto nennen (Empfehlungen, Rezepte, Preissuche)
+const AI_DATA_TEXT = {
+  de: 'Für Empfehlungen, Rezepte und die Preissuche werden außerdem Angaben zur Flasche (z. B. Name, Typ, Destillerie, Region, Alter) an diesen Dienst gesendet.',
+  en: 'For recommendations, recipes and price search, details about the bottle (e.g. name, type, distillery, region, age) are also sent to this service.',
+  es: 'Para las recomendaciones, las recetas y la búsqueda de precios también se envían a este servicio datos de la botella (p. ej., nombre, tipo, destilería, región, edad).',
+  sv: 'För rekommendationer, recept och prissökning skickas även uppgifter om flaskan (t.ex. namn, typ, destilleri, region, ålder) till denna tjänst.',
+  da: 'Til anbefalinger, opskrifter og prissøgning sendes der også oplysninger om flasken (f.eks. navn, type, destilleri, region, alder) til denne tjeneste.',
+  fi: 'Suosituksia, reseptejä ja hintahakua varten tälle palvelulle lähetetään myös pullon tietoja (esim. nimi, tyyppi, tislaamo, alue, ikä).',
+  ru: 'Для рекомендаций, рецептов и поиска цен этому сервису также отправляются сведения о бутылке (например, название, тип, винокурня, регион, возраст).',
+  it: 'Per consigli, ricette e ricerca dei prezzi a questo servizio vengono inviati anche i dati della bottiglia (ad es. nome, tipo, distilleria, regione, età).',
+  fr: 'Pour les recommandations, les recettes et la recherche de prix, des informations sur la bouteille (p. ex. nom, type, distillerie, région, âge) sont également envoyées à ce service.',
+  pl: 'W przypadku rekomendacji, przepisów i wyszukiwania cen do tej usługi wysyłane są także dane o butelce (np. nazwa, typ, destylarnia, region, wiek).',
+  hu: 'Az ajánlásokhoz, receptekhez és az árkereséshez a palack adatai (pl. név, típus, lepárló, régió, kor) is elküldésre kerülnek ennek a szolgáltatásnak.',
+  cs: 'Pro doporučení, recepty a vyhledávání cen se této službě posílají také údaje o lahvi (např. název, typ, palírna, region, stáří).',
+  sk: 'Na odporúčania, recepty a vyhľadávanie cien sa tejto službe posielajú aj údaje o fľaši (napr. názov, typ, páleňa, región, vek).',
+  ro: 'Pentru recomandări, rețete și căutarea prețurilor, acestui serviciu i se trimit și date despre sticlă (de ex. nume, tip, distilerie, regiune, vechime).',
+  hr: 'Za preporuke, recepte i pretragu cijena ovoj se usluzi šalju i podaci o boci (npr. naziv, vrsta, destilerija, regija, starost).',
+  pt: 'Para recomendações, receitas e pesquisa de preços, também são enviados a este serviço dados sobre a garrafa (p. ex., nome, tipo, destilaria, região, idade).',
+  no: 'For anbefalinger, oppskrifter og prissøk sendes det også opplysninger om flasken (f.eks. navn, type, destilleri, region, alder) til denne tjenesten.',
+  nl: 'Voor aanbevelingen, recepten en het zoeken naar prijzen worden ook gegevens over de fles (bijv. naam, type, distilleerderij, regio, leeftijd) naar deze dienst verzonden.',
+  el: 'Για προτάσεις, συνταγές και αναζήτηση τιμών αποστέλλονται σε αυτήν την υπηρεσία και στοιχεία της φιάλης (π.χ. όνομα, τύπος, αποστακτήριο, περιοχή, ηλικία).',
+  uk: 'Для рекомендацій, рецептів і пошуку цін цьому сервісу також надсилаються відомості про пляшку (наприклад, назва, тип, винокурня, регіон, вік).',
+  ja: 'また、おすすめ、レシピ、価格検索では、ボトルの情報（名前、タイプ、蒸留所、地域、熟成年数など）もこのサービスに送信されます。',
+  ko: '추천, 레시피, 가격 검색을 위해 병 정보(예: 이름, 유형, 증류소, 지역, 숙성 연수)도 이 서비스로 전송됩니다.',
+  zh: '为提供推荐、配方和价格搜索，瓶子信息（如名称、类型、酒厂、产区、年份）也会发送给该服务。',
+  hi: 'सुझावों, रेसिपी और कीमत खोज के लिए बोतल की जानकारी (जैसे नाम, प्रकार, डिस्टिलरी, क्षेत्र, आयु) भी इस सेवा को भेजी जाती है।'
+};
+Object.keys(AI_DATA_TEXT).forEach(l => { const o = I18N[l]; if (o && o.ai_consent) o.ai_consent += ' ' + AI_DATA_TEXT[l]; });
 const baseLang = () => (settings.lang === 'us' ? 'en' : (settings.lang || 'de'));   // Sprache für Tabellen, die es nur je Sprache (nicht je Region) gibt
 
 function t(key, vars) {
