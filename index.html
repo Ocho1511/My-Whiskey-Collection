@@ -3355,8 +3355,8 @@ function scSameWine(aName, aYear, bName, bYear) {
 // "12yo" / "12y" / "12 Years" zählen als "12"
 function scWords(s) { return s.split(' ').map(x => x.replace(/^(\d+)(yo|y|years?|jahre)$/, '$1')).filter(x => !/^(whisky|whiskey|single|malt|scotch|years?|yo|jahre|old|aged|the|vol|ml|cl|l|0|\d+(ml|cl|l))$/.test(x)); }
 function scFind(ean, name, year) {
-  const hit = (x) => (ean && x.ean === ean) || (name && scSameWine(name, year, x.name, x.year));
-  const viaName = (x) => !(ean && x.ean === ean);
+  const hit = (x) => sameEan(x.ean, ean) || (name && scSameWine(name, year, x.name, x.year));
+  const viaName = (x) => !sameEan(x.ean, ean);
   const cellar = wines.filter(hit), wish = wishes.filter(w => !w.done && hit(w));
   const groups = new Map();   // getrunken: ein Eintrag je Produkt (Name + Jahr), mit der neuesten Bewertung
   drunkWines.filter(hit).forEach(d => { const k = _nn(d.name) + '|' + (d.year || ''), g = groups.get(k); if (!g || String(d.date) > String(g.date)) groups.set(k, Object.assign({ n: (g ? g.n : 0) + 1 }, d)); else g.n++; });
@@ -3414,7 +3414,7 @@ function scShow(ean, info, res, state) {
   document.getElementById('sc-body').innerHTML = h;
   document.getElementById('sc-wish-btn').style.display = scCtx.hasWish ? 'none' : '';
   // Zuordnen anbieten, solange kein Eintrag diese Nummer schon trägt (sonst kennt die App die Flasche bereits)
-  const linked = [].concat(res.cellar, res.wish, res.drunk).some(x => x.ean === ean);
+  const linked = [].concat(res.cellar, res.wish, res.drunk).some(x => sameEan(x.ean, ean));
   document.getElementById('sc-assign-btn').style.display = linked ? 'none' : '';
   document.getElementById('sc-modal').classList.add('show');
 }
@@ -3454,7 +3454,7 @@ function scAssignPick(i) {
   const c = scCtx, r = scPickList[i];
   if (!c || !r) return;
   const x = r.x;
-  if (x.ean && x.ean !== c.ean && !confirm(t('sc_assign_replace'))) return;
+  if (x.ean && !sameEan(x.ean, c.ean) && !confirm(t('sc_assign_replace'))) return;
   if (r.kind === 'c') { const w = wines.find(v => v.id === r.id); if (!w) return; w.ean = c.ean; save(); }
   else if (r.kind === 'w') { const w = wishes.find(v => v.id === r.id); if (!w) return; w.ean = c.ean; saveWishes(); }
   else { drunkWines.forEach(d => { if (_nn(d.name) + '|' + (d.year || '') === r.id) d.ean = c.ean; }); saveDrunk(); }
@@ -26929,6 +26929,11 @@ function showBarcodeMiss(on) {
 function barcodeMissScan() { showBarcodeMiss(false); document.getElementById('camera-input').click(); }
 async function scanBarcodeForWine() { await scanBarcodeForWine0(); fillFocus(); }
 // Artikelnummer (GTIN) aus einem QR-Code holen: GS1-Link (…/01/04006381333931) oder GS1-Zeichenkette (01…)
+// UPC-A (12 Stellen), EAN-13 mit führender 0 und GTIN-14 sind dieselbe Nummer: je nach Gerät liest der Scanner die eine oder andere
+function sameEan(a, b) {
+  const n = v => String(v || '').replace(/\D/g, '').replace(/^0+/, '');
+  return !!n(a) && n(a) === n(b);
+}
 function gtinFromScan(text) {
   const s = String(text).trim();
   const m = /(?:\/01\/|\(01\))(\d{8,14})(?!\d)/.exec(s) || /^(?:\]d2|\]Q3)?01(\d{14})(?=\D|\d{2}|$)/.exec(s);
@@ -26944,8 +26949,10 @@ async function scanBarcodeForWine0() {
   const ean = r.text.replace(/\s+/g, '');
   // QR-Code ohne Artikelnummer (z. B. Werbeseite des Herstellers): stattdessen das Etikett fotografieren
   if (!validEan(ean)) { showToast(t('barcode_invalid')); if (/^https?:/i.test(ean)) showBarcodeMiss(true); return; }
-  const have = editId ? null : wines.find(w => w.ean === ean);
-  if (have && confirm(t('barcode_known', { name: have.name + (have.year && !have.name.includes(String(have.year)) ? ' ' + have.year : '') }))) {
+  const have = editId ? null : wines.find(w => sameEan(w.ean, ean));
+  // Abbrechen heißt "keine weitere Flasche": dann die vorhandene zeigen, nicht in der Datenbank weitersuchen
+  if (have && !confirm(t('barcode_known', { name: have.name + (have.year && !have.name.includes(String(have.year)) ? ' ' + have.year : '') }))) { closeModal('add-modal'); editWine(have.id); return; }
+  if (have) {
     have.count = (have.count || 1) + 1;
     save(); closeModal('add-modal'); renderKeller();
     showToast(t('barcode_added', { n: have.count }));
@@ -26959,7 +26966,7 @@ async function scanBarcodeForWine0() {
   const tok = formToken;
   let auto = false;
   // schon einmal erfasst (Wunschliste, früher getrunken)? Dann kennt die App die Flasche auch ohne Datenbank
-  const old = !recId && [...wishes, ...drunkWines].reverse().find(x => x.ean === ean);
+  const old = !recId && [...wishes, ...drunkWines].reverse().find(x => sameEan(x.ean, ean));
   if (old) {
     [['name', old.name], ['year', old.year], ['region', old.region], ['country', old.country], ['grape', old.grape]].forEach(([k, v]) => { const el = document.getElementById('f-' + k); if (v && el && !el.value) el.value = v; });
     if (VALID_TYPES.includes(old.type)) document.getElementById('f-type').value = old.type;
