@@ -560,6 +560,8 @@ a.wine-type-grape { cursor: pointer; padding: 4px; margin: -4px; }
 .star-btn.active { color: var(--gold); }
 .star-btn:active { transform: scale(1.3); }
 .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+/* "Was passt heute?": mit mehreren Treffern wird das Fenster länger als der Bildschirm, die Knöpfe bleiben unten sichtbar */
+#tonight-modal .btn-row { position: sticky; bottom: -24px; margin-bottom: -24px; padding: 10px 0 24px; background: #1e1620; }
 .btn-primary {
   flex: 1;
   padding: 8px;
