@@ -26031,8 +26031,8 @@ const KIND_PHOTO_I18N = {
 Object.keys(KIND_PHOTO_I18N).forEach(l => { if (I18N[l]) I18N[l].kind_photo = KIND_PHOTO_I18N[l]; });
 // Schalter im Setup: nach dem Etikett-Scan Preis und Bild suchen
 const AUTO_LOOKUP_I18N = {
-  de: ['Nach dem Etikett-Scan Preis, Bild und Perfect Serve ergänzen', 'Bis zu zwei zusätzliche KI-Aufrufe je Scan'],
-  en: ['Add price, picture and perfect serve after a label scan', 'Up to two extra AI calls per scan'],
+  de: ['Nach dem Scan Preis, Bild und Perfect Serve ergänzen', 'Bis zu zwei zusätzliche KI-Aufrufe je Scan'],
+  en: ['Add price, picture and perfect serve after a scan', 'Up to two extra AI calls per scan'],
   es: ['Añadir precio, imagen y servicio perfecto tras escanear', 'Hasta dos llamadas de IA más por escaneo'],
   sv: ['Fyll i pris, bild och Perfect Serve efter skanning', 'Upp till två extra AI-anrop per skanning'],
   da: ['Tilføj pris, billede og Perfect Serve efter scanning', 'Op til to ekstra AI-kald pr. scanning'],
@@ -26051,10 +26051,10 @@ const AUTO_LOOKUP_I18N = {
   nl: ['Na het scannen prijs, afbeelding en Perfect Serve aanvullen', 'Tot twee extra AI-aanroepen per scan'],
   el: ['Προσθήκη τιμής, εικόνας και Perfect Serve μετά τη σάρωση', 'Έως δύο επιπλέον κλήσεις AI ανά σάρωση'],
   uk: ['Після сканування додати ціну, фото й ідеальну подачу', 'До двох додаткових запитів до ШІ на скан'],
-  ja: ['ラベルのスキャン後に価格・画像・パーフェクトサーブを追加', 'スキャンごとにAI呼び出しが最大2回増えます'],
-  ko: ['라벨 스캔 후 가격·사진·퍼펙트 서브 추가', '스캔마다 AI 호출이 최대 2회 추가됩니다'],
-  zh: ['扫描酒标后补充价格、图片和完美饮法', '每次扫描最多多两次 AI 调用'],
-  hi: ['लेबल स्कैन के बाद कीमत, तस्वीर और परफ़ेक्ट सर्व जोड़ें', 'हर स्कैन पर अधिकतम दो अतिरिक्त AI कॉल']
+  ja: ['スキャン後に価格・画像・パーフェクトサーブを追加', 'スキャンごとにAI呼び出しが最大2回増えます'],
+  ko: ['스캔 후 가격·사진·퍼펙트 서브 추가', '스캔마다 AI 호출이 최대 2회 추가됩니다'],
+  zh: ['扫描后补充价格、图片和完美饮法', '每次扫描最多多两次 AI 调用'],
+  hi: ['स्कैन के बाद कीमत, तस्वीर और परफ़ेक्ट सर्व जोड़ें', 'हर स्कैन पर अधिकतम दो अतिरिक्त AI कॉल']
 };
 Object.keys(AUTO_LOOKUP_I18N).forEach(l => { if (I18N[l]) { I18N[l].auto_lookup = AUTO_LOOKUP_I18N[l][0]; I18N[l].auto_lookup_desc = AUTO_LOOKUP_I18N[l][1]; } });
 document.getElementById('auto-lookup').checked = !settings.noAutoLookup;
@@ -26659,7 +26659,7 @@ async function autoServeAfterScan(tok) {
 }
 // Nach dem Etikett-Scan Preis, Bild und fehlende Angaben nachschlagen (abschaltbar, ein weiterer KI-Aufruf).
 // Ist die Rückseite noch angeboten, merkt sich die App die nachgeschlagenen Werte: ein Foto der Rückseite darf sie ersetzen.
-async function autoLookupAfterScan() {
+async function autoLookupAfterScan(typeUnknown) {
   const g = id => document.getElementById(id), tok = formToken;
   const name = g('f-name').value.trim(), year = g('f-year').value.trim();
   if (settings.noAutoLookup || !name || g('f-price').value) return;
@@ -26670,6 +26670,7 @@ async function autoLookupAfterScan() {
   try {
     const info = await lookupWineData(name, year);
     if (tok !== formToken || !info) return;
+    if (typeUnknown && TYPES.includes(info.type) && info.type !== 'alle') g('f-type').value = info.type;
     const empty = ['f-region', 'f-country', 'f-grape', 'f-age', 'f-abv', 'f-cask', 'f-temp-from', 'f-temp-to'].filter(id => g(id).value === '');
     setIfEmpty('f-region', info.region); setIfEmpty('f-country', info.land); setIfEmpty('f-grape', info.grape);
     setIfEmpty('f-age', info.age); setIfEmpty('f-abv', info.abv); setIfEmpty('f-cask', info.cask);
@@ -26828,6 +26829,7 @@ async function scanBarcodeForWine0() {
   }
   document.getElementById('f-ean').value = ean;   // wird mit dem Wein gespeichert: beim nächsten Scan kennt die App die Flasche
   const tok = formToken;
+  let auto = false;
   beginSingleProgress(t('barcode_looking'));
   try {
     const resp = await fetch(SCAN_PROXY_URL + '/barcode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ean }) });
@@ -26845,11 +26847,16 @@ async function scanBarcodeForWine0() {
     const ym = /\b(19[5-9]\d|20[0-4]\d)\b/.exec(d.name || '');
     if (ym && !document.getElementById('f-year').value) document.getElementById('f-year').value = ym[1];
     showToast(t('barcode_found', { name }));
-    if (document.getElementById('f-year').value) maybeAutoLookup();
-    else { showToast(t('barcode_year')); document.getElementById('f-year').focus(); }
+    auto = !settings.noAutoLookup && hasAiConsent() && !(isNativeApp() && aiOutOfCredits);
+    if (!auto) {
+      if (document.getElementById('f-year').value) maybeAutoLookup();
+      else { showToast(t('barcode_year')); document.getElementById('f-year').focus(); }
+    }
   } catch (e) {
     showToast(t('barcode_error'));
   } finally { endSingleProgress(); }
+  // Wie nach dem Etikett-Scan: nachschlagen (auch den Typ, den der Barcode nicht liefert), danach Perfect Serve
+  if (auto && tok === formToken) autoLookupAfterScan(true).then(() => autoServeAfterScan(tok));
 }
 
 async function handleLocationScan(e) {
