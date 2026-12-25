@@ -1722,6 +1722,16 @@ input[type="file"] { display: none; }
 
 <div id="scan-overlay"><div id="scan-hint"></div><div id="scan-reader"></div><button id="scan-cancel" class="btn-secondary" data-i18n="btn_cancel">Abbrechen</button></div>
 
+<div class="modal-overlay" id="add-choose-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2 data-i18n="m_add_title">Whiskey hinzufügen</h2>
+    <button class="scan-btn" onclick="addChoose('label')" data-i18n="m_scan">📷  Etikett scannen (KI)</button>
+    <button class="scan-btn" onclick="addChoose('code')" style="margin-top:8px"><span data-i18n="m_barcode">🔖  Barcode scannen</span> / QR</button>
+    <button class="scan-btn" onclick="addChoose('hand')" style="margin-top:8px">✍️  <span data-i18n="add_manual">Von Hand eingeben</span></button>
+    <div class="btn-row" style="margin-top:14px"><button type="button" class="btn-secondary" onclick="closeModal('add-choose-modal')" data-i18n="btn_cancel">Abbrechen</button></div>
+  </div>
+</div>
 <div class="modal-overlay" id="add-modal">
   <div class="modal">
     <div class="modal-handle"></div>
@@ -24455,6 +24465,17 @@ async function tonightAsk() {
   }
   go.disabled = false;
 }
+// Auswahl beim "+": [Knopf "von Hand", Text der Einstellung "An"]
+Object.entries({
+  de: ['Von Hand eingeben', 'An – Auswahl beim +'], en: ['Enter by hand', 'On – choice with the +'], us: ['Enter by hand', 'On – choice with the +'],
+  es: ['Introducir a mano', 'Sí – elegir al pulsar +'], sv: ['Fyll i för hand', 'På – val vid +'], da: ['Udfyld i hånden', 'Til – valg ved +'],
+  fi: ['Syötä käsin', 'Päällä – valinta +-painikkeesta'], ru: ['Ввести вручную', 'Вкл. – выбор при нажатии +'], it: ['Inserisci a mano', 'Sì – scelta con il +'],
+  fr: ['Saisir à la main', 'Oui – choix avec le +'], pl: ['Wpisz ręcznie', 'Wł. – wybór po +'], hu: ['Beírás kézzel', 'Be – választás a + gombbal'],
+  cs: ['Zadat ručně', 'Zapnuto – výběr přes +'], sk: ['Zadať ručne', 'Zapnuté – výber cez +'], ro: ['Introdu manual', 'Da – alegere la +'],
+  hr: ['Unesi ručno', 'Uključeno – izbor uz +'], pt: ['Introduzir à mão', 'Sim – escolha ao tocar +'], no: ['Fyll inn for hånd', 'På – valg ved +'],
+  nl: ['Handmatig invoeren', 'Aan – keuze bij de +'], el: ['Εισαγωγή με το χέρι', 'Ναι – επιλογή με το +'], uk: ['Ввести вручну', 'Увімк. – вибір при натисканні +'],
+  ja: ['手で入力', 'オン – ＋で選択'], ko: ['직접 입력', '켬 – +에서 선택'], zh: ['手动输入', '开 – 点 + 时选择'], hi: ['हाथ से भरें', 'चालू – + पर विकल्प']
+}).forEach(([l, [manual, on]]) => { if (I18N[l]) Object.assign(I18N[l], { add_manual: manual, scanadd_on: on }); });
 const baseLang = () => (settings.lang === 'us' ? 'en' : (settings.lang || 'de'));   // Sprache für Tabellen, die es nur je Sprache (nicht je Region) gibt
 
 function t(key, vars) {
@@ -26346,10 +26367,17 @@ function askFillForAddedBottle(w) {
   w.opened = cleanOpened((w.opened || []).concat([{ at: new Date().toISOString(), left: Math.round(size * v / 10) / 10 }]), w.count || 1, size);
   save(); renderKeller();
 }
-// "+": Formular öffnen und, wenn im Setup eingestellt (Standard), im selben Tipp die Etikett-Kamera starten; Abbrechen führt ins Formular
+// "+": wenn im Setup eingestellt (Standard), erst fragen: Etikett, Barcode/QR oder von Hand
 function fabAdd() {
+  if (settings.scanAdd !== false) document.getElementById('add-choose-modal').classList.add('show');
+  else openAddModal();
+}
+// läuft direkt im Tipp auf den Knopf, sonst lässt iOS die Kamera nicht öffnen
+function addChoose(how) {
+  closeModal('add-choose-modal');
   openAddModal();
-  if (settings.scanAdd !== false) { const c = document.getElementById('camera-input'); if (c) c.click(); }
+  if (how === 'label') document.getElementById('camera-input').click();
+  else if (how === 'code') scanBarcodeForWine();
 }
 function openAddModal() {
   showBarcodeMiss(false);
@@ -26890,16 +26918,27 @@ async function scanBarcodeForWine0() {
   showFormEan();
   const tok = formToken;
   let auto = false;
+  // schon einmal erfasst (Wunschliste, früher getrunken)? Dann kennt die App die Flasche auch ohne Datenbank
+  const old = !recId && [...wishes, ...drunkWines].reverse().find(x => x.ean === ean);
+  if (old) {
+    [['name', old.name], ['year', old.year], ['region', old.region], ['country', old.country], ['grape', old.grape]].forEach(([k, v]) => { const el = document.getElementById('f-' + k); if (v && el && !el.value) el.value = v; });
+    if (VALID_TYPES.includes(old.type)) document.getElementById('f-type').value = old.type;
+    showToast(t('barcode_found', { name: old.name }));
+    autoLookupAfterScan(true).then(() => autoServeAfterScan(tok));
+    return;
+  }
+  // beim Bearbeiten ist die Flasche bekannt: eine Nummer, die nicht in der Datenbank steht, wird einfach zugeordnet
+  const unknown = () => { if (recId) showToast(t('sc_assign_done', { name: document.getElementById('f-name').value })); else showBarcodeMiss(true); };
   beginSingleProgress(t('barcode_looking'));
   try {
     const resp = await fetch(SCAN_PROXY_URL + '/barcode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ean }) });
     if (!resp.ok) throw new Error('http ' + resp.status);
     const d = await resp.json();
     if (tok !== formToken) return;
-    if (!d.found) { showBarcodeMiss(true); return; }
+    if (!d.found) { unknown(); return; }
     const bk = barcodeKind(d);
     if (bk === 'no') { eanField.value = prevEan; showFormEan(); onlyWhiskeyAlert(); return; }
-    if (bk === 'unsure') { showBarcodeMiss(true); showToast(t('kind_photo')); return; }   // das Etikettfoto entscheidet, der Barcode bleibt für die Flasche erhalten
+    if (bk === 'unsure') { unknown(); if (!recId) showToast(t('kind_photo')); return; }   // das Etikettfoto entscheidet, der Barcode bleibt für die Flasche erhalten
     // Whiskey: Server-Filter 'notWine' und Stil-Vermutung (für Gin gedacht) werden ignoriert
     let name = d.name || d.brand || '';
     if (d.brand && d.name && !d.name.toLowerCase().includes(d.brand.toLowerCase())) name = d.brand + ' – ' + d.name;
