@@ -951,6 +951,12 @@ a.wine-type-grape { cursor: pointer; padding: 4px; margin: -4px; }
 .export-info .title { font-size: 15px; font-weight: 500; color: var(--text); }
 .export-info .desc { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-top: 2px; }
 /* ── TOAST ── */
+.undo-bar { position: fixed; left: 50%; bottom: 204px; transform: translateX(-50%) translateY(20px); max-width: calc(100% - 32px); background: #2e2a20; border: 1px solid var(--gold); color: var(--gold-light); border-radius: 22px; padding: 6px 6px 6px 16px; font-size: 13px; display: flex; align-items: center; gap: 12px; opacity: 0; pointer-events: none; transition: all .3s; z-index: 510; white-space: nowrap; }
+.undo-bar.show { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+.undo-bar button { background: var(--gold); color: #1a1408; border: 0; border-radius: 16px; padding: 8px 14px; font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit; }
+.undo-chip { position: fixed; left: 16px; bottom: 84px; width: 42px; height: 42px; border-radius: 50%; background: #2e2a20; border: 1px solid var(--gold); color: var(--gold-light); font-size: 22px; line-height: 1; padding: 0; display: none; align-items: center; justify-content: center; z-index: 100; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+.undo-chip.show { display: flex; }
+.undo-chip:active { transform: scale(.92); }
 .toast {
   position: fixed;
   bottom: 100px;
@@ -1143,6 +1149,8 @@ input[type="file"] { display: none; }
 
 <!-- TOAST -->
 <div class="toast" id="toast"></div>
+<div class="undo-bar" id="undo-bar" role="status"><span id="undo-bar-txt"></span><button type="button" onclick="undoLast()" data-i18n="undo_btn">Rückgängig</button></div>
+<button type="button" class="undo-chip" id="undo-chip" onclick="undoLast()" aria-label="Rückgängig">↶</button>
 
 <!-- CAMERA INPUT -->
 <input type="file" id="camera-input" accept="image/*" capture="environment" onchange="handleScan(event)">
@@ -2560,10 +2568,180 @@ let histFilterType = 'alle';
 let histFilterOcc = 'alle';
 
 modRememberAll();
-function save() { modStamp('wines', wines); const ok = safeSet(STORE_KEY, JSON.stringify(wines)); touchData(); if (ok) photoGC(); }   // ohne gelungenes Speichern keine Fotos aufräumen
-function saveWishes() { modStamp('wishes', wishes); safeSet(WISH_KEY, JSON.stringify(wishes)); touchData(); }
-function saveDrunk() { modStamp('drunk', drunkWines); safeSet(DRUNK_KEY, JSON.stringify(drunkWines)); touchData(); }
+function save() { modStamp('wines', wines); const s = JSON.stringify(wines); undoNote('wines', s); const ok = safeSet(STORE_KEY, s); touchData(); if (ok) photoGCSoon(); }   // ohne gelungenes Speichern keine Fotos aufräumen
+function saveWishes() { modStamp('wishes', wishes); const s = JSON.stringify(wishes); undoNote('wishes', s); safeSet(WISH_KEY, s); touchData(); }
+function saveDrunk() { modStamp('drunk', drunkWines); const s = JSON.stringify(drunkWines); undoNote('drunk', s); safeSet(DRUNK_KEY, s); touchData(); }
 function saveSettings() { safeSet(SETTINGS_KEY, JSON.stringify(settings)); }
+
+// ═══════════════════════════════════════
+// RÜCKGÄNGIG (10 Minuten): jede wichtige Änderung am Bestand (Flasche entfernt oder getrunken, Wunsch oder Probe gelöscht,
+// Flaschenzahl oder Lagerplatz geändert) merkt sich den Vorzustand der betroffenen Einträge (kein Gesamtabbild),
+// darum bleiben spätere Änderungen an anderen Flaschen erhalten. Nur im Speicher, nicht in der Cloud.
+// ═══════════════════════════════════════
+var UNDO_MS = 600000, UNDO_MAX = 12, UNDO_BAR_MS = 8000;
+var undoStack = [], undoPending = null, undoBusy = false, undoBarTimer = null, undoExpTimer = null, photoGCTimer = null;
+var UNDO_COLL = {
+  wines: { key: STORE_KEY, get: function () { return wines; }, set: function (v) { wines = v; } },
+  wishes: { key: WISH_KEY, get: function () { return wishes; }, set: function (v) { wishes = v; } },
+  drunk: { key: DRUNK_KEY, get: function () { return drunkWines; }, set: function (v) { drunkWines = v; } },
+  tastings: { key: TASTING_KEY, get: function () { return tastings; }, set: function (v) { tastings = v; } }
+};
+// Aufgerufen von den Speicherfunktionen VOR dem Schreiben: der bisherige Speicherstand ist der Vorzustand
+function undoNote(name, post) {
+  if (undoBusy) return;
+  try {
+    if (!undoPending) { undoPending = {}; setTimeout(undoFlush, 0); }
+    if (!undoPending[name]) { const pre = localStorage.getItem(UNDO_COLL[name].key); undoPending[name] = { pre: pre == null ? '[]' : pre, post: post }; }
+    else undoPending[name].post = post;
+  } catch (e) { /* Rückgängig ist ein Zusatz */ }
+}
+function undoDiff(pre, post) {
+  if (!Array.isArray(pre) || !Array.isArray(post)) return null;
+  const pm = new Map(), qm = new Set(), d = { add: [], del: [], mod: [] };
+  pre.forEach(function (x, i) { if (x && x.id) pm.set(x.id, { o: x, i: i }); });
+  post.forEach(function (x) { if (x && x.id) qm.add(x.id); });
+  pm.forEach(function (v, id) { if (!qm.has(id)) d.del.push({ o: v.o, i: v.i }); });
+  post.forEach(function (x) {
+    if (!x || !x.id) return;
+    const q = pm.get(x.id);
+    if (!q) d.add.push(x.id);
+    else if (modJson(q.o) !== modJson(x)) d.mod.push({ o: q.o, n: x });
+  });
+  return (d.add.length || d.del.length || d.mod.length) ? d : null;
+}
+// Was für eine Änderung war das? null = unwichtig (Bearbeiten im Formular, Hintergrund-Aktualisierung), wird nicht gemerkt
+function undoKind(P) {
+  const has = function (n, k) { return P[n] && P[n][k].length; };
+  if (has('drunk', 'add')) return 'drunk';
+  // leere Probe-Entwürfe räumt die App selbst weg: das ist keine Löschung, die man zurückholen will
+  if (has('tastings', 'del') && P.tastings.del.some(function (x) { return (x.o.wines || []).length || x.o.title; })) return 'tasting';
+  if (has('wines', 'del')) return 'removed';
+  if (has('wishes', 'del') && !P.wines) return 'wish';
+  const m = P.wines ? P.wines.mod : [];
+  if (m.some(function (x) { return (x.n.count || 1) < (x.o.count || 1); })) return 'count';
+  if (m.length >= 3) return 'bulk';
+  if (m.some(function (x) { return JSON.stringify(x.n.placements) !== JSON.stringify(x.o.placements); })) return 'move';
+  return null;
+}
+function undoFlush() {
+  const p = undoPending; undoPending = null;
+  if (!p) return;
+  try {
+    const parts = {};
+    let any = false;
+    Object.keys(p).forEach(function (name) {
+      if (p[name].pre === p[name].post) return;
+      const d = undoDiff(JSON.parse(p[name].pre), JSON.parse(p[name].post));
+      if (d) { parts[name] = d; any = true; }
+    });
+    const kind = any && undoKind(parts);
+    if (!kind) return;
+    if (parts.wines) parts.wines.mod = parts.wines.mod.map(function (x) { return { o: x.o }; });
+    undoStack.push({ ts: Date.now(), kind: kind, parts: parts });
+    undoUi();
+    if (kind !== 'move') undoBarShow(kind);
+  } catch (err) { /* Rückgängig ist ein Zusatz */ }
+}
+function undoPrune() {
+  const lim = Date.now() - UNDO_MS, n0 = undoStack.length;
+  undoStack = undoStack.filter(function (e) { return e.ts > lim; }).slice(-UNDO_MAX);
+  return undoStack.length !== n0;
+}
+function undoClear() {
+  undoStack = []; undoPending = null;
+  const bar = document.getElementById('undo-bar'); if (bar) bar.classList.remove('show');
+  undoUi(); photoGCSoon();
+}
+// Fotos von Einträgen, die noch zurückgeholt werden können, dürfen noch nicht gelöscht werden
+function undoHeldPhotos() {
+  const s = new Set();
+  undoStack.forEach(function (e) {
+    Object.keys(e.parts).forEach(function (n) {
+      e.parts[n].del.concat(e.parts[n].mod).forEach(function (x) { if (x.o.photo) s.add(x.o.photo); if (x.o.tphoto) s.add(x.o.tphoto); });
+    });
+  });
+  return s;
+}
+function photoGCSoon() { clearTimeout(photoGCTimer); photoGCTimer = setTimeout(photoGC, 50); }
+function undoUi() {
+  if (undoPrune()) photoGCSoon();
+  clearTimeout(undoExpTimer);
+  const chip = document.getElementById('undo-chip'); if (!chip) return;
+  const top = undoStack[undoStack.length - 1];
+  chip.classList.toggle('show', !!top);
+  if (top) {
+    const txt = t('undo_btn') + ': ' + t('undo_' + top.kind);
+    chip.title = txt; chip.setAttribute('aria-label', txt);
+    undoExpTimer = setTimeout(undoUi, Math.max(1000, undoStack[0].ts + UNDO_MS - Date.now() + 200));
+  }
+}
+function undoBarShow(kind) {
+  const bar = document.getElementById('undo-bar'); if (!bar) return;
+  document.getElementById('undo-bar-txt').textContent = t('undo_' + kind);
+  bar.classList.add('show');
+  clearTimeout(undoBarTimer);
+  undoBarTimer = setTimeout(function () { bar.classList.remove('show'); }, UNDO_BAR_MS);
+}
+// Den letzten gemerkten Schritt zurücknehmen (Knopf in der Leiste und der runde Knopf unten links; mehrfach tippen geht weiter zurück)
+function undoLast() {
+  undoPrune();
+  const bar = document.getElementById('undo-bar'); if (bar) bar.classList.remove('show');
+  const e = undoStack.pop();
+  if (e) { try { undoApply(e); showToast(t('undo_done')); } catch (err) { undoStack.push(e); } }
+  undoUi();
+}
+function undoApply(e) {
+  const out = {}, gones = [], touched = new Set();
+  const clone = function (o) { return JSON.parse(JSON.stringify(o)); };
+  Object.keys(e.parts).forEach(function (name) {
+    const part = e.parts[name];
+    let list = UNDO_COLL[name].get().slice();
+    part.mod.forEach(function (m) { const i = list.findIndex(function (x) { return x.id === m.o.id; }); if (i >= 0) { list[i] = clone(m.o); touched.add(m.o.id); } });
+    if (part.add.length) {
+      const rm = new Set(part.add);
+      list = list.filter(function (x) { return !rm.has(x.id); });
+      part.add.forEach(function (id) { gones.push([name, id]); });
+    }
+    part.del.slice().sort(function (a, b) { return a.i - b.i; }).forEach(function (d) {
+      if (list.some(function (x) { return x.id === d.o.id; })) return;
+      list.splice(Math.min(d.i, list.length), 0, clone(d.o));
+      touched.add(d.o.id);
+      revive(name, d.o.id);   // Löschvermerk aufheben, auch für die anderen Geräte
+    });
+    out[name] = list;
+  });
+  // Lagerplätze: ein Fach, das inzwischen anders belegt ist, bleibt so; die Flasche gilt dann als "nicht eingelagert"
+  if (out.wines) {
+    const occ = new Map(), key = function (x) { return x.rack + '|' + x.e + '|' + x.p; };
+    out.wines.forEach(function (w) { if (!touched.has(w.id)) (w.placements || []).forEach(function (x) { occ.set(key(x), (occ.get(key(x)) || 0) + 1); }); });
+    out.wines.forEach(function (w) {
+      if (!touched.has(w.id) || !(w.placements || []).length) return;
+      const keep = w.placements.filter(function (x) {
+        const k = key(x), n = occ.get(k) || 0;
+        if (n >= rackCap(rackById(x.rack), x.e)) return false;
+        occ.set(k, n + 1); return true;
+      });
+      if (keep.length !== w.placements.length) setPlacements(w, keep);
+    });
+  }
+  undoBusy = true;
+  try {
+    Object.keys(out).forEach(function (name) { UNDO_COLL[name].set(out[name]); });
+    gones.forEach(function (g) { markGone(g[0], g[1]); });
+    if (out.wines) save();
+    if (out.wishes) saveWishes();
+    if (out.drunk) saveDrunk();
+    if (out.tastings) saveTastings();
+  } finally { undoBusy = false; }
+  try { rerenderActive(); if (lvlSheetOpen()) renderLevelSheet(); } catch (err) {}
+}
+// Cloud-Stand oder Import ersetzt die Daten von außen: dann passen die gemerkten Schritte nicht mehr.
+// Vergleich ohne Zeitstempel und unabhängig von der Reihenfolge der Felder (nach dem Bereinigen kann sie eine andere sein)
+function undoSig() {
+  return JSON.stringify([wines, wishes, drunkWines, tastings], (k, v) => k === 'mod' ? undefined : (v && typeof v === 'object' && !Array.isArray(v)) ? Object.fromEntries(Object.keys(v).sort().map(x => [x, v[x]])) : v);
+}
+function undoSigStart() { return undoStack.length ? undoSig() : null; }
+function undoSigEnd(s0) { if (s0 !== null && s0 !== undoSig()) undoClear(); }
 
 // Daten-Zeitstempel: bei jeder inhaltlichen Änderung neu setzen (nie rückwärts, auch bei falscher Geräteuhr) + (falls Cloud) abgleichen
 function touchData() {
@@ -2617,7 +2795,7 @@ function persistAll() {
 // Cloud-Stand übernehmen (ersetzt die lokalen Daten); alles wird vorher bereinigt
 function applyData(d) {
   if (!d || typeof d !== 'object') return;
-  const oldW = wines, oldD = drunkWines;
+  const oldW = wines, oldD = drunkWines, us0 = undoSigStart();
   wines = keepLocalPhotos(oldW, cleanWines(d.wines)); wishes = cleanWishes(d.wishes); drunkWines = keepLocalPhotos(oldD, cleanDrunk(d.drunkWines));
   if (Array.isArray(d.tastings)) tastings = cleanTastings(d.tastings);   // ältere Geräte schicken keine Proben mit: dann bleiben die lokalen erhalten
   settings.cellars = cleanCellars(d.cellars);
@@ -2629,6 +2807,7 @@ function applyData(d) {
   persistAll();
   modRememberAll();
   adoptPrefs(d.prefs);
+  undoSigEnd(us0);
 }
 // Cloud-Stand mit den lokalen Daten zusammenführen: Vereinigung nach id, bei gleicher id gewinnt die zuletzt geänderte Version (ohne Zeitangabe: die lokale)
 function mergeById(local, remote) {
@@ -2647,6 +2826,7 @@ function keepLocalPhotos(local, next) {
 }
 function mergeData(d) {
   if (!d || typeof d !== 'object') return;
+  const us0 = undoSigStart();
   wines = keepLocalPhotos(wines, mergeById(wines, cleanWines(d.wines)));
   wishes = mergeById(wishes, cleanWishes(d.wishes));
   drunkWines = keepLocalPhotos(drunkWines, mergeById(drunkWines, cleanDrunk(d.drunkWines)));
@@ -2664,6 +2844,7 @@ function mergeData(d) {
   mergeGone(d.gone); dropAllGone();   // gelöscht bleibt gelöscht
   persistAll();
   modRememberAll();
+  undoSigEnd(us0);
 }
 // ── Löschvermerke ──
 function goneMap(kind) { const g = settings.gone || (settings.gone = {}); return g[kind] || (g[kind] = {}); }
@@ -2676,7 +2857,7 @@ function markGone(kind, id) {
 function cleanGone(o) {
   const out = {};
   if (!o || typeof o !== 'object' || Array.isArray(o)) return out;
-  ['wines', 'wishes', 'tastings', 'recipes', 'winesOn', 'wishesOn', 'tastingsOn', 'recipesOn', 'rackOff', 'rackOn', 'favOff', 'favOn', 'herbOff', 'herbOn'].forEach(kind => {
+  ['wines', 'wishes', 'tastings', 'recipes', 'winesOn', 'wishesOn', 'tastingsOn', 'recipesOn', 'drunk', 'drunkOn', 'rackOff', 'rackOn', 'favOff', 'favOn', 'herbOff', 'herbOn'].forEach(kind => {
     const m = o[kind]; if (!m || typeof m !== 'object' || Array.isArray(m)) return;
     Object.keys(m).forEach(id => { const v = Number(m[id]); if (ID_RE.test(id) && Number.isFinite(v) && v > 0) (out[kind] = out[kind] || {})[id] = v; });
   });
@@ -2692,7 +2873,7 @@ function dropGone(kind, list) { const g = settings.gone || {}, m = g[kind], on =
 function revive(kind, id) { if (((settings.gone || {})[kind] || {})[id]) markGone(kind + 'On', id); }
 // Ein Stand wird ausdrücklich zurückgeholt (Version, Sicherung): alles darin gilt wieder als vorhanden, auch auf den anderen Geräten
 function reviveAll(d) {
-  [['wines', d.wines], ['wishes', d.wishes], ['tastings', d.tastings], ['recipes', d.recipes]].forEach(([k, arr]) => { if (Array.isArray(arr)) arr.forEach(x => { if (x && x.id) revive(k, x.id); }); });
+  [['wines', d.wines], ['wishes', d.wishes], ['tastings', d.tastings], ['recipes', d.recipes], ['drunk', d.drunkWines]].forEach(([k, arr]) => { if (Array.isArray(arr)) arr.forEach(x => { if (x && x.id) revive(k, x.id); }); });
   (Array.isArray(d.racks) ? d.racks : []).forEach(r => { if (r && r.id) markOnOff('rack', r.id, true); });
   (Array.isArray(d.favRecipes) ? d.favRecipes : []).forEach(id => markOnOff('fav', id, true));
   (Array.isArray(d.herbs) ? d.herbs : []).forEach(id => markOnOff('herb', id, true));
@@ -2701,7 +2882,7 @@ function reviveAll(d) {
 function goneNow(prefix, id) { const g = settings.gone || {}; return ((g[prefix + 'Off'] || {})[id] || 0) > ((g[prefix + 'On'] || {})[id] || 0); }
 function markOnOff(prefix, id, on) { markGone(prefix + (on ? 'On' : 'Off'), id); }
 function dropAllGone() {
-  wines = dropGone('wines', wines); wishes = dropGone('wishes', wishes); tastings = dropGone('tastings', tastings);
+  wines = dropGone('wines', wines); wishes = dropGone('wishes', wishes); tastings = dropGone('tastings', tastings); drunkWines = dropGone('drunk', drunkWines);
   settings.recipes = dropGone('recipes', settings.recipes || []);
   settings.racks = (settings.racks || []).filter(r => !goneNow('rack', r.id));
   settings.favRecipes = (settings.favRecipes || []).filter(id => !goneNow('fav', id));
@@ -3219,6 +3400,7 @@ function photoGC() {
   drunkWines.forEach(d => { if (d.tphoto) used.add(d.tphoto); });
   Object.keys(tasteCur).forEach(p => { const c = tasteCur[p]; if (c) { if (c.id) used.add(c.id); if (c.orig) used.add(c.orig); } });
   if (formPhotoPending) used.add(formPhotoPending);
+  undoHeldPhotos().forEach(id => used.add(id));
   [...photoCache.keys()].forEach(id => { if (!used.has(id)) photoDel(id); });
 }
 // ── Mehrere Fotos auf einmal: nacheinander einer Flasche zuordnen (Vorschlag: Name der Datei passt zum Flaschennamen) ──
@@ -24477,7 +24659,34 @@ Object.entries({
   nl: ['Handmatig invoeren', 'Aan – keuze bij de +'], el: ['Εισαγωγή με το χέρι', 'Ναι – επιλογή με το +'], uk: ['Ввести вручну', 'Увімк. – вибір при натисканні +'],
   ja: ['手で入力', 'オン – ＋で選択'], ko: ['직접 입력', '켬 – +에서 선택'], zh: ['手动输入', '开 – 点 + 时选择'], hi: ['हाथ से भरें', 'चालू – + पर विकल्प']
 }).forEach(([l, [manual, on]]) => { if (I18N[l]) Object.assign(I18N[l], { add_manual: manual, scanadd_on: on }); });
-const baseLang = () => (settings.lang === 'us' ? 'en' : (settings.lang || 'de'));   // Sprache für Tabellen, die es nur je Sprache (nicht je Region) gibt
+// Texte für "Rückgängig": [Knopf, erledigt, getrunken, entfernt, Wunsch, Probe, verschoben, Anzahl, mehrere]
+Object.entries({
+  de: ["Rückgängig","Rückgängig gemacht","Flasche getrunken","Flasche entfernt","Wunsch entfernt","Probe gelöscht","Flasche verschoben","Flaschenzahl geändert","Mehrere Flaschen geändert"],
+  en: ["Undo","Undone","Bottle drunk","Bottle removed","Wish removed","Tasting deleted","Bottle moved","Bottle count changed","Several bottles changed"],
+  es: ["Deshacer","Deshecho","Botella bebida","Botella eliminada","Deseo eliminado","Cata eliminada","Botella movida","Nº de botellas modificado","Varias botellas modificadas"],
+  sv: ["Ångra","Ångrat","Flaska urdrucken","Flaska borttagen","Önskning borttagen","Provning raderad","Flaska flyttad","Antal flaskor ändrat","Flera flaskor ändrade"],
+  da: ["Fortryd","Fortrudt","Flaske drukket","Flaske fjernet","Ønske fjernet","Smagning slettet","Flaske flyttet","Antal flasker ændret","Flere flasker ændret"],
+  fi: ["Kumoa","Kumottu","Pullo juotu","Pullo poistettu","Toive poistettu","Maistelu poistettu","Pullo siirretty","Pullomäärä muutettu","Useita pulloja muutettu"],
+  ru: ["Отменить","Отменено","Бутылка выпита","Бутылка удалена","Желание удалено","Дегустация удалена","Бутылка перемещена","Число бутылок изменено","Несколько бутылок изменено"],
+  it: ["Annulla","Annullato","Bottiglia bevuta","Bottiglia rimossa","Desiderio rimosso","Degustazione eliminata","Bottiglia spostata","Numero bottiglie modificato","Più bottiglie modificate"],
+  fr: ["Annuler","Annulé","Bouteille bue","Bouteille supprimée","Souhait supprimé","Dégustation supprimée","Bouteille déplacée","Nombre de bouteilles modifié","Plusieurs bouteilles modifiées"],
+  pl: ["Cofnij","Cofnięto","Butelka wypita","Butelka usunięta","Życzenie usunięte","Degustacja usunięta","Butelka przeniesiona","Zmieniono liczbę butelek","Zmieniono kilka butelek"],
+  hu: ["Visszavonás","Visszavonva","Palack megiva","Palack eltávolítva","Kívánság eltávolítva","Kóstoló törölve","Palack áthelyezve","Palackszám módosítva","Több palack módosítva"],
+  cs: ["Zpět","Vráceno zpět","Láhev vypita","Láhev odebrána","Přání odebráno","Degustace smazána","Láhev přesunuta","Počet lahví změněn","Změněno více lahví"],
+  sk: ["Späť","Vrátené späť","Fľaša vypitá","Fľaša odstránená","Želanie odstránené","Degustácia zmazaná","Fľaša presunutá","Počet fliaš zmenený","Zmenených viac fliaš"],
+  ro: ["Anulează","Anulat","Sticlă băută","Sticlă eliminată","Dorință eliminată","Degustare ștearsă","Sticlă mutată","Număr de sticle modificat","Mai multe sticle modificate"],
+  hr: ["Poništi","Poništeno","Boca popijena","Boca uklonjena","Želja uklonjena","Kušanje izbrisano","Boca premještena","Broj boca promijenjen","Više boca promijenjeno"],
+  pt: ["Anular","Anulado","Garrafa bebida","Garrafa removida","Desejo removido","Prova eliminada","Garrafa movida","Número de garrafas alterado","Várias garrafas alteradas"],
+  no: ["Angre","Angret","Flaske drukket","Flaske fjernet","Ønske fjernet","Smaking slettet","Flaske flyttet","Antall flasker endret","Flere flasker endret"],
+  nl: ["Ongedaan maken","Ongedaan gemaakt","Fles gedronken","Fles verwijderd","Wens verwijderd","Proeverij verwijderd","Fles verplaatst","Aantal flessen gewijzigd","Meerdere flessen gewijzigd"],
+  el: ["Αναίρεση","Αναιρέθηκε","Το μπουκάλι καταναλώθηκε","Το μπουκάλι αφαιρέθηκε","Η επιθυμία αφαιρέθηκε","Η γευσιγνωσία διαγράφηκε","Το μπουκάλι μετακινήθηκε","Ο αριθμός μπουκαλιών άλλαξε","Πολλά μπουκάλια άλλαξαν"],
+  uk: ["Скасувати","Скасовано","Пляшку випито","Пляшку видалено","Бажання видалено","Дегустацію видалено","Пляшку переміщено","Кількість пляшок змінено","Кілька пляшок змінено"],
+  ja: ["元に戻す","元に戻しました","ボトルを飲みました","ボトルを削除しました","ウィッシュを削除しました","テイスティングを削除しました","ボトルを移動しました","ボトル数を変更しました","複数のボトルを変更しました"],
+  ko: ["실행 취소","실행 취소됨","병을 마셨어요","병 삭제됨","위시 삭제됨","시음회 삭제됨","병 이동됨","병 수 변경됨","여러 병 변경됨"],
+  zh: ["撤销","已撤销","已喝完一瓶","已移除酒瓶","已移除心愿","已删除品鉴会","已移动酒瓶","已更改瓶数","已更改多个酒瓶"],
+  hi: ["पूर्ववत करें","पूर्ववत किया गया","बोतल पी ली गई","बोतल हटाई गई","विश हटाई गई","टेस्टिंग हटाई गई","बोतल स्थानांतरित की गई","बोतलों की संख्या बदली गई","कई बोतलें बदली गईं"]
+}).forEach(([l, v]) => { if (I18N[l]) ['btn', 'done', 'drunk', 'removed', 'wish', 'tasting', 'move', 'count', 'bulk'].forEach((k, i) => { I18N[l]['undo_' + k] = v[i]; }); });
+const baseLang = () =>(settings.lang === 'us' ? 'en' : (settings.lang || 'de'));   // Sprache für Tabellen, die es nur je Sprache (nicht je Region) gibt
 
 function t(key, vars) {
   let s = (I18N[settings.lang] && I18N[settings.lang][key]) ?? (I18N.en && I18N.en[key]) ?? I18N.de[key] ?? key;
@@ -24901,7 +25110,7 @@ function goProbe() {
 }
 // ── Weinproben (lokal; Online-Teilnahme ist im Datenmodell vorbereitet: guests[].src, tasting.online, tastMergeRatings) ──
 var tastView = { mode: 'list', id: null, guest: null, pickQ: '' }, tastSaveTimer = null;
-function saveTastings() { modStamp('tastings', tastings); safeSet(TASTING_KEY, JSON.stringify(tastings)); touchData(); }
+function saveTastings() { modStamp('tastings', tastings); const s = JSON.stringify(tastings); undoNote('tastings', s); safeSet(TASTING_KEY, s); touchData(); }
 function tastSaveSoon() { clearTimeout(tastSaveTimer); tastSaveTimer = setTimeout(saveTastings, 400); }
 function tastById(id) { return tastings.find(x => x.id === id); }
 function tastNewId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
@@ -29104,7 +29313,7 @@ function importBackupData(data) {
       const hasLocalNow = !!(wines.length || wishes.length || drunkWines.length || tastings.length || (settings.recipes || []).length || settings.racks.length),cloudNote = (settings.storage === 'cloud' && settings.syncCode) ? '\n\n' + t('import_cloud_note') : '';
       if (hasLocalNow && !confirm(t('import_replace_confirm', { cur: wines.length, n: nw ? nw.length : wines.length }) + cloudNote)) return false;
       if (!hasLocalNow && cloudNote && !confirm(t('import_cloud_note'))) return false;
-      reviveAll({ wines: nw, wishes: nwish, tastings: data.tastings, recipes: data.recipes });   // Importiertes gilt wieder als vorhanden, auch auf anderen Geräten
+      reviveAll({ wines: nw, wishes: nwish, tastings: data.tastings, recipes: data.recipes, drunkWines: nd });   // Importiertes gilt wieder als vorhanden, auch auf anderen Geräten
       if (nw) { wines = nw; save(); restorePhotos(data.photos, nw).then(() => { try { rerenderActive(); } catch (e) {} }); }
       if (nwish) { wishes = nwish; saveWishes(); }
       if (Array.isArray(data.tastings)) { tastings = cleanTastings(data.tastings); saveTastings(); }
@@ -29114,7 +29323,8 @@ function importBackupData(data) {
       if (Array.isArray(data.recipes)) { settings.recipes = cleanRecipes(data.recipes); }
       if (Array.isArray(data.favRecipes)) { settings.favRecipes = cleanIdList(data.favRecipes); settings.favRecipes.forEach(id => markOnOff('fav', id, true)); }
       if (Array.isArray(data.herbs)) { settings.herbs = cleanIdList(data.herbs); settings.herbs.forEach(id => markOnOff('herb', id, true)); }
-      saveRecipesData();
+      undoClear();   // ein Import ersetzt alles: nichts davon ist "rückgängig" zu machen
+saveRecipesData();
       if (typeof data.owner === 'string') { settings.owner = cleanStr(data.owner, 60); saveSettings(); }
       renderKeller();
       showToast(t('toast_import_ok'));
@@ -29258,7 +29468,7 @@ syncOnLoad();
 // Beim Zurückkehren in die App (Handy aus dem Hintergrund) mit der Cloud abgleichen, damit kein veralteter Stand hochgeladen wird
 let lastVisSync = Date.now();
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') bakCheck();
+  if (document.visibilityState === 'visible') { bakCheck(); undoUi(); }
   if (document.visibilityState === 'visible' && Date.now() - lastVisSync > 20000) { lastVisSync = Date.now(); syncNow(true); recoverPurchases(); }
 });
 /* ═══════════════════════════════════════
