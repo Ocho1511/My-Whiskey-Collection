@@ -70,7 +70,7 @@
 <!-- ───────────────── 2 ───────────────── -->
 <h2 id="add">2. Whiskey hinzufügen</h2>
 
-<p>In der Sammlung auf <kbd>+</kbd> tippen. Du hast mehrere Wege, einen Whiskey anzulegen – sie lassen sich kombinieren.</p>
+<p>In der Sammlung auf <kbd>+</kbd> tippen. Du hast mehrere Wege, einen Whiskey anzulegen – sie lassen sich kombinieren. Die App fragt dann, wie du die Flasche anlegen willst: <em>Etikett scannen (KI)</em>, <em>Barcode scannen / QR</em> oder <em>Von Hand eingeben</em>. Ist im Setup <em>Beim Hinzufügen direkt scannen</em> ausgeschaltet, öffnet sich gleich das Formular.</p>
 <h3>a) Von Hand</h3>
 <p>Fülle die Felder aus: <strong>Name / Destillerie, Jahr, Flaschen, Whiskey-Typ, Region (z. B. Speyside, Islay, Kentucky), Land, Destillerie, Alter (Jahre), ABV (%), Fass, Lagerplatz, Trinktemperatur, Preis, Bewertung, Notiz</strong>. Nur der Name ist Pflicht. Mit <em>Speichern</em> wird der Whiskey angelegt.</p>
 <ul>
@@ -83,6 +83,7 @@
 <p><strong>Rückseite scannen:</strong> Fehlen nach dem Scan noch Destillerie, Region, Land, Alkoholgehalt oder Fass, bietet die App unter dem Scan-Knopf <em>📷 Rückseite scannen</em> an. Die KI wertet dann beide Seiten zusammen aus und ergänzt nur leere Felder; was schon da ist oder was du selbst geändert hast, bleibt. In der iPhone-App kostet die Rückseite innerhalb von 9 Minuten kein weiteres KI-Guthaben. Brauchst du sie nicht, tippe auf <em>Nicht nötig</em>.</p>
 <h3>c) Barcode scannen</h3>
 <p>Tippe auf <em>Barcode scannen</em> und halte den Strichcode der Flasche in den Rahmen. Die App sucht die Nummer in einer freien Produktdatenbank (kostenlos, ohne KI-Guthaben) und trägt, falls gefunden, <strong>Name, Hersteller und Whiskey-Typ</strong> ein. Das Jahr ergänzt sie aus dem Namen oder fragt danach.</p>
+<p>Auch QR-Codes lassen sich scannen, wenn sie die Artikelnummer enthalten (GS1-Link). Ein QR-Code, der nur auf eine Website führt, enthält keine Nummer – dann fotografiere das Etikett. Eine Flasche, die die App schon kennt (auch von der Wunschliste oder bereits ausgetrunken), erkennt sie ohne die Produktdatenbank. Beim Bearbeiten eines Whiskeys ordnet der Scan ihm einfach die Nummer zu.</p>
 <ul>
 <li>Ist die Flasche schon in der Sammlung, fragt die App: „Noch eine Flasche hinzufügen?“ – so zählst du beim Nachkaufen einfach hoch.</li>
 <li>Ist der Barcode <strong>nicht</strong> in der Datenbank (bei kleineren Destillerien häufig), erscheint ein Hinweis mit dem Knopf <em>Etikett scannen (KI)</em>. Die Nummer wird trotzdem am Whiskey gespeichert, damit die Flasche beim nächsten Scan sofort erkannt wird.</li>
@@ -168,7 +169,7 @@
 
 <p>Das <em>+</em> führt dich in wenigen Schritten durch das Hinzufügen einer Flasche.</p>
 <ul>
-<li><strong>Scan beim +:</strong> Nach dem Antippen von <em>+</em> startet direkt die Kamera für den Etikett-Scan. Brichst du ab, bleibst du im Formular und trägst von Hand ein. Wer lieber immer von Hand einträgt, schaltet das unter <em>Setup → Beim Hinzufügen direkt scannen</em> aus.</li>
+<li><strong>Auswahl beim +:</strong> Nach dem Antippen von <em>+</em> fragt die App, wie du die Flasche anlegen willst: <em>Etikett scannen (KI)</em>, <em>Barcode scannen / QR</em> oder <em>Von Hand eingeben</em>. Brichst du den Scan ab, bleibst du im Formular und trägst von Hand ein. Wer lieber immer direkt ins Formular will, schaltet <em>Setup → Beim Hinzufügen direkt scannen</em> aus.</li>
 <li><strong>Füllstand (Pflicht):</strong> Das Feld steht auf 1 (voll). Gib 0,5 für halb voll oder 0,25 für ein Viertel ein, auch Prozent wie 50 sind möglich. Mit <em>Return</em> oder <em>OK ›</em> geht es weiter.</li>
 <li><strong>Lagerplatz (freiwillig):</strong> Regal, Ebene und Platz sind mit dem zuletzt vergebenen Platz vorbelegt. Du kannst sie ändern. Auf einen Platz passen beliebig viele Flaschen. Du kannst auch ohne Lagerplatz speichern (Regalauswahl leer lassen) und die Flasche später einräumen. Regale legst du unter <em>Setup</em> an.</li>
 <li><strong>Weiter von Feld zu Feld:</strong> Nach dem Füllstand springt der Cursor zum Regal, dann zur Ebene, dann zum Platz und zuletzt zum Knopf <em>Speichern</em>. Gespeichert wird erst mit deinem Tipp.</li>
@@ -296,7 +297,7 @@
 <li><strong>Währung:</strong> €, $, £, CHF, A$, C$, SEK, NOK, DKK, PLN, HUF, CZK, RON, RUB, UAH, JPY, CNY, KRW, INR.</li>
 <li><strong>Sprache:</strong> 25 Sprachvarianten, darunter Deutsch, English, English (US) und viele weitere. <strong>Die Währung wechselt automatisch mit</strong> (Schwedisch → Kronen, Englisch (US) → US-$, Englisch (UK) → £). Ein Beispiel: Beim Wechsel nach Schwedisch stellt die App auf SEK um und fragt, ob alle Preise <strong>zum aktuellen Tageskurs der Europäischen Zentralbank umgerechnet</strong> werden sollen („OK“) oder nur die Bezeichnung wechseln soll („Abbrechen“). Für RUB und UAH gibt es keine Kurse. Du kannst die Währung jederzeit von Hand ändern.</li>
 <li><strong>Konfetti &amp; Sound beim Trinken:</strong> beides, nur Konfetti oder aus.</li>
-<li><strong>Beim Hinzufügen direkt scannen:</strong> <em>An</em> (die Kamera startet mit dem +) oder <em>Aus</em> (Formular von Hand ausfüllen).</li>
+<li><strong>Beim Hinzufügen direkt scannen:</strong> <em>An – Auswahl beim +</em> (Etikett scannen, Barcode / QR oder von Hand) oder <em>Aus</em> (das Formular öffnet sich direkt).</li>
 <li><strong>🖼️ Mehrere Fotos zuordnen:</strong> Wähle mehrere Bilder aus der Mediathek oder aus Dateien und ordne sie nacheinander deinen Flaschen zu.</li>
 <li><strong>Schriftart:</strong> zehn Schriften zur Auswahl.</li>
 <li><strong>Temperatureinheit:</strong> °C oder °F (Englisch (US) setzt °F automatisch).</li>

@@ -70,7 +70,7 @@
 <!-- ───────────────── 2 ───────────────── -->
 <h2 id="add">2. Whisky hozzáadása</h2>
 
-<p>Koppints a <kbd>+</kbd> gombra a gyűjteményben. Többféleképpen is hozzáadhatsz egy whiskyt – ezek kombinálhatók.</p>
+<p>Koppints a <kbd>+</kbd> gombra a gyűjteményben. Többféleképpen is hozzáadhatsz egy whiskyt – ezek kombinálhatók. Az alkalmazás ekkor megkérdezi, hogyan szeretnéd hozzáadni az üveget: <em>Címke beolvasása (MI)</em>, <em>Vonalkód beolvasása / QR</em> vagy <em>Beírás kézzel</em>. Ha a Beállításokban az <em>Azonnali szkennelés hozzáadáskor</em> ki van kapcsolva, közvetlenül az űrlap nyílik meg.</p>
 <h3>a) Kézzel</h3>
 <p>Töltsd ki a mezőket: <strong>Név / Lepárló, Év, Palackok, Whisky típusa, Régió (pl. Speyside, Islay, Kentucky), Ország, Lepárló, Kor (év), ABV %, Hordó, Tárolóhely, felszolgálási hőmérséklet, Perfect serve, Ár, Értékelés, Megjegyzés</strong>. Csak a név kötelező. A <em>Mentés</em> létrehozza a whiskyt. Hogy mit érdemes egy whiskyhez adni és miben tálald, azt a Perfect serve blokk mutatja (<a href="#serve">8. fejezet</a>).</p>
 <ul>
@@ -83,6 +83,7 @@
 <p><strong>Hátoldal beolvasása:</strong> ha a beolvasás után még hiányzik a lepárló, a régió, az ország, az alkoholtartalom vagy a hordó, az alkalmazás a beolvasás gomb alatt felajánlja a <em>📷 Hátoldal beolvasása</em> lehetőséget. Az MI ekkor a két oldalt együtt értékeli ki, és csak az üres mezőket tölti ki; ami már megvan, vagy amit te módosítottál, megmarad. Az iPhone-alkalmazásban a hátoldal 9 percen belül nem használ fel újabb MI-kreditet. Ha nincs rá szükséged, koppints a <em>Nem szükséges</em> gombra.</p>
 <h3>c) Vonalkód beolvasása</h3>
 <p>Koppints a <em>Vonalkód beolvasása</em> gombra, és tartsd az üveg vonalkódját a keretbe. Az alkalmazás egy ingyenes termékadatbázisban megkeresi a számot (költség és MI-kredit nélkül), és ha megtalálja, kitölti a <strong>nevet, a gyártót és a whisky típusát</strong>. Az évet a névből egészíti ki, vagy rákérdez.</p>
+<p>QR-kódok is beolvashatók, ha tartalmazzák a cikkszámot (GS1-link). A csak weboldalra mutató QR-kódban nincs szám – ilyenkor fotózd le a címkét. Az alkalmazás által már ismert üveget (a kívánságlistáról vagy egy már elfogyottat is) a termékadatbázis nélkül is felismeri. Whisky szerkesztésekor a beolvasás egyszerűen hozzárendeli a számot.</p>
 <ul>
 <li>Ha az üveg már szerepel a gyűjteményben, az alkalmazás megkérdezi: „Hozzáadsz még egy palackot?” – gyors módja annak, hogy növeld a darabszámot, ha többet vásárolsz.</li>
 <li>Ha a vonalkód <strong>nincs</strong> az adatbázisban (kisebb lepárlóknál gyakori), megjelenik egy tipp a <em>Címke beolvasása (MI)</em> gombbal. A szám ettől még elmentődik a whiskyvel, így legközelebb az üveget azonnal felismeri.</li>
@@ -157,7 +158,7 @@
 
 <p>A <em>+</em> néhány lépésben végigvezet egy palack hozzáadásán.</p>
 <ul>
-<li><strong>Szkennelés a +-szal:</strong> A <em>+</em> megérintése után a kamera azonnal elindul a címke szkenneléséhez. Ha megszakítod, az űrlapon maradsz, és kézzel adod meg az adatokat. Ha inkább mindig kézzel írnál be mindent, kapcsold ki itt: <em>Beállítások → Azonnali szkennelés hozzáadáskor</em>.</li>
+<li><strong>Választás a + gombbal:</strong> A <em>+</em> megérintése után az alkalmazás megkérdezi, hogyan szeretnéd hozzáadni az üveget: <em>Címke beolvasása (MI)</em>, <em>Vonalkód beolvasása / QR</em> vagy <em>Beírás kézzel</em>. Ha megszakítod a beolvasást, az űrlapon maradsz, és kézzel adod meg az adatokat. Ha inkább rögtön az űrlapra lépnél, kapcsold ki: <em>Beállítások → Azonnali szkennelés hozzáadáskor</em>.</li>
 <li><strong>Töltöttségi szint (kötelező):</strong> A mező értéke 1 (tele). Írj be 0,5-öt félig teli palackhoz vagy 0,25-öt negyedhez; százalék, például 50, szintén megadható. A folytatáshoz nyomd meg a <em>Return</em> gombot vagy az <em>OK ›</em> gombot.</li>
 <li><strong>Tárolóhely (nem kötelező):</strong> A polc, a szint és a hely előre ki van töltve az utoljára használt hellyel. Megváltoztathatod őket. Egy helyre tetszőleges számú palack elfér. Hely nélkül is menthetsz (hagyd üresen a polcválasztást), és a palackot később is elhelyezheted. Polcot itt hozhatsz létre: <em>Beállítások</em>.</li>
 <li><strong>Mezőről mezőre:</strong> A töltöttségi szint után a kurzor a polcra ugrik, majd a szintre, a helyre, végül a <em>Mentés</em> gombra. Addig semmi nem mentődik, amíg meg nem érinted.</li>
@@ -307,7 +308,7 @@
 <li><strong>Konfetti és hang ivásnál:</strong> mindkettő, csak konfetti, vagy kikapcsolva.</li>
 <li><strong>Betűtípus:</strong> tíz betűtípus közül választhatsz.</li>
 <li><strong>Hőmérséklet-mértékegység:</strong> °C vagy °F (az angol (US) automatikusan °F-ot állít be).</li>
-<li><strong>Azonnali szkennelés hozzáadáskor:</strong> bekapcsolva a kamera a +-ra indul; kikapcsolva kézzel töltöd ki az űrlapot.</li>
+<li><strong>Azonnali szkennelés hozzáadáskor:</strong> <em>Be – választás a + gombbal</em> (címke, vonalkód / QR vagy kézzel); kikapcsolva közvetlenül az űrlap nyílik meg.</li>
 <li><strong>🖼️ Több fotó hozzárendelése:</strong> válassz több képet a fotók vagy a fájlok közül, és sorban rendeld őket a palackjaidhoz.</li>
 </ul>
 <h3>Tárolás helye</h3>

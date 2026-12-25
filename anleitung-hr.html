@@ -70,7 +70,7 @@
 <!-- ───────────────── 2 ───────────────── -->
 <h2 id="add">2. Dodavanje viskija</h2>
 
-<p>Dodirnite <kbd>+</kbd> u kolekciji. Viski možete dodati na nekoliko načina – mogu se kombinirati.</p>
+<p>Dodirnite <kbd>+</kbd> u kolekciji. Viski možete dodati na nekoliko načina – mogu se kombinirati. Aplikacija zatim pita kako želite dodati bocu: <em>Skeniraj etiketu (UI)</em>, <em>Skeniraj barkod / QR</em> ili <em>Unesi ručno</em>. Ako je u Postavkama isključeno <em>Skeniraj odmah pri dodavanju</em>, obrazac se otvara izravno.</p>
 <h3>a) Ručno</h3>
 <p>Ispunite polja: <strong>Naziv / Destilerija, Godina, Boce, Vrsta viskija, Regija (npr. Speyside, Islay, Kentucky), Zemlja, Destilerija, Starost (godine), ABV %, Bačva, Mjesto pohrane, temperatura posluživanja, Cijena, Ocjena, Bilješka</strong>. Obavezan je samo naziv. <em>Spremi</em> stvara viski.</p>
 <ul>
@@ -83,6 +83,7 @@
 <p><strong>Skeniranje poleđine:</strong> ako nakon skeniranja još nedostaju destilerija, regija, zemlja, postotak alkohola ili bačva, aplikacija ispod gumba za skeniranje nudi <em>📷 Skeniraj poleđinu</em>. UI tada zajedno obrađuje obje strane i dopunjuje samo prazna polja; ono što već postoji ili što ste sami promijenili ostaje. U aplikaciji za iPhone poleđina unutar 9 minuta ne troši dodatni AI kredit. Ako vam ne treba, dodirnite <em>Nije potrebno</em>.</p>
 <h3>c) Skeniraj barkod</h3>
 <p>Dodirnite <em>Skeniraj barkod</em> i držite barkod boce unutar okvira. Aplikacija traži broj u besplatnoj bazi proizvoda (bez troška, bez UI kredita) i, ako ga pronađe, popunjava <strong>naziv, proizvođača i vrstu viskija</strong>. Godinu nadopunjuje iz naziva ili je traži.</p>
+<p>Mogu se skenirati i QR kodovi ako sadrže broj artikla (GS1 poveznica). QR kod koji vodi samo na web-stranicu nema broj – tada fotografirajte etiketu. Bocu koju aplikacija već poznaje (i s popisa želja ili već popijenu) prepoznaje bez baze proizvoda. Kad uređujete viski, skeniranje mu jednostavno dodjeljuje broj.</p>
 <ul>
 <li>Ako je boca već u kolekciji, aplikacija pita „Dodati još jednu bocu?” – brz način za povećanje broja kad kupite više.</li>
 <li>Ako barkoda <strong>nema</strong> u bazi (često kod manjih destilerija), pojavljuje se savjet s gumbom <em>Skeniraj etiketu (UI)</em>. Broj se ipak sprema uz viski pa se boca sljedeći put odmah prepoznaje.</li>
@@ -164,7 +165,7 @@
 
 <p><em>+</em> te kroz nekoliko koraka vodi pri dodavanju boce.</p>
 <ul>
-<li><strong>Skeniranje s +:</strong> Nakon što dodirneš <em>+</em>, kamera se odmah pokreće za skeniranje etikete. Ako odustaneš, ostaješ u obrascu i podatke upisuješ ručno. Ako uvijek želiš upisivati ručno, isključi to u <em>Postavke → Skeniraj odmah pri dodavanju</em>.</li>
+<li><strong>Izbor uz +:</strong> Nakon što dodirneš <em>+</em>, aplikacija pita kako želiš dodati bocu: <em>Skeniraj etiketu (UI)</em>, <em>Skeniraj barkod / QR</em> ili <em>Unesi ručno</em>. Ako odustaneš od skeniranja, ostaješ u obrascu i podatke upisuješ ručno. Ako želiš izravno na obrazac, isključi <em>Postavke → Skeniraj odmah pri dodavanju</em>.</li>
 <li><strong>Razina punjenja (obavezno):</strong> Polje je postavljeno na 1 (puna). Upiši 0,5 za pola ili 0,25 za četvrtinu; rade i postoci poput 50. Pritisni <em>Enter</em> ili <em>OK ›</em> za nastavak.</li>
 <li><strong>Mjesto pohrane (neobavezno):</strong> Polica, razina i mjesto unaprijed su ispunjeni zadnjim korištenim mjestom. Možeš ih promijeniti. Na jedno mjesto stane bilo koji broj boca. Možeš spremiti i bez mjesta (ostavi izbor police prazan) i bocu posložiti kasnije. Police stvaraš u <em>Postavke</em>.</li>
 <li><strong>Od polja do polja:</strong> Nakon razine punjenja kursor skače na policu, zatim na razinu, zatim na mjesto i na kraju na gumb <em>Spremi</em>. Ništa se ne sprema dok ga ne dodirneš.</li>
@@ -287,7 +288,7 @@
 <li><strong>Konfeti i zvuk pri pijenju:</strong> oboje, samo konfeti ili isključeno.</li>
 <li><strong>Font:</strong> na izbor je deset fontova.</li>
 <li><strong>Jedinica temperature:</strong> °C ili °F (engleski (US) automatski postavlja °F).</li>
-<li><strong>Skeniraj odmah pri dodavanju:</strong> uključeno – kamera se pokreće s +; isključeno – obrazac ispunjavate ručno.</li>
+<li><strong>Skeniraj odmah pri dodavanju:</strong> <em>Uključeno – izbor uz +</em> (etiketa, barkod / QR ili ručno); isključeno – obrazac se otvara izravno.</li>
 <li><strong>🖼️ Dodijeli više fotografija:</strong> odaberite više slika iz fotografija ili datoteka i redom ih dodijelite svojim bocama.</li>
 </ul>
 <h3>Pohrana</h3>

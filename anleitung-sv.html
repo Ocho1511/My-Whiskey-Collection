@@ -70,7 +70,7 @@
 <!-- ───────────────── 2 ───────────────── -->
 <h2 id="add">2. Lägga till en whisky</h2>
 
-<p>Tryck på <kbd>+</kbd> i samlingen. Det finns flera sätt att lägga till en whisky – de kan kombineras.</p>
+<p>Tryck på <kbd>+</kbd> i samlingen. Det finns flera sätt att lägga till en whisky – de kan kombineras. Appen frågar då hur du vill lägga till flaskan: <em>Skanna etikett (AI)</em>, <em>Skanna streckkod / QR</em> eller <em>Fyll i för hand</em>. Om <em>Skanna direkt vid tillägg</em> är avstängt i Setup öppnas formuläret direkt.</p>
 <h3>a) För hand</h3>
 <p>Fyll i fälten: <strong>Namn, År, Flaskor, Whiskytyp, Region (t.ex. Speyside, Islay, Kentucky), Land, Destilleri, Ålder (år), ABV %, Fat, Lagringsplats, Serveringstemperatur, Pris, Betyg, Anteckning</strong>. Bara namnet är obligatoriskt. <em>Spara</em> skapar whiskyn. I samma formulär finns också blocket <strong>Perfect serve</strong> (<a href="#perfect">avsnitt 8</a>).</p>
 <ul>
@@ -83,6 +83,7 @@
 <p><strong>Skanna baksidan:</strong> Om destilleri, region, land, alkoholhalt eller fat fortfarande saknas efter skanningen erbjuder appen <em>📷 Skanna baksidan</em> under skanningsknappen. AI:n läser då båda sidorna tillsammans och fyller bara i tomma fält; det som redan finns eller som du själv har ändrat ligger kvar. I iPhone-appen kostar baksidan ingen ny AI-kredit inom 9 minuter. Behöver du den inte trycker du på <em>Behövs inte</em>.</p>
 <h3>c) Skanna streckkod</h3>
 <p>Tryck på <em>Skanna streckkod</em> och håll flaskans streckkod i ramen. Appen slår upp numret i en gratis produktdatabas (kostar inget, ingen AI-kredit) och fyller, om den hittas, i <strong>namn, producent och whiskytyp</strong>. Året kompletteras från namnet, annars frågar appen efter det.</p>
+<p>Även QR-koder kan skannas om de innehåller artikelnumret (GS1-länk). En QR-kod som bara leder till en webbplats har inget nummer – fotografera då etiketten. En flaska som appen redan känner till (även från önskelistan eller en som är urdrucken) känns igen utan produktdatabasen. När du redigerar en whisky kopplar skanningen helt enkelt numret till den.</p>
 <ul>
 <li>Om flaskan redan finns i samlingen frågar appen ”Lägg till en flaska till?” – ett snabbt sätt att räkna upp när du köper fler.</li>
 <li>Om streckkoden <strong>inte</strong> finns i databasen (vanligt för mindre destillerier) visas ett tips med knappen <em>Skanna etikett (AI)</em>. Numret sparas ändå tillsammans med whiskyn så att flaskan känns igen direkt nästa gång.</li>
@@ -159,7 +160,7 @@
 
 <p><em>+</em> guidar dig genom att lägga till en flaska i några steg.</p>
 <ul>
-<li><strong>Skanning med +:</strong> När du trycker på <em>+</em> startar kameran direkt för etikettskanning. Avbryter du stannar du kvar i formuläret och fyller i för hand. Vill du hellre alltid fylla i för hand stänger du av det under <em>Setup → Skanna direkt vid tillägg</em>.</li>
+<li><strong>Val vid +:</strong> När du trycker på <em>+</em> frågar appen hur du vill lägga till flaskan: <em>Skanna etikett (AI)</em>, <em>Skanna streckkod / QR</em> eller <em>Fyll i för hand</em>. Avbryter du skanningen stannar du kvar i formuläret och fyller i för hand. Vill du hellre komma direkt till formuläret stänger du av <em>Setup → Skanna direkt vid tillägg</em>.</li>
 <li><strong>Fyllnadsnivå (obligatoriskt):</strong> Fältet är satt till 1 (full). Ange 0,5 för halvfull eller 0,25 för en fjärdedel; procent som 50 fungerar också. Tryck på <em>Retur</em> eller <em>OK ›</em> för att fortsätta.</li>
 <li><strong>Förvaringsplats (valfritt):</strong> Hylla, nivå och plats är förifyllda med den plats du använde senast. Du kan ändra dem. Valfritt antal flaskor ryms på en plats. Du kan också spara utan plats (lämna hyllvalet tomt) och ställa in flaskan senare. Hyllor skapar du under <em>Setup</em>.</li>
 <li><strong>Från fält till fält:</strong> Efter fyllnadsnivån hoppar markören till hyllan, sedan nivån, sedan platsen och till sist knappen <em>Spara</em>. Inget sparas förrän du trycker på den.</li>
@@ -301,7 +302,7 @@
 <li><strong>Valuta:</strong> €, $, £, CHF, A$, C$, SEK, NOK, DKK, PLN, HUF, CZK, RON, RUB, UAH, JPY, CNY, KRW, INR.</li>
 <li><strong>Språk:</strong> 25 språkvarianter, bland annat tyska, engelska, engelska (USA) och många fler. <strong>Valutan byts automatiskt</strong> (svenska → krona, engelska (USA) → US $, engelska (UK) → £). Exempel: när du byter till svenska ändrar appen till SEK och frågar om den ska <strong>räkna om alla priser till dagens kurs från Europeiska centralbanken</strong> (”OK”) eller bara byta beteckningen (”Avbryt”). Det finns inga kurser för RUB och UAH. Du kan byta valuta för hand när som helst.</li>
 <li><strong>Konfetti &amp; ljud när du dricker:</strong> båda, bara konfetti eller av.</li>
-<li><strong>Skanna direkt vid tillägg:</strong> <em>På</em> (kameran startar med +) eller <em>Av</em> (fyll i formuläret för hand).</li>
+<li><strong>Skanna direkt vid tillägg:</strong> <em>På – val vid +</em> (etikett, streckkod / QR eller för hand) eller <em>Av</em> (formuläret öppnas direkt).</li>
 <li><strong>🖼️ Tilldela flera foton:</strong> välj flera bilder från ditt bibliotek eller Filer och tilldela dem till dina flaskor en i taget.</li>
 <li><strong>Teckensnitt:</strong> tio teckensnitt att välja mellan.</li>
 <li><strong>Temperaturenhet:</strong> °C eller °F (engelska (USA) ställer automatiskt in °F).</li>

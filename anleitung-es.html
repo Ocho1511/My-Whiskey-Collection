@@ -70,7 +70,7 @@
 <!-- ───────────────── 2 ───────────────── -->
 <h2 id="add">2. Añadir un whisky</h2>
 
-<p>Pulsa <kbd>+</kbd> en la colección. Hay varias formas de añadir un whisky; se pueden combinar.</p>
+<p>Pulsa <kbd>+</kbd> en la colección. Hay varias formas de añadir un whisky; se pueden combinar. La app pregunta entonces cómo quieres añadir la botella: <em>Escanear etiqueta (IA)</em>, <em>Escanear código de barras / QR</em> o <em>Introducir a mano</em>. Si <em>Escanear directamente al añadir</em> está desactivado en Ajustes, el formulario se abre directamente.</p>
 <h3>a) A mano</h3>
 <p>Rellena los campos: <strong>Nombre / Destilería, Año, Botellas, Tipo de whisky, Región (p. ej. Speyside, Islay, Kentucky), País, Destilería, Edad (años), ABV %, Barrica, Hueco de almacenamiento, Temperatura de servicio, Precio, Valoración, Nota</strong>. Solo el nombre es obligatorio. <em>Guardar</em> crea el whisky.</p>
 <ul>
@@ -83,6 +83,7 @@
 <p><strong>Escanear la contraetiqueta:</strong> Si tras el escaneo aún faltan la destilería, la región, el país, la graduación alcohólica o la barrica, la app ofrece <em>📷 Escanear contraetiqueta</em> debajo del botón de escaneo. La IA analiza entonces las dos caras juntas y solo completa los campos vacíos; lo que ya está o lo que has cambiado tú se mantiene. En la app para iPhone, la contraetiqueta no gasta otro crédito de IA si la escaneas en un plazo de 9 minutos. Si no la necesitas, pulsa <em>No hace falta</em>.</p>
 <h3>c) Escanear código de barras</h3>
 <p>Pulsa <em>Escanear código de barras</em> y coloca el código de barras de la botella dentro del marco. La app busca el número en una base de datos de productos gratuita (sin coste, sin crédito de IA) y, si lo encuentra, rellena <strong>nombre, productor y tipo de whisky</strong>. Completa el año a partir del nombre o te lo pregunta.</p>
+<p>También se pueden escanear códigos QR si contienen el número de artículo (enlace GS1). Un código QR que solo lleva a una web no tiene número: en ese caso, fotografía la etiqueta. Una botella que la app ya conoce (también de la lista de deseos o una ya terminada) se reconoce sin la base de datos de productos. Al editar un whisky, el escaneo simplemente le asigna el número.</p>
 <ul>
 <li>Si la botella ya está en la colección, la app pregunta “¿Añadir otra botella?”: una forma rápida de sumar cuando compras más.</li>
 <li>Si el código de barras <strong>no</strong> está en la base de datos (habitual en destilerías pequeñas), aparece un aviso con el botón <em>Escanear etiqueta (IA)</em>. El número se guarda igualmente con el whisky para que la botella se reconozca de inmediato la próxima vez.</li>
@@ -168,7 +169,7 @@
 
 <p>El <em>+</em> te guía en unos pocos pasos para añadir una botella.</p>
 <ul>
-<li><strong>Escaneo con el +:</strong> Al tocar <em>+</em>, la cámara se abre enseguida para escanear la etiqueta. Si cancelas, te quedas en el formulario y rellenas los datos a mano. Si prefieres rellenar siempre a mano, desactívalo en <em>Ajustes → Escanear directamente al añadir</em>.</li>
+<li><strong>Elegir con el +:</strong> Al tocar <em>+</em>, la app pregunta cómo quieres añadir la botella: <em>Escanear etiqueta (IA)</em>, <em>Escanear código de barras / QR</em> o <em>Introducir a mano</em>. Si cancelas el escaneo, te quedas en el formulario y rellenas los datos a mano. Si prefieres ir directamente al formulario, desactiva <em>Ajustes → Escanear directamente al añadir</em>.</li>
 <li><strong>Nivel de llenado (obligatorio):</strong> El campo está en 1 (llena). Introduce 0,5 para media botella o 0,25 para un cuarto; también valen porcentajes como 50. Pulsa <em>Intro</em> o <em>OK ›</em> para continuar.</li>
 <li><strong>Lugar de almacenamiento (opcional):</strong> Estante, nivel y hueco vienen rellenados con el último lugar que usaste. Puedes cambiarlos. En un hueco caben tantas botellas como quieras. También puedes guardar sin lugar (deja vacía la selección de estante) y colocar la botella más tarde. Los estantes se crean en <em>Ajustes</em>.</li>
 <li><strong>De campo en campo:</strong> Tras el nivel de llenado, el cursor salta al estante, luego al nivel, después al hueco y por último al botón <em>Guardar</em>. No se guarda nada hasta que lo toques.</li>
@@ -296,7 +297,7 @@
 <li><strong>Moneda:</strong> €, $, £, CHF, A$, C$, SEK, NOK, DKK, PLN, HUF, CZK, RON, RUB, UAH, JPY, CNY, KRW, INR.</li>
 <li><strong>Idioma:</strong> 25 variantes de idioma, entre ellas alemán, inglés, inglés (EE. UU.) y muchas más. <strong>La moneda cambia automáticamente</strong> (sueco → corona, inglés (EE. UU.) → US $, inglés (Reino Unido) → £). Ejemplo: al cambiar a sueco, la app cambia a SEK y pregunta si quieres <strong>convertir todos los precios al tipo de cambio actual del Banco Central Europeo</strong> (“OK”) o solo cambiar la etiqueta (“Cancelar”). No hay tipos para RUB ni UAH. Puedes cambiar la moneda a mano en cualquier momento.</li>
 <li><strong>Confeti y sonido al beber:</strong> ambos, solo confeti o desactivado.</li>
-<li><strong>Escanear directamente al añadir:</strong> <em>Sí</em> (la cámara se abre con el +) o <em>No</em> (rellenar el formulario a mano).</li>
+<li><strong>Escanear directamente al añadir:</strong> <em>Sí – elegir al pulsar +</em> (etiqueta, código de barras / QR o a mano) o <em>No</em> (el formulario se abre directamente).</li>
 <li><strong>🖼️ Asignar varias fotos:</strong> elige varias imágenes de tu fototeca o de Archivos y asígnalas a tus botellas una tras otra.</li>
 <li><strong>Fuente:</strong> diez fuentes a elegir.</li>
 <li><strong>Unidad de temperatura:</strong> °C o °F (inglés (EE. UU.) establece °F automáticamente).</li>

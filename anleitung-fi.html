@@ -70,7 +70,7 @@
 <!-- ───────────────── 2 ───────────────── -->
 <h2 id="add">2. Viskin lisääminen</h2>
 
-<p>Napauta <kbd>+</kbd> kokoelmassa. Viskin voi lisätä usealla tavalla – ne voi yhdistää.</p>
+<p>Napauta <kbd>+</kbd> kokoelmassa. Viskin voi lisätä usealla tavalla – ne voi yhdistää. Sovellus kysyy sitten, miten haluat lisätä pullon: <em>Skannaa etiketti (tekoäly)</em>, <em>Skannaa viivakoodi / QR</em> tai <em>Syötä käsin</em>. Jos asetus <em>Skannaa heti lisättäessä</em> on pois päältä, lomake avautuu suoraan.</p>
 <h3>a) Käsin</h3>
 <p>Täytä kentät: <strong>Nimi, Vuosi, Pulloja, Viskityyppi, Alue (esim. Speyside, Islay, Kentucky), Maa, Tislaamo, Ikä (vuotta), ABV %, Tynnyri, Säilytyspaikka, Tarjoilulämpötila, Hinta, Arvosana, Muistiinpano</strong>. Vain nimi on pakollinen. <em>Tallenna</em> luo viskin. Samassa lomakkeessa on myös <strong>Perfect serve</strong> -lohko (<a href="#perfect">luku 8</a>).</p>
 <ul>
@@ -83,6 +83,7 @@
 <p><strong>Takapuolen skannaus:</strong> Jos skannauksen jälkeen puuttuu vielä tislaamo, alue, maa, alkoholipitoisuus tai tynnyri, sovellus tarjoaa skannauspainikkeen alla toimintoa <em>📷 Skannaa takapuoli</em>. Tekoäly lukee silloin molemmat puolet yhdessä ja täydentää vain tyhjät kentät; jo täytetyt tai itse muuttamasi tiedot säilyvät. iPhone-sovelluksessa takapuoli ei kuluta uutta tekoälykrediittiä 9 minuutin sisällä. Jos et tarvitse sitä, napauta <em>Ei tarvita</em>.</p>
 <h3>c) Skannaa viivakoodi</h3>
 <p>Napauta <em>Skannaa viivakoodi</em> ja pidä pullon viivakoodi kehyksen sisällä. Sovellus hakee numeron ilmaisesta tuotetietokannasta (ei kustannuksia, ei tekoälykrediittiä) ja täyttää, jos tieto löytyy, <strong>nimen, valmistajan ja viskityypin</strong>. Vuoden se täydentää nimestä tai kysyy sitä.</p>
+<p>Myös QR-koodeja voi skannata, jos ne sisältävät tuotenumeron (GS1-linkki). Pelkälle verkkosivulle vievässä QR-koodissa ei ole numeroa – kuvaa silloin etiketti. Pullo, jonka sovellus jo tuntee (myös toivelistalta tai jo loppuun juotu), tunnistetaan ilman tuotetietokantaa. Kun muokkaat viskiä, skannaus vain liittää numeron siihen.</p>
 <ul>
 <li>Jos pullo on jo kokoelmassa, sovellus kysyy ”Lisätäänkö toinen pullo?” – nopea tapa kasvattaa määrää, kun ostat lisää.</li>
 <li>Jos viivakoodia <strong>ei</strong> löydy tietokannasta (tavallista pienille tislaamoille), näkyy vihje ja painike <em>Skannaa etiketti (tekoäly)</em>. Numero tallennetaan silti viskin mukana, jotta pullo tunnistetaan heti seuraavalla kerralla.</li>
@@ -159,7 +160,7 @@
 
 <p><em>+</em> opastaa sinut pullon lisäämiseen muutamassa vaiheessa.</p>
 <ul>
-<li><strong>Skannaus +-painikkeella:</strong> Kun napautat <em>+</em>, kamera käynnistyy heti etiketin skannausta varten. Jos keskeytät, jäät lomakkeelle ja täytät tiedot käsin. Jos haluat aina täyttää käsin, kytke tämä pois kohdasta <em>Asetukset → Skannaa heti lisättäessä</em>.</li>
+<li><strong>Valinta +-painikkeesta:</strong> Kun napautat <em>+</em>, sovellus kysyy, miten haluat lisätä pullon: <em>Skannaa etiketti (tekoäly)</em>, <em>Skannaa viivakoodi / QR</em> tai <em>Syötä käsin</em>. Jos keskeytät skannauksen, jäät lomakkeelle ja täytät tiedot käsin. Jos haluat suoraan lomakkeelle, kytke <em>Asetukset → Skannaa heti lisättäessä</em> pois.</li>
 <li><strong>Täyttötaso (pakollinen):</strong> Kentän arvo on 1 (täysi). Kirjoita 0,5 puolillaan olevalle tai 0,25 neljännekselle; myös prosentit, kuten 50, käyvät. Jatka painamalla <em>Enter</em> tai <em>OK ›</em>.</li>
 <li><strong>Säilytyspaikka (valinnainen):</strong> Hylly, taso ja paikka on esitäytetty viimeksi käyttämälläsi paikalla. Voit muuttaa niitä. Yhteen paikkaan mahtuu mikä tahansa määrä pulloja. Voit tallentaa myös ilman paikkaa (jätä hyllyvalinta tyhjäksi) ja hyllyttää pullon myöhemmin. Hyllyt luodaan kohdassa <em>Asetukset</em>.</li>
 <li><strong>Kentästä toiseen:</strong> Täyttötason jälkeen kohdistin siirtyy hyllyyn, sitten tasoon, sitten paikkaan ja lopuksi <em>Tallenna</em>-painikkeeseen. Mitään ei tallenneta, ennen kuin napautat sitä.</li>
@@ -301,7 +302,7 @@
 <li><strong>Valuutta:</strong> €, $, £, CHF, A$, C$, SEK, NOK, DKK, PLN, HUF, CZK, RON, RUB, UAH, JPY, CNY, KRW, INR.</li>
 <li><strong>Kieli:</strong> 25 kieliversiota, muun muassa saksa, englanti, englanti (USA) ja monia muita. <strong>Valuutta vaihtuu automaattisesti</strong> (ruotsi → kruunu, englanti (USA) → US $, englanti (UK) → £). Esimerkki: kun vaihdat ruotsiin, sovellus vaihtaa SEK:iin ja kysyy, <strong>muunnetaanko kaikki hinnat Euroopan keskuspankin tämän päivän kurssilla</strong> (”OK”) vai vaihdetaanko vain merkintä (”Peruuta”). RUB:lle ja UAH:lle ei ole kursseja. Voit vaihtaa valuutan käsin milloin tahansa.</li>
 <li><strong>Konfetti &amp; ääni juodessa:</strong> molemmat, vain konfetti tai pois.</li>
-<li><strong>Skannaa heti lisättäessä:</strong> <em>Päällä</em> (kamera käynnistyy +-painikkeesta) tai <em>Pois</em> (täytä lomake käsin).</li>
+<li><strong>Skannaa heti lisättäessä:</strong> <em>Päällä – valinta +-painikkeesta</em> (etiketti, viivakoodi / QR tai käsin) tai <em>Pois</em> (lomake avautuu suoraan).</li>
 <li><strong>🖼️ Liitä useita kuvia:</strong> valitse useita kuvia kirjastostasi tai Tiedostot-apista ja liitä ne pulloihisi yksi kerrallaan.</li>
 <li><strong>Fontti:</strong> kymmenen fonttia valittavana.</li>
 <li><strong>Lämpötilayksikkö:</strong> °C tai °F (englanti (USA) asettaa °F automaattisesti).</li>

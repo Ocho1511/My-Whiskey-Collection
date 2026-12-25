@@ -70,7 +70,7 @@
 <!-- ───────────────── 2 ───────────────── -->
 <h2 id="add">2. Pridanie whisky</h2>
 
-<p>V zbierke ťuknite na <kbd>+</kbd>. Whisky môžete pridať viacerými spôsobmi – dajú sa kombinovať.</p>
+<p>V zbierke ťuknite na <kbd>+</kbd>. Whisky môžete pridať viacerými spôsobmi – dajú sa kombinovať. Aplikácia sa potom opýta, ako chcete fľašu pridať: <em>Naskenovať etiketu (AI)</em>, <em>Naskenovať čiarový kód / QR</em> alebo <em>Zadať ručne</em>. Ak je v Nastaveniach voľba <em>Pri pridaní ihneď skenovať</em> vypnutá, otvorí sa rovno formulár.</p>
 <h3>a) Ručne</h3>
 <p>Vyplňte polia: <strong>Názov / Liehovar, Rok, Fľaše, Druh whisky, Región (napr. Speyside, Islay, Kentucky), Krajina, Liehovar, Vek (roky), ABV %, Sud, Miesto uloženia, teplota podávania, Cena, Hodnotenie, Poznámka</strong>. Povinný je iba názov. <em>Uložiť</em> whisky vytvorí.</p>
 <ul>
@@ -83,6 +83,7 @@
 <p><strong>Naskenovanie zadnej strany:</strong> ak po naskenovaní ešte chýba liehovar, región, krajina, obsah alkoholu alebo sud, aplikácia pod tlačidlom skenovania ponúkne <em>📷 Naskenovať zadnú stranu</em>. AI potom vyhodnotí obe strany spolu a doplní len prázdne polia; čo už je vyplnené alebo čo ste sami zmenili, zostane. V aplikácii pre iPhone zadná strana počas 9 minút nespotrebuje ďalší AI kredit. Ak ju nepotrebujete, ťuknite na <em>Netreba</em>.</p>
 <h3>c) Naskenovať čiarový kód</h3>
 <p>Ťuknite na <em>Naskenovať čiarový kód</em> a podržte čiarový kód fľaše v rámčeku. Aplikácia vyhľadá číslo v bezplatnej databáze produktov (bez nákladov, bez kreditu AI) a ak ho nájde, vyplní <strong>názov, výrobcu a druh whisky</strong>. Rok doplní z názvu alebo sa naň opýta.</p>
+<p>Naskenovať možno aj QR kódy, ak obsahujú číslo výrobku (odkaz GS1). QR kód, ktorý vedie len na web, žiadne číslo nemá – vtedy odfoťte etiketu. Fľašu, ktorú už aplikácia pozná (aj zo zoznamu želaní alebo už dopitú), spozná bez databázy produktov. Pri úprave whisky jej skenovanie jednoducho priradí číslo.</p>
 <ul>
 <li>Ak je fľaša už v zbierke, aplikácia sa opýta „Pridať ďalšiu fľašu?“ – rýchly spôsob, ako zvýšiť počet pri ďalšom nákupe.</li>
 <li>Ak čiarový kód v databáze <strong>nie je</strong> (časté pri menších liehovaroch), zobrazí sa nápoveda s tlačidlom <em>Naskenovať etiketu (AI)</em>. Číslo sa napriek tomu uloží k whisky, takže fľašu nabudúce spoznáme hneď.</li>
@@ -164,7 +165,7 @@
 
 <p>Tlačidlo <em>+</em> ťa prevedie pridaním fľaše v niekoľkých krokoch.</p>
 <ul>
-<li><strong>Skenovanie cez +:</strong> Po ťuknutí na <em>+</em> sa hneď spustí fotoaparát na skenovanie etikety. Ak zrušíš, zostaneš vo formulári a údaje zadáš ručne. Ak radšej vždy zadávaš ručne, vypni to v <em>Nastavenia → Pri pridaní ihneď skenovať</em>.</li>
+<li><strong>Výber cez +:</strong> Po ťuknutí na <em>+</em> sa aplikácia opýta, ako chceš fľašu pridať: <em>Naskenovať etiketu (AI)</em>, <em>Naskenovať čiarový kód / QR</em> alebo <em>Zadať ručne</em>. Ak skenovanie zrušíš, zostaneš vo formulári a údaje zadáš ručne. Ak chceš radšej rovno formulár, vypni <em>Nastavenia → Pri pridaní ihneď skenovať</em>.</li>
 <li><strong>Stav naplnenia (povinné):</strong> Pole je nastavené na 1 (plná). Zadaj 0,5 pre polovicu alebo 0,25 pre štvrtinu; fungujú aj percentá, napríklad 50. Pokračuj stlačením <em>Enter</em> alebo <em>OK ›</em>.</li>
 <li><strong>Miesto uloženia (nepovinné):</strong> Regál, úroveň a miesto sú predvyplnené naposledy použitým miestom. Môžeš ich zmeniť. Na jedno miesto sa zmestí ľubovoľný počet fliaš. Uložiť môžeš aj bez miesta (nechaj výber regálu prázdny) a fľašu zaradiť neskôr. Regály vytvoríš v <em>Nastavenia</em>.</li>
 <li><strong>Z poľa do poľa:</strong> Po stave naplnenia kurzor skočí na regál, potom na úroveň, potom na miesto a nakoniec na tlačidlo <em>Uložiť</em>. Nič sa neuloží, kým naň neklepneš.</li>
@@ -287,7 +288,7 @@
 <li><strong>Konfety a zvuk pri pití:</strong> oboje, len konfety, alebo vypnuté.</li>
 <li><strong>Písmo:</strong> na výber je desať písiem.</li>
 <li><strong>Jednotka teploty:</strong> °C alebo °F (angličtina (US) nastaví °F automaticky).</li>
-<li><strong>Pri pridaní ihneď skenovať:</strong> zapnuté – fotoaparát sa spustí tlačidlom +; vypnuté – formulár vyplníte ručne.</li>
+<li><strong>Pri pridaní ihneď skenovať:</strong> <em>Zapnuté – výber cez +</em> (etiketa, čiarový kód / QR alebo ručne); vypnuté – otvorí sa rovno formulár.</li>
 <li><strong>🖼️ Priradiť viac fotiek:</strong> vyberte niekoľko obrázkov z fotiek alebo súborov a postupne ich priraďte k svojim fľašiam.</li>
 </ul>
 <h3>Úložisko</h3>
