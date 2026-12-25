@@ -26620,6 +26620,8 @@ async function handleScanBack(e) {
   loading.textContent = t('scan_back_analyzing');
   loading.style.display = 'block';
   try {
+    // Strichcode parallel zur KI lesen: er landet auch dann im Feld, wenn die KI nichts findet
+    const codeP = eanFromPhoto(file).then(ean => sf.tok === formToken && scanPutEan(ean));
     const back = await imageToBase64(file, 1400);
     const free = !!sf.token && Date.now() - sf.t < 9 * 60 * 1000;   // das Folge-Token gilt 10 Minuten
     const resp = await aiFetch(AI_PROXY_URL, {
@@ -26629,7 +26631,7 @@ async function handleScanBack(e) {
         model: 'claude-sonnet-4-6',
         max_tokens: 900,
         followup: free ? 'use' : undefined,
-        system: scanSystem() + SCAN_BACK_HINT,
+        system: scanSystem() + SCAN_BACK_HINT + SCAN_EAN_HINT,
         messages: [{ role: 'user', content: [
           { type: 'text', text: 'Vorderseite:' },
           { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: sf.b64 } },
@@ -26643,7 +26645,9 @@ async function handleScanBack(e) {
     if (sf.tok !== formToken || scanFront !== sf) return;
     const text = data.content?.find(b => b.type === 'text')?.text || '{}';
     let info; try { info = JSON.parse(text.replace(/```json?|```/g, '')); } catch { info = {}; }
-    const n = scanBackMerge(sf, info);
+    let n = scanBackMerge(sf, info);
+    if (await codeP || scanPutEan(info.ean)) n++;
+    if (sf.tok !== formToken) return;
     scanBackHide();
     showToast(t(n ? 'scan_back_done' : 'scan_back_none'));
     fillFocus();
@@ -26706,8 +26710,9 @@ async function handleScan0(e) {
   loading.style.display = 'block';
   showBarcodeMiss(false);
   try {
+    const codeP = eanFromPhoto(file);
     const base64 = await imageToBase64(file);
-    const big = 'data:image/jpeg;base64,' + base64;
+    const big ='data:image/jpeg;base64,' + base64;
     const bi = await photoLoadImg(big), HU = Math.round(bi.naturalHeight * 1000 / bi.naturalWidth);
     const resp = await aiFetch(AI_PROXY_URL, {
       method: 'POST',
@@ -26716,7 +26721,7 @@ async function handleScan0(e) {
         model: 'claude-sonnet-4-6',
         max_tokens: 1000,
         followup: 'offer',   // der Worker gibt ein Token zurück, mit dem die Rückseite zum selben Scan kein weiteres Guthaben kostet
-        system: scanSystem() + photoBoxPrompt(HU),
+        system: scanSystem() + photoBoxPrompt(HU) + SCAN_EAN_HINT,
         messages: [{ role: 'user', content: [
           { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64 } },
           { type: 'text', text: 'Analysiere dieses Whiskey-Etikett.' }
@@ -26740,6 +26745,8 @@ async function handleScan0(e) {
     if (info.cask) document.getElementById('f-cask').value = info.cask;
     if (info.tempFrom != null) document.getElementById('f-temp-from').value = tempToDisplay(info.tempFrom);
     if (info.tempTo != null) document.getElementById('f-temp-to').value = tempToDisplay(info.tempTo);
+    const code = await codeP; if (tok !== formToken) return;
+    if (!scanPutEan(code)) scanPutEan(info.ean);
     await scanPhotoFromLabel(big, info.bottle, bi.naturalWidth, bi.naturalHeight);
     if (tok === formToken) { scanBackOffer(tok, base64, fuToken, info); showToast(t('toast_label')); return true; }
   } catch {
@@ -26868,6 +26875,48 @@ async function scanFullRes(isDone, found) {
     }
   } catch (e) {} finally { box.remove(); }
 }
+// ── Barcode auf einem Etikettfoto: erst den Strichcode selbst lesen, sonst die von der KI abgelesenen Ziffern ──
+const SCAN_EAN_HINT = ' Zusätzlich ean (die Ziffern, die unter dem Strichcode stehen, als Text ohne Leerzeichen; nur wenn alle vollständig lesbar sind, sonst null).';
+function scanPutEan(v) {
+  const f = document.getElementById('f-ean'), e = String(v || '').replace(/\D/g, '');
+  if (f.value.trim() || !validEan(e)) return false;   // ein vorhandener Barcode bleibt
+  f.value = e;
+  return true;
+}
+async function eanFromPhoto(file) {
+  const box = document.createElement('div'), url = URL.createObjectURL(file);
+  box.id = 'scan-photo-ean';
+  box.style.cssText = 'position:fixed;left:-9999px;top:0;visibility:hidden';
+  document.body.appendChild(box);
+  try {
+    await loadScriptOnce('lib/html5-qrcode.min.js');
+    const F = Html5QrcodeSupportedFormats, c = document.createElement('canvas'), img = await photoLoadImg(url);
+    const dec = new Html5Qrcode('scan-photo-ean', { formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.QR_CODE], useBarCodeDetectorIfSupported: true, verbose: false });
+    const W = img.naturalWidth, H = img.naturalHeight;
+    // ganzes Bild, dann überlappende Ausschnitte: der Code ist auf dem Foto oft klein
+    const cuts = [[0, 0, 1]];
+    [0.6, 0.35].forEach(z => { for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) cuts.push([x / 2 * (1 - z), y / 2 * (1 - z), z]); });
+    for (const turn of [false, true]) for (const [fx, fy, z] of cuts) {
+      const sw = W * z, sh = H * z, k = Math.min(1, 1600 / Math.max(sw, sh));
+      const w = Math.round(sw * k), h = Math.round(sh * k);
+      c.width = turn ? h : w; c.height = turn ? w : h;   // hochkant gedruckte Codes: gedreht lesen
+      const g = c.getContext('2d', { willReadFrequently: true });
+      if (turn) { g.translate(h, 0); g.rotate(Math.PI / 2); }
+      g.drawImage(img, W * fx, H * fy, sw, sh, 0, 0, w, h);
+      for (const clean of [false, true]) {
+        if (clean) whitenSides(g, c.width, c.height);
+        try {
+          const r = await dec.qrcode.decodeAsync(c);
+          const ean = gtinFromScan(r.text || r.decodedText || '');
+          if (validEan(ean)) return ean;
+        } catch (e) {}   // hier kein Code: nächster Ausschnitt
+      }
+      await new Promise(r => setTimeout(r, 0));
+    }
+  } catch (e) {} finally { box.remove(); URL.revokeObjectURL(url); }
+  return '';
+}
+
 // Wein hinzufügen per Flaschen-Barcode:Name/Marke/Typ aus Open Food Facts (über unseren Server, kostenlos);
 // Region, Rebsorte, Trinkfenster und Preis ergänzt danach wie gewohnt die KI.
 // Hinweis "Barcode unbekannt – Etikett fotografieren?": der Knopf darin ist ein eigener Tipp, damit iOS die Kamera öffnen darf
