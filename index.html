@@ -25127,6 +25127,8 @@ function renderTasting() {
   if (tastView.mode === 'rate') tastProgressUpdate();
 }
 // ── PDF: Probierbogen (zum Ausdrucken) und Ergebnis ──
+// Uhrzeit für das Ergebnis: Abschluss der Probe, sonst (noch offen) der Zeitpunkt des Exports
+function tastTimeStr(x) { const d = new Date(x.doneAt || Date.now()); return d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }); }
 async function buildTastingPages(x, mode) {
   const W = 1240, H = 1754, M = 90;
   const FB = '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif', FH = '"Playfair Display", Georgia, serif';
@@ -25145,7 +25147,7 @@ async function buildTastingPages(x, mode) {
     if (first) {
       font(g, 700, 54, FH); txt(g, fit(g, tastTitleOf(x), W - 2 * M), M, M + 56, INK);
       font(g, 400, 30, FH); txt(g, t(mode === 'result' ? 'tast_pdf_result_h' : 'tast_pdf_sheet_h'), M, M + 100, GOLD);
-      font(g, 400, 24); txt(g, fit(g, [tastDateStr(x), x.place, x.theme].filter(Boolean).join(' · '), W - 2 * M), M, M + 138, MUTE);
+      font(g, 400, 24); txt(g, fit(g, [tastDateStr(x) + (mode === 'result' ? ', ' + tastTimeStr(x) : ''), x.place, x.theme].filter(Boolean).join(' · '), W - 2 * M), M, M + 138, MUTE);
       let yy = M + 176;
       if (mode === 'sheet' && x.guests.length) { font(g, 700, 22); txt(g, t('tast_pdf_guests') + ':', M, yy, INK); font(g, 400, 22); wrap(g, x.guests.map(q => q.name).join(', '), W - 2 * M - 130).slice(0, 3).forEach((ln, i) => { txt(g, ln, M + 130, yy + i * 30, INK); yy += i ? 30 : 0; }); yy += 34; }
       g.fillStyle = GOLD; g.fillRect(M, yy, W - 2 * M, 3); y = yy + 36;
