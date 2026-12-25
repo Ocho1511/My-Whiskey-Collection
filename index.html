@@ -1550,6 +1550,10 @@ input[type="file"] { display: none; }
           <div class="desc" data-i18n="enrich_desc">Fehlende Region, Land, Destillerie, Trinkfenster, Trinktemperatur &amp; Preis ergänzen</div>
         </div>
       </div>
+      <label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;cursor:pointer">
+        <input type="checkbox" id="auto-lookup" style="width:auto;margin-top:2px" onchange="settings.noAutoLookup = !this.checked; saveSettings()">
+        <span><span data-i18n="auto_lookup">Nach dem Etikett-Scan Preis und Bild suchen</span><small style="display:block;color:var(--text-muted)" data-i18n="auto_lookup_desc">Ein zusätzlicher KI-Aufruf je Scan</small></span>
+      </label>
       <div id="enrich-progress" style="display:none; margin-top:12px">
         <div class="enrich-prog-head">
           <span id="enrich-prog-label">0 / 0</span>
@@ -3357,7 +3361,8 @@ async function scStart() {
       const resp = await fetch(SCAN_PROXY_URL + '/barcode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ean }) });
       if (!resp.ok) throw new Error('http ' + resp.status);
       const d = await resp.json();
-      if (d.found) {   // der Weinfilter 'notWine' des Servers gilt hier nicht
+      if (d.found && barcodeKind(d) === 'no') { onlyWhiskeyAlert(); return; }
+      if (d.found && barcodeKind(d) === 'ok') {   // der Weinfilter 'notWine' des Servers gilt hier nicht
         let name = cleanStr(d.name || d.brand || '', 200).trim();
         if (d.brand && d.name && !String(d.name).toLowerCase().includes(String(d.brand).toLowerCase())) name = cleanStr(d.brand + ' – ' + d.name, 200).trim();
         const ym = /\b(19[5-9]\d|20[0-4]\d)\b/.exec(d.name || '');
@@ -25958,9 +25963,72 @@ const ONLY_WHISKEY_TEXT = {
 function scanKindOk(info) {
   const a = String((info && info.art) || '').trim().toLowerCase();
   if (!a || /^whisk/.test(a)) return true;
-  alert(ONLY_WHISKEY_TEXT[settings.lang] || ONLY_WHISKEY_TEXT.en);
+  onlyWhiskeyAlert();
   return false;
 }
+function onlyWhiskeyAlert() { alert(ONLY_WHISKEY_TEXT[settings.lang] || ONLY_WHISKEY_TEXT.en); }
+// Barcode: 'ok' = übernehmen, 'no' = anderes Getränk, 'unsure' = Datenbank ohne Kategorie und kein Whisky im Namen
+function barcodeKind(d) {
+  if (d.kind) return /^whisk/.test(d.kind) ? 'ok' : 'no';
+  return /whisk|bourbon|single malt|blended malt|\bscotch\b(?!\s*ale)/i.test((d.name || '') + ' ' + (d.brand || '')) ? 'ok' : 'unsure';
+}
+// Barcode ohne Angabe zur Getränkeart: das Etikettfoto entscheidet
+const KIND_PHOTO_I18N = {
+  de: 'Ob das ein Whiskey ist, ist nicht erkennbar – bitte Etikett fotografieren.',
+  en: 'Can’t tell whether this is a whisky – please photograph the label.',
+  es: 'No se sabe si es un whisky: fotografía la etiqueta.',
+  sv: 'Det går inte att avgöra om det är whisky – fotografera etiketten.',
+  da: 'Det kan ikke ses, om det er whisky – tag et foto af etiketten.',
+  fi: 'Ei voida päätellä, onko tämä viskiä – kuvaa etiketti.',
+  ru: 'Непонятно, виски ли это — сфотографируйте этикетку.',
+  it: 'Non si capisce se è un whisky: fotografa l’etichetta.',
+  fr: 'Impossible de savoir si c’est un whisky : photographiez l’étiquette.',
+  pl: 'Nie wiadomo, czy to whisky – sfotografuj etykietę.',
+  hu: 'Nem állapítható meg, hogy whisky-e – fényképezd le a címkét.',
+  cs: 'Nelze poznat, zda je to whisky – vyfoť prosím etiketu.',
+  sk: 'Nedá sa zistiť, či je to whisky – odfoť prosím etiketu.',
+  ro: 'Nu se poate stabili dacă este whisky – fotografiază eticheta.',
+  hr: 'Ne može se utvrditi je li to viski – fotografiraj etiketu.',
+  pt: 'Não dá para saber se é um whisky – fotografa o rótulo.',
+  no: 'Kan ikke avgjøre om dette er whisky – ta bilde av etiketten.',
+  nl: 'Niet te zien of dit een whisky is – fotografeer het etiket.',
+  el: 'Δεν φαίνεται αν είναι ουίσκι – φωτογραφίστε την ετικέτα.',
+  uk: 'Незрозуміло, чи це віскі — сфотографуйте етикетку.',
+  ja: 'ウイスキーかどうか判別できません。ラベルを撮影してください。',
+  ko: '위스키인지 알 수 없어요. 라벨을 촬영해 주세요.',
+  zh: '无法判断是否为威士忌，请拍摄酒标。',
+  hi: 'पता नहीं चल रहा कि यह व्हिस्की है या नहीं – कृपया लेबल की फ़ोटो लें।'
+};
+Object.keys(KIND_PHOTO_I18N).forEach(l => { if (I18N[l]) I18N[l].kind_photo = KIND_PHOTO_I18N[l]; });
+// Schalter im Setup: nach dem Etikett-Scan Preis und Bild suchen
+const AUTO_LOOKUP_I18N = {
+  de: ['Nach dem Etikett-Scan Preis und Bild suchen', 'Ein zusätzlicher KI-Aufruf je Scan'],
+  en: ['Look up price and picture after a label scan', 'One extra AI call per scan'],
+  es: ['Buscar precio e imagen tras escanear la etiqueta', 'Una llamada de IA más por escaneo'],
+  sv: ['Sök pris och bild efter etikettskanning', 'Ett extra AI-anrop per skanning'],
+  da: ['Søg pris og billede efter etiketscanning', 'Ét ekstra AI-kald pr. scanning'],
+  fi: ['Hae hinta ja kuva etiketin skannauksen jälkeen', 'Yksi ylimääräinen tekoälykutsu per skannaus'],
+  ru: ['Искать цену и фото после сканирования этикетки', 'Один дополнительный запрос к ИИ на скан'],
+  it: ['Cerca prezzo e immagine dopo la scansione', 'Una chiamata IA in più per scansione'],
+  fr: ['Chercher prix et image après le scan de l’étiquette', 'Un appel IA supplémentaire par scan'],
+  pl: ['Po skanie etykiety wyszukaj cenę i zdjęcie', 'Jedno dodatkowe wywołanie AI na skan'],
+  hu: ['Címkebeolvasás után ár és kép keresése', 'Beolvasásonként egy további MI-hívás'],
+  cs: ['Po skenu etikety vyhledat cenu a obrázek', 'Jedno další volání AI na sken'],
+  sk: ['Po skene etikety vyhľadať cenu a obrázok', 'Jedno ďalšie volanie AI na sken'],
+  ro: ['Caută prețul și imaginea după scanarea etichetei', 'Un apel AI în plus la fiecare scanare'],
+  hr: ['Nakon skeniranja etikete potraži cijenu i sliku', 'Jedan dodatni AI poziv po skeniranju'],
+  pt: ['Procurar preço e imagem após ler o rótulo', 'Mais uma chamada de IA por leitura'],
+  no: ['Søk opp pris og bilde etter etikettskanning', 'Ett ekstra KI-kall per skanning'],
+  nl: ['Na het etiket scannen prijs en afbeelding zoeken', 'Eén extra AI-aanroep per scan'],
+  el: ['Αναζήτηση τιμής και εικόνας μετά τη σάρωση', 'Μία επιπλέον κλήση AI ανά σάρωση'],
+  uk: ['Шукати ціну й фото після сканування етикетки', 'Один додатковий запит до ШІ на скан'],
+  ja: ['ラベルのスキャン後に価格と画像を検索', 'スキャンごとにAI呼び出しが1回増えます'],
+  ko: ['라벨 스캔 후 가격과 사진 검색', '스캔마다 AI 호출이 1회 추가됩니다'],
+  zh: ['扫描酒标后查询价格和图片', '每次扫描多一次 AI 调用'],
+  hi: ['लेबल स्कैन के बाद कीमत और तस्वीर खोजें', 'हर स्कैन पर एक अतिरिक्त AI कॉल']
+};
+Object.keys(AUTO_LOOKUP_I18N).forEach(l => { if (I18N[l]) { I18N[l].auto_lookup = AUTO_LOOKUP_I18N[l][0]; I18N[l].auto_lookup_desc = AUTO_LOOKUP_I18N[l][1]; } });
+document.getElementById('auto-lookup').checked = !settings.noAutoLookup;
 async function handleDrinkScan(e) {
   const file = e.target.files[0];
   if (!file) return;
@@ -26545,7 +26613,32 @@ async function handleScanBack(e) {
   }
 }
 
-async function handleScan(e) { await handleScan0(e); fillFocus(); }
+async function handleScan(e) { const ok = await handleScan0(e); fillFocus(); if (ok) autoLookupAfterScan(); }
+// Nach dem Etikett-Scan Preis und Bild nachschlagen (abschaltbar, ein weiterer KI-Aufruf). Ist die Rückseite noch angeboten,
+// bleiben die übrigen Felder leer: die liest die Rückseite genauer als die Websuche.
+async function autoLookupAfterScan() {
+  const g = id => document.getElementById(id), tok = formToken;
+  const name = g('f-name').value.trim(), year = g('f-year').value.trim();
+  if (settings.noAutoLookup || !name || g('f-price').value) return;
+  if ((isNativeApp() && aiOutOfCredits) || !hasAiConsent()) return;
+  lastAutoLookupKey = name.toLowerCase() + '|' + year;
+  showToast(t('toast_price_lookup'));
+  beginSingleProgress('🔎 ' + name);
+  try {
+    const info = await lookupWineData(name, year);
+    if (tok !== formToken || !info) return;
+    if (!scanFront) {
+      setIfEmpty('f-region', info.region); setIfEmpty('f-country', info.land); setIfEmpty('f-grape', info.grape);
+      setIfEmpty('f-age', info.age); setIfEmpty('f-abv', info.abv); setIfEmpty('f-cask', info.cask);
+      setIfEmpty('f-temp-from', info.tempFrom != null ? tempToDisplay(info.tempFrom) : null);
+      setIfEmpty('f-temp-to', info.tempTo != null ? tempToDisplay(info.tempTo) : null);
+    }
+    if (info.price != null) { setIfEmpty('f-price', info.price); showToast(t('toast_price_ok', { p: fmtMoney(Math.round(info.price)) })); }
+    if (g('f-photo').value) return;   // das eigene Foto der Flasche bleibt
+    const img = await resolveWineImage(info, formCriteria());
+    if (tok === formToken && img) { setIfEmpty('f-image', img); updateImagePreview(); }
+  } catch (e) {} finally { endSingleProgress(); }
+}
 async function handleScan0(e) {
   formScanned = true;
   const file = e.target.files[0];
@@ -26577,7 +26670,8 @@ async function handleScan0(e) {
     const data = await aiJson(resp);
     const text = data.content?.find(b => b.type==='text')?.text || '{}';
     let info;
-    try { info = JSON.parse(text.replace(/```json?|```/g,'')); } catch { info = {}; } if (tok !== formToken || !scanKindOk(info)) return;
+    try { info = JSON.parse(text.replace(/```json?|```/g,'')); } catch { info = {}; } if (tok !== formToken) return;
+    if (!scanKindOk(info)) { if (!editId) document.getElementById('f-ean').value = ''; return; }
     if (info.name) document.getElementById('f-name').value = info.name;
     if (info.year) document.getElementById('f-year').value = info.year;
     if (info.type) document.getElementById('f-type').value = info.type;
@@ -26590,7 +26684,7 @@ async function handleScan0(e) {
     if (info.tempFrom != null) document.getElementById('f-temp-from').value = tempToDisplay(info.tempFrom);
     if (info.tempTo != null) document.getElementById('f-temp-to').value = tempToDisplay(info.tempTo);
     await scanPhotoFromLabel(big, info.bottle, bi.naturalWidth, bi.naturalHeight);
-    if (tok === formToken) { scanBackOffer(tok, base64, fuToken, info); showToast(t('toast_label')); }
+    if (tok === formToken) { scanBackOffer(tok, base64, fuToken, info); showToast(t('toast_label')); return true; }
   } catch {
     if (tok === formToken) showToast(t('toast_scanfail'));
   } finally {
@@ -26698,6 +26792,9 @@ async function scanBarcodeForWine0() {
     const d = await resp.json();
     if (tok !== formToken) return;
     if (!d.found) { showBarcodeMiss(true); return; }
+    const bk = barcodeKind(d);
+    if (bk === 'no') { document.getElementById('f-ean').value = ''; onlyWhiskeyAlert(); return; }
+    if (bk === 'unsure') { showBarcodeMiss(true); showToast(t('kind_photo')); return; }   // das Etikettfoto entscheidet, der Barcode bleibt für die Flasche erhalten
     // Whiskey: Server-Filter 'notWine' und Stil-Vermutung (für Gin gedacht) werden ignoriert
     let name = d.name || d.brand || '';
     if (d.brand && d.name && !d.name.toLowerCase().includes(d.brand.toLowerCase())) name = d.brand + ' – ' + d.name;
