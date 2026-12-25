@@ -26588,7 +26588,6 @@ function scanBackHide() {
 function scanBackOffer(tok, base64, fuToken, info) {
   const g = id => document.getElementById(id);
   const snap = {}; SCAN_BACK_FIELDS.forEach(id => { snap[id] = g(id).value; });
-  if (['f-grape', 'f-region', 'f-country', 'f-abv', 'f-cask'].every(id => snap[id])) { scanBackHide(); return; }
   scanFront = { tok, b64: base64, token: fuToken || '', t: Date.now(), info: info || {}, snap };
   g('scan-back-free').style.display = fuToken ? 'block' : 'none';
   const b = g('scan-back'); b.style.display = 'block';
