@@ -25109,7 +25109,7 @@ function renderTasting() {
       (st.n ? '<div class="tast-bar"><i style="width:' + Math.round(st.avg / 5 * 100) + '%"></i></div><div class="tast-avg">' + '★'.repeat(Math.round(st.avg)) + '☆'.repeat(5 - Math.round(st.avg)) + ' ' + esc(t('tast_avg', { a: tastAvgStr(st.avg), n: st.n })) + '</div>' : '<div class="tast-avg">' + esc(t('tast_no_ratings')) + '</div>') +
       st.notes.map(n => '<div class="tast-quote"><b>' + esc(n.guest) + ':</b> ' + esc(n.n) + '</div>').join('') + '</div>').join('');
     f = btn('btn-secondary', 'tastBack()', 'tast_back') + btn('btn-secondary', "tastPdf('result')", 'tast_pdf_result') +
-      (x.status === 'plan' ? btn('btn-secondary', "tastGo('rate')", 'tast_rate_title') + btn('btn-primary', "tastGo('finish')", 'tast_finish_btn') : '');
+      (x.status === 'plan' ? btn('btn-secondary', "tastGo('rate')", 'tast_rate_title') + btn('btn-primary', "tastGo('finish')", 'tast_finish_btn') : btn('btn-primary', "closeModal('tasting-modal')", 'qr_close'));
   } else if (tastView.mode === 'finish') {
     head.textContent = t('tast_finish_title');
     h = '<div class="qr-hint" style="margin-bottom:10px">' + esc(t('tast_finish_text')) + '</div>' + x.wines.map(e => {
