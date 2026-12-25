@@ -1354,7 +1354,7 @@ input[type="file"] { display: none; }
         <a class="contact-line" href="mailto:t.knecht@web.de">✉️ t.knecht@web.de</a>
         <a class="contact-line" href="tel:+491722644305">📞 +49 172 2644305</a>
         <div class="contact-copyright">© 2026 Thomas Knecht. All rights reserved.</div>
-        <div class="contact-build" id="last-build">2026-12-24</div>
+        <div class="contact-build" id="last-build">2026-12-25</div>
       </div>
     </details>
   </div>
@@ -2196,7 +2196,7 @@ input[type="file"] { display: none; }
 // DATA
 // ═══════════════════════════════════════
 const APP_VERSION = '1.0';   // = MARKETING_VERSION im iOS-Projekt (ios/App/App.xcodeproj): bei jeder neuen App-Version beide ändern
-const BUILD_DATE = '2026-12-24';   // bei jedem Build auf das aktuelle Datum setzen (Anzeige: Kontakt → Last Build)
+const BUILD_DATE = '2026-12-25';   // bei jedem Build auf das aktuelle Datum setzen (Anzeige: Kontakt → Last Build)
 const SCAN_PROXY_URL = 'https://weinkeller-scan-proxy.scan-proxy.workers.dev';   // Sync, Barcode, Webseiten-Bild, KI, Kurse (ein gemeinsamer Worker mit den Weinkeller-Apps)
 // KI-Aufrufe, Wechselkurse und Konto der Store-Version laufen über den bestehenden Worker mit dem Anthropic-Key.
 const AI_PROXY_URL = 'https://weinkeller-scan-proxy.scan-proxy.workers.dev';
@@ -25928,12 +25928,38 @@ function findMatchingWine(info) {
   return bestScore >= 2 ? best : null;
 }
 
-// Getränkeart: die KI meldet auf dem Etikett "art"; passt sie nicht zu dieser App, wird nachgefragt (nichts wird blockiert)
-const APP_KIND = 'whiskey';
+// Getränkeart: die KI meldet auf dem Etikett "art"; alles außer Whisk(e)y wird abgelehnt (fehlt die Angabe, gilt das Etikett als Whiskey)
+const ONLY_WHISKEY_TEXT = {
+  de: 'Das ist offenbar kein Whiskey. In dieser App können nur Whiskeys gescannt werden.',
+  en: 'This does not appear to be a whiskey. Only whiskeys can be scanned in this app.',
+  es: 'Esto no parece ser un whisky. En esta app solo se pueden escanear whiskies.',
+  sv: 'Det här verkar inte vara en whisky. I den här appen kan bara whisky skannas.',
+  da: 'Det ser ikke ud til at være en whisky. I denne app kan der kun scannes whisky.',
+  fi: 'Tämä ei näytä olevan viskiä. Tässä sovelluksessa voi skannata vain viskejä.',
+  ru: 'Похоже, это не виски. В этом приложении можно сканировать только виски.',
+  it: 'Questo non sembra un whisky. In questa app si possono scansionare solo whisky.',
+  fr: 'Ceci ne semble pas être un whisky. Seuls les whiskies peuvent être scannés dans cette application.',
+  pl: 'To chyba nie jest whisky. W tej aplikacji można skanować tylko whisky.',
+  hu: 'Ez nem tűnik whiskynek. Ebben az alkalmazásban csak whiskyt lehet beolvasni.',
+  cs: 'Tohle nevypadá jako whisky. V této aplikaci lze skenovat jen whisky.',
+  sk: 'Toto nevyzerá ako whisky. V tejto aplikácii možno skenovať len whisky.',
+  ro: 'Aceasta nu pare a fi whisky. În această aplicație pot fi scanate doar sticle de whisky.',
+  hr: 'Ovo ne izgleda kao viski. U ovoj aplikaciji može se skenirati samo viski.',
+  pt: 'Isto não parece ser um whisky. Nesta app só é possível digitalizar whiskies.',
+  nl: 'Dit lijkt geen whisky te zijn. In deze app kun je alleen whisky scannen.',
+  no: 'Dette ser ikke ut til å være en whisky. I denne appen kan bare whisky skannes.',
+  el: 'Αυτό δεν φαίνεται να είναι ουίσκι. Σε αυτή την εφαρμογή σαρώνονται μόνο ουίσκι.',
+  uk: 'Схоже, це не віскі. У цьому застосунку можна сканувати лише віскі.',
+  ja: 'ウイスキーではないようです。このアプリでスキャンできるのはウイスキーだけです。',
+  ko: '위스키가 아닌 것 같습니다. 이 앱에서는 위스키만 스캔할 수 있습니다.',
+  zh: '这似乎不是威士忌。本应用只能扫描威士忌。',
+  hi: 'यह व्हिस्की नहीं लगती। इस ऐप में केवल व्हिस्की स्कैन की जा सकती है।'
+};
 function scanKindOk(info) {
-  const a = String((info && info.art) || '').toLowerCase();
-  if (!a || a === APP_KIND || !['gin', 'whiskey', 'wine'].includes(a)) return true;
-  return confirm(t('kind_ask', { what: t('kind_' + a), app: t('kind_' + APP_KIND) }));
+  const a = String((info && info.art) || '').trim().toLowerCase();
+  if (!a || /^whisk/.test(a)) return true;
+  alert(ONLY_WHISKEY_TEXT[settings.lang] || ONLY_WHISKEY_TEXT.en);
+  return false;
 }
 async function handleDrinkScan(e) {
   const file = e.target.files[0];
@@ -26436,7 +26462,7 @@ function saveWine() {
 // ═══════════════════════════════════════
 // KI SCAN
 // ═══════════════════════════════════════
-const scanSystem = () => 'Du bist ein Whiskey-Etikett-Experte. Antworte NUR mit einem JSON-Objekt ohne Markdown-Backticks. Felder: name (Destillerie + Whiskeyname inkl. Zusatz wie Single Malt/Cask Strength), year (Abfüll- oder Destillationsjahr als Zahl oder null), type (rot = Single Malt, bmalt = Blended Malt, rosé = Blended Scotch/Blended, weiß = Bourbon/American, rye = Rye, tenn = Tennessee, irish = Irish Whiskey, jap = Japanese, sekt = World-Whisky z. B. Indian/Taiwan/Australia, other = sonstige), region (Whisky-Region wie Speyside, Islay, Highlands, Kentucky oder null), land (Herkunftsland auf ' + aiLangName() + ', z.B. Schottland, oder null), grape (Destillerie oder null), age (Altersangabe in Jahren als Zahl oder null), abv (Alkoholgehalt in Prozent als Zahl oder null), cask (Fass/Reifung, z.B. Sherry, Bourbon, Port, oder null), tempFrom und tempTo (empfohlene Trinktemperatur als untere und obere Grenze in °C, ganze Zahlen, z. B. 16 und 18, passend zu Whisky-Stil und Destillerie, oder null). Zusätzlich art (welche Art Getränk auf dem Etikett steht: gin, whiskey, wine oder other). Wenn etwas nicht erkennbar ist oder keine sinnvolle Schätzung möglich ist, nutze null.';
+const scanSystem = () => 'Du bist ein Whiskey-Etikett-Experte. Antworte NUR mit einem JSON-Objekt ohne Markdown-Backticks. Felder: name (Destillerie + Whiskeyname inkl. Zusatz wie Single Malt/Cask Strength), year (Abfüll- oder Destillationsjahr als Zahl oder null), type (rot = Single Malt, bmalt = Blended Malt, rosé = Blended Scotch/Blended, weiß = Bourbon/American, rye = Rye, tenn = Tennessee, irish = Irish Whiskey, jap = Japanese, sekt = World-Whisky z. B. Indian/Taiwan/Australia, other = sonstige), region (Whisky-Region wie Speyside, Islay, Highlands, Kentucky oder null), land (Herkunftsland auf ' + aiLangName() + ', z.B. Schottland, oder null), grape (Destillerie oder null), age (Altersangabe in Jahren als Zahl oder null), abv (Alkoholgehalt in Prozent als Zahl oder null), cask (Fass/Reifung, z.B. Sherry, Bourbon, Port, oder null), tempFrom und tempTo (empfohlene Trinktemperatur als untere und obere Grenze in °C, ganze Zahlen, z. B. 16 und 18, passend zu Whisky-Stil und Destillerie, oder null). Zusätzlich art (welche Art Getränk auf dem Etikett steht: whiskey, beer, gin, wine oder other; whiskey nur für Whisk(e)y einschließlich Bourbon und Rye, nicht für Bier, Likör, Rum oder andere Spirituosen). Wenn etwas nicht erkennbar ist oder keine sinnvolle Schätzung möglich ist, nutze null.';
 
 // ── Rückseite des Etiketts: wird angeboten, wenn nach der Vorderseite noch Angaben fehlen ──
 const SCAN_BACK_HINT = ' Dir liegen zwei Fotos derselben Flasche vor: zuerst die Vorderseite, dann die Rückseite des Etiketts. Werte beide gemeinsam aus und übernimm Angaben von beiden Seiten; auf der Rückseite stehen oft Fass, Alkoholgehalt, Destillerie, Region und Herkunft. Widersprechen sich die Seiten, gilt die Angabe, die du sicherer lesen kannst.';
@@ -26742,7 +26768,7 @@ async function handleWishScan(e) {
       body: JSON.stringify({
         model: 'claude-sonnet-4-6',
         max_tokens: 1000,
-        system: 'Du bist ein Whiskey-Etikett-Experte. Antworte NUR mit einem JSON-Objekt ohne Markdown-Backticks. Felder: name (Destillerie + Whiskeyname inkl. Zusatz wie Single Malt/Cask Strength), year (Abfüll- oder Destillationsjahr als Zahl oder null), type (rot = Single Malt, bmalt = Blended Malt, rosé = Blended Scotch/Blended, weiß = Bourbon/American, rye = Rye, tenn = Tennessee, irish = Irish Whiskey, jap = Japanese, sekt = World-Whisky z. B. Indian/Taiwan/Australia, other = sonstige), region (Whisky-Region wie Speyside, Islay, Highlands, Kentucky oder null), land (Herkunftsland auf ' + aiLangName() + ', z.B. Schottland, oder null), grape (Destillerie oder null), age (Altersangabe in Jahren als Zahl oder null), abv (Alkoholgehalt in Prozent als Zahl oder null), cask (Fass/Reifung, z.B. Sherry, Bourbon, Port, oder null). Zusätzlich art (welche Art Getränk auf dem Etikett steht: gin, whiskey, wine oder other). Wenn etwas nicht erkennbar ist, nutze null.',
+        system: 'Du bist ein Whiskey-Etikett-Experte. Antworte NUR mit einem JSON-Objekt ohne Markdown-Backticks. Felder: name (Destillerie + Whiskeyname inkl. Zusatz wie Single Malt/Cask Strength), year (Abfüll- oder Destillationsjahr als Zahl oder null), type (rot = Single Malt, bmalt = Blended Malt, rosé = Blended Scotch/Blended, weiß = Bourbon/American, rye = Rye, tenn = Tennessee, irish = Irish Whiskey, jap = Japanese, sekt = World-Whisky z. B. Indian/Taiwan/Australia, other = sonstige), region (Whisky-Region wie Speyside, Islay, Highlands, Kentucky oder null), land (Herkunftsland auf ' + aiLangName() + ', z.B. Schottland, oder null), grape (Destillerie oder null), age (Altersangabe in Jahren als Zahl oder null), abv (Alkoholgehalt in Prozent als Zahl oder null), cask (Fass/Reifung, z.B. Sherry, Bourbon, Port, oder null). Zusätzlich art (welche Art Getränk auf dem Etikett steht: whiskey, beer, gin, wine oder other; whiskey nur für Whisk(e)y einschließlich Bourbon und Rye, nicht für Bier, Likör, Rum oder andere Spirituosen). Wenn etwas nicht erkennbar ist, nutze null.',
         messages: [{ role: 'user', content: [
           { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64 } },
           { type: 'text', text: 'Analysiere dieses Whiskey-Etikett.' }
