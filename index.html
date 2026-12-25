@@ -26058,6 +26058,10 @@ const AUTO_LOOKUP_I18N = {
 };
 Object.keys(AUTO_LOOKUP_I18N).forEach(l => { if (I18N[l]) { I18N[l].auto_lookup = AUTO_LOOKUP_I18N[l][0]; I18N[l].auto_lookup_desc = AUTO_LOOKUP_I18N[l][1]; } });
 document.getElementById('auto-lookup').checked = !settings.noAutoLookup;
+
+// Knopf in der Planung der Probe (ersetzt tast_rate_btn aus den Sprachblöcken): beim Planen ist noch nichts zu bewerten
+const TAST_START = { de: 'Probe starten', en: 'Start tasting', es: 'Empezar la cata', sv: 'Starta provningen', da: 'Start smagningen', fi: 'Aloita maistelu', ru: 'Начать дегустацию', it: 'Inizia la degustazione', fr: 'Commencer la dégustation', pl: 'Rozpocznij degustację', hu: 'Kóstoló indítása', cs: 'Zahájit degustaci', sk: 'Začať degustáciu', ro: 'Începe degustarea', hr: 'Započni kušanje', pt: 'Iniciar a prova', no: 'Start smakingen', nl: 'Proeverij starten', el: 'Έναρξη γευσιγνωσίας', uk: 'Почати дегустацію', ja: '試飲会を始める', ko: '시음 시작', zh: '开始品鉴', hi: 'चखना शुरू करें' };
+Object.keys(TAST_START).forEach(l => { if (I18N[l]) I18N[l].tast_rate_btn = TAST_START[l]; });
 async function handleDrinkScan(e) {
   const file = e.target.files[0];
   if (!file) return;
