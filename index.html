@@ -25352,6 +25352,36 @@ function formatSlots(w) {
   return (parts.length ? parts.join(' · ') : (w.location || '')) + suffix;
 }
 
+// Gezeichnete Whiskey-Flasche (Korken, Banderole, breite Schultern, dickes Glas, Papieretikett mit Gerstenähre).
+// Funktion statt const: wird schon beim ersten Rendern gebraucht. k hält die Verlaufs-Namen je Größe getrennt.
+function whiskeyBottle(size, k) {
+  const body = 'M31 30H53V42C53 52 73 52 73 68V144Q73 153 64 153H20Q11 153 11 144V68C11 52 31 52 31 42Z';
+  const stop = (o, c, a) => '<stop offset="' + o + '" stop-color="' + c + '" stop-opacity="' + (a == null ? 1 : a) + '"/>';
+  const grad = (id, stops) => '<linearGradient id="' + id + k + '" x1="0" y1="0" x2="1" y2="0">' + stops + '</linearGradient>';
+  const grain = (x, y, r) => '<ellipse cx="' + x + '" cy="' + y + '" rx="1.7" ry="3.6" fill="#b8862f" transform="rotate(' + r + ' ' + x + ' ' + y + ')"/>';
+  return '<svg viewBox="0 0 84 160" ' + size + ' aria-hidden="true" style="display:inline-block;vertical-align:-.15em"><defs>'
+    + grad('wbG', stop(0, '#4a3a22') + stop(.14, '#c9b48c') + stop(.34, '#f3ead6') + stop(.68, '#bda67a') + stop(.9, '#6b5530') + stop(1, '#3d2f1a'))
+    + grad('wbW', stop(0, '#5a2406') + stop(.18, '#b4570f') + stop(.4, '#eb9a32') + stop(.7, '#bd620f') + stop(1, '#5c2605'))
+    + grad('wbC', stop(0, '#6e4a26') + stop(.3, '#d2a36a') + stop(.55, '#b98a52') + stop(1, '#5f3f20'))
+    + grad('wbS', stop(0, '#1d0f08') + stop(.35, '#6b3a1e') + stop(1, '#1d0f08'))
+    + grad('wbP', stop(0, '#cbbd99') + stop(.3, '#f8f1dd') + stop(.75, '#efe5ca') + stop(1, '#b7a983'))
+    + '<clipPath id="wbB' + k + '"><path d="' + body + '"/></clipPath></defs>'
+    + '<ellipse cx="42" cy="154.5" rx="36" ry="4" fill="#000" opacity=".35"/>'
+    + '<path d="' + body + '" fill="url(#wbG' + k + ')" opacity=".55"/>'
+    + '<g clip-path="url(#wbB' + k + ')"><rect x="8" y="58" width="68" height="100" fill="url(#wbW' + k + ')"/><path d="M8 58Q42 63 76 58" stroke="#ffd58a" stroke-width="1" fill="none"/><rect x="8" y="145" width="68" height="12" fill="#2a1204" opacity=".55"/><path d="M15 146Q42 151 69 146" stroke="#ffe2b0" stroke-opacity=".7" stroke-width="1.2" fill="none"/></g>'
+    + '<path d="' + body + '" fill="none" stroke="#efe3c8" stroke-opacity=".55" stroke-width=".8"/>'
+    + '<rect x="29" y="25" width="26" height="6" rx="2.2" fill="url(#wbG' + k + ')" stroke="#efe3c8" stroke-opacity=".6" stroke-width=".6"/>'
+    + '<rect x="30.5" y="8" width="23" height="17" rx="3" fill="url(#wbC' + k + ')"/><path d="M33 13h18M33 18h11" stroke="#000" stroke-opacity=".18" stroke-width=".8"/>'
+    + '<rect x="31" y="31" width="22" height="15" fill="url(#wbS' + k + ')"/><path d="M31 34.5h22M31 42.5h22" stroke="#d8b768" stroke-width=".9"/>'
+    + '<rect x="17" y="80" width="50" height="56" rx="2" fill="url(#wbP' + k + ')"/><rect x="19.5" y="82.5" width="45" height="51" rx="1" fill="none" stroke="#a9874a" stroke-width=".8"/>'
+    + '<path d="M42 107V88" stroke="#8a6a24" stroke-width="1" stroke-linecap="round"/>'
+    + grain(42, 89, 0) + grain(38.8, 93.5, -35) + grain(45.2, 93.5, 35) + grain(38.8, 98.5, -35) + grain(45.2, 98.5, 35) + grain(38.8, 103.5, -35) + grain(45.2, 103.5, 35)
+    + '<text x="42" y="119" text-anchor="middle" font-family="Georgia, serif" font-size="7.6" font-weight="700" letter-spacing=".4" fill="#2b1608">WHISKEY</text>'
+    + '<path d="M29 122.5h26" stroke="#a9874a" stroke-width=".7"/><text x="42" y="129" text-anchor="middle" font-family="Georgia, serif" font-size="4.2" letter-spacing=".8" fill="#5b4a26">SINGLE MALT</text>'
+    + '<path d="M17.5 72V142" stroke="#fff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/><path d="M68 74V140" stroke="#fff" stroke-opacity=".25" stroke-width="1.4" stroke-linecap="round"/><path d="M35 49V55" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>'
+    + '</svg>';
+}
+
 // Klickbares Flaschenbild (Link öffnet das Foto); bricht sauber weg, wenn URL tot ist
 // Flaschen-Platzhalter (SVG), wenn kein Bild vorhanden ist oder das Bild nicht lädt
 const BOTTLE_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10.5 2h3a.5.5 0 0 1 .5.5V5c0 .5.1 1 .4 1.5l.9 1.6c.46.8.7 1.7.7 2.6V20a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2v-9.3c0-.9.24-1.8.7-2.6l.9-1.6c.3-.5.4-1 .4-1.5V2.5a.5.5 0 0 1 .5-.5Z"/></svg>';
@@ -25509,7 +25539,7 @@ function renderKeller() {
 
   const el = document.getElementById('wine-list');
   if (!list.length) {
-    el.innerHTML = `<div class="empty-state"><div class="icon">🥃</div><p>${t('empty_keller')}</p></div>`;
+    el.innerHTML = `<div class="empty-state"><div class="icon">${whiskeyBottle('height="180" width="95"', 'E')}</div><p>${t('empty_keller')}</p></div>`;
     return;
   }
 
