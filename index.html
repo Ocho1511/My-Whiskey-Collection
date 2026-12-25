@@ -26755,9 +26755,11 @@ async function scanCode(kind) {
     const P = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.CapacitorBarcodeScanner;
     if (isNativeApp() && P) {
       const r = await P.scanBarcode({ hint: 17, scanInstructions: t(kind === 'qr' ? 'scan_hint_qr' : 'scan_hint_barcode'), scanButton: false, scanText: ' ', cameraDirection: 1, scanOrientation: 1 });
-      return r && r.ScanResult ? { text: String(r.ScanResult).trim(), format: r.format } : null;
+      return r && r.ScanResult ? { text: kind === 'qr' ? String(r.ScanResult).trim() : gtinFromScan(r.ScanResult), format: r.format } : null;
     }
-    return await scanWeb(kind);
+    const r = await scanWeb(kind);
+    if (r && kind !== 'qr') r.text = gtinFromScan(r.text);
+    return r;
   } catch (e) {
     // Abbrechen ist kein Fehler; nur fehlende Berechtigung/Kamera melden
     if (/permission|denied|camera|access|not ?allowed|notfound/i.test(String((e && (e.message || e.name)) || e))) showToast(t('scan_no_camera'));
@@ -26782,12 +26784,65 @@ async function scanWeb(kind) {
       resolve(v);
     };
     document.getElementById('scan-cancel').onclick = () => finish(null);
-    h.start({ facingMode: 'environment' }, { fps: 10, qrbox: kind === 'qr' ? { width: 240, height: 240 } : { width: 300, height: 140 } },
-      (text) => finish({ text: String(text).trim(), format: kind }), () => {})
+    // Barcodes liest scanFullRes (unten); das grobe Bild der Bibliothek verlas sich und wird dafür nicht mehr verwendet
+    const cfg = { fps: kind === 'qr' ? 10 : 1, qrbox: kind === 'qr' ? { width: 240, height: 240 } : { width: 300, height: 140 } };
+    // Barcode: feine Striche brauchen Auflösung. Kamera in Full HD anfordern; gespiegelt lesen ist unnötig
+    if (kind !== 'qr') Object.assign(cfg, { disableFlip: true, videoConstraints: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    h.start({ facingMode: 'environment' }, cfg,
+      (text) => { if (kind === 'qr') finish({ text: String(text).trim(), format: kind }); }, () => {})
+      .then(() => { if (kind !== 'qr') scanFullRes(() => done, (text) => finish({ text: String(text).trim(), format: kind })); })
       .catch(() => { done = true; ov.classList.remove('show'); showToast(t('scan_no_camera')); resolve(null); });
   });
 }
-// Wein hinzufügen per Flaschen-Barcode: Name/Marke/Typ aus Open Food Facts (über unseren Server, kostenlos);
+// Farbiger oder dunkler Hintergrund neben dem Etikett bringt den Leser aus dem Tritt: jede Zeile auf reines
+// Schwarz/Weiß bringen und von beiden Rändern bis zum ersten hellen Punkt weiß füllen
+function whitenSides(g, w, h) {
+  const img = g.getImageData(0, 0, w, h), p = img.data;
+  for (let y = 0; y < h; y++) {
+    const row = y * w * 4;
+    let min = 255, max = 0;
+    for (let x = 0; x < w; x++) { const v = p[row + x * 4 + 1]; if (v < min) min = v; if (v > max) max = v; }
+    const mid = (min + max) / 2;
+    for (let x = 0; x < w; x++) p.fill(p[row + x * 4 + 1] < mid ? 0 : 255, row + x * 4, row + x * 4 + 3);
+    for (let x = 0; x < w && !p[row + x * 4]; x++) p.fill(255, row + x * 4, row + x * 4 + 3);
+    for (let x = w - 1; x >= 0 && !p[row + x * 4]; x--) p.fill(255, row + x * 4, row + x * 4 + 3);
+  }
+  g.putImageData(img, 0, 0);
+}
+// Die Bibliothek liest das Kamerabild nur in Bildschirmgröße (ca. 300 px breit), für schmale Striche oft zu grob.
+// Deshalb läuft daneben ein zweiter Leser auf der Bildmitte in voller Kamera-Auflösung.
+async function scanFullRes(isDone, found) {
+  const box = document.createElement('div');
+  box.id = 'scan-fullres';
+  box.style.cssText = 'position:fixed;left:-9999px;top:0;visibility:hidden';
+  document.body.appendChild(box);
+  try {
+    const F = Html5QrcodeSupportedFormats, c = document.createElement('canvas');
+    const dec = new Html5Qrcode('scan-fullres', { formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.QR_CODE], useBarCodeDetectorIfSupported: true, verbose: false });
+    const hits = {};   // erst beim zweiten gleichen Ergebnis übernehmen, gegen Lesefehler
+    // Ausschnitte im Wechsel: je kleiner der Code im Bild, desto enger muss er sein, sonst stört der Hintergrund
+    const CUTS = [1, 0.7, 0.5, 0.35, 0.25];
+    for (let n = 0, hit = false; !isDone(); hit || n++) {
+      hit = false;   // nach einem Treffer beim selben Ausschnitt bleiben, so kommt die Bestätigung sofort
+      const v = document.querySelector('#scan-reader video');
+      if (v && v.videoWidth) {
+        const w = Math.round(v.videoWidth * CUTS[n % CUTS.length]), h = Math.min(v.videoHeight, w);   // quadratisch, damit auch QR-Codes hineinpassen
+        c.width = w; c.height = h;
+        const g = c.getContext('2d', { willReadFrequently: true });
+        g.drawImage(v, (v.videoWidth - w) / 2, (v.videoHeight - h) / 2, w, h, 0, 0, w, h);
+        if (Math.floor(n / CUTS.length) % 2) whitenSides(g, w, h);
+        try {
+          const r = await dec.qrcode.decodeAsync(c);   // direkt auf dem Bild, ohne Umweg über eine Datei
+          const text = String(r.text || r.decodedText || '');
+          // Strichcodes brauchen eine gültige Prüfziffer; QR-Inhalte (nicht rein numerisch) gehen durch
+          if (!isDone() && text && (!/^\d+$/.test(text) || validEan(text))) { hit = true; hits[text] = (hits[text] || 0) + 1; if (hits[text] >= 2) found(text); }
+        } catch (e) {}   // in diesem Bild kein Code: nächstes Bild
+      }
+      await new Promise(r => setTimeout(r, 60));
+    }
+  } catch (e) {} finally { box.remove(); }
+}
+// Wein hinzufügen per Flaschen-Barcode:Name/Marke/Typ aus Open Food Facts (über unseren Server, kostenlos);
 // Region, Rebsorte, Trinkfenster und Preis ergänzt danach wie gewohnt die KI.
 // Hinweis "Barcode unbekannt – Etikett fotografieren?": der Knopf darin ist ein eigener Tipp, damit iOS die Kamera öffnen darf
 function showBarcodeMiss(on) {
@@ -26798,6 +26853,14 @@ function showBarcodeMiss(on) {
 }
 function barcodeMissScan() { showBarcodeMiss(false); document.getElementById('camera-input').click(); }
 async function scanBarcodeForWine() { await scanBarcodeForWine0(); fillFocus(); }
+// Artikelnummer (GTIN) aus einem QR-Code holen: GS1-Link (…/01/04006381333931) oder GS1-Zeichenkette (01…)
+function gtinFromScan(text) {
+  const s = String(text).trim();
+  const m = /(?:\/01\/|\(01\))(\d{8,14})(?!\d)/.exec(s) || /^(?:\]d2|\]Q3)?01(\d{14})(?=\D|\d{2}|$)/.exec(s);
+  if (!m || (/^\d+$/.test(s) && s.length <= 14)) return s;
+  const n = m[1].length === 14 && m[1][0] === '0' ? m[1].slice(1) : m[1];
+  return validEan(n) ? n : s;
+}
 // gescannten Barcode im Formular sichtbar machen
 function showFormEan() {
   const v = document.getElementById('f-ean').value, el = document.getElementById('f-ean-show');
@@ -26810,7 +26873,8 @@ async function scanBarcodeForWine0() {
   const r = await scanCode('barcode');
   if (!r) return;
   const ean = r.text.replace(/\s+/g, '');
-  if (!validEan(ean)) { showToast(t('barcode_invalid')); return; }
+  // QR-Code ohne Artikelnummer (z. B. Werbeseite des Herstellers): stattdessen das Etikett fotografieren
+  if (!validEan(ean)) { showToast(t('barcode_invalid')); if (/^https?:/i.test(ean)) showBarcodeMiss(true); return; }
   const have = editId ? null : wines.find(w => w.ean === ean);
   if (have && confirm(t('barcode_known', { name: have.name + (have.year && !have.name.includes(String(have.year)) ? ' ' + have.year : '') }))) {
     have.count = (have.count || 1) + 1;
