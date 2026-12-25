@@ -26281,35 +26281,9 @@ function locPickChanged(which) {
   pl.value = document.getElementById('lp-slot').value || '';
   if (pl.value) focusSave();
 }
-// Vor dem Speichern einer NEUEN Flasche: ist ein Regal vorhanden, aber kein Lagerplatz gewählt, wird gefragt.
-// Rückgabe true = Speichern abbrechen (der Nutzer wählt jetzt einen Platz).
+// Der Lagerplatz ist freiwillig: wer eine neue Flasche ohne Platz speichert, wird weder aufgehalten noch danach gefragt.
 function askLocationBeforeSave() {
-  skipStoreAsk = false;
-  if (editId || storeFromScan) return false;
-  if (document.getElementById('f-loc-regal').value.trim()) return false;
-  if (!settings.racks.length || !firstFreeSlot()) {   // kein Regal oder kein freier Platz: im bestehenden Setup anlegen
-    if (confirm(t('rack_need_hint'))) {
-      closeModal('add-modal');
-      showTab('setup', document.querySelector("[onclick=\"showTab('setup',this)\"]"));
-      const d = document.getElementById('rack-setup-details'); if (d) d.open = true;
-      setTimeout(() => { const n = document.getElementById('rack-new-name'); if (n) { n.scrollIntoView({ block: 'center', behavior: 'smooth' }); n.focus(); } }, 200);
-    }
-    return true;
-  }
-  if (settings.racks.length) {   // Pflichtfeld: mit angelegten Regalen muss ein Platz gewählt sein
-    showToast(t('loc_required'));
-    const rs = document.getElementById('lp-rack');
-    rs.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    setTimeout(() => rs.focus(), 300);
-    return true;
-  }
-  if (confirm(t('loc_ask_before'))) {
-    const sel = document.getElementById(settings.racks.length ? 'lp-rack' : 'f-loc-regal');
-    sel.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    setTimeout(() => sel.focus(), 300);
-    return true;
-  }
-  skipStoreAsk = true;   // bewusst ohne Lagerplatz
+  skipStoreAsk = !editId && !storeFromScan && !document.getElementById('f-loc-regal').value.trim();
   return false;
 }
 // ── Füllstand beim Hinzufügen: eine Flasche ist oft schon angebrochen (vor allem nach einem Scan) ──
