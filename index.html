@@ -1840,8 +1840,7 @@ input[type="file"] { display: none; }
     <div class="form-group" id="serve-group">
       <label data-i18n="serve_title">Perfect Serve (Genuss, Mixer, Speisen)</label>
       <div class="serve-btns">
-        <button type="button" class="wine-btn" onclick="serveFill('rules')" data-i18n="serve_rules_btn">🥃 Regel-Empfehlung</button>
-        <button type="button" class="wine-btn primary" onclick="serveFill('ai')" data-i18n="serve_ai_btn">🤖 KI-Empfehlung</button>
+        <button type="button" class="wine-btn primary" onclick="serveFill()" data-i18n="serve_ai_btn">🤖 KI-Empfehlung</button>
       </div>
       <div id="serve-reco"></div>
       <input id="f-serve-garnish" type="text" oninput="serveRenderReco()" data-i18n-ph="serve_garnish_ph" placeholder="Mixer und Garnitur, mit Komma getrennt">
@@ -26584,7 +26583,8 @@ function scanBackOffer(tok, base64, fuToken, info) {
 function scanBackMerge(sf, info) {
   if (!info || typeof info !== 'object') return 0;
   const g = id => document.getElementById(id), snap = sf.snap; let n = 0;
-  const put = (id, v) => { v = v == null ? '' : String(v).trim(); if (!v || g(id).value !== '' || snap[id] !== '') return; g(id).value = v; n++; };
+  // auch Werte, die nur das Nachschlagen nach dem Scan eingetragen hat (sf.looked), darf die Rückseite ersetzen: sie liest genauer
+  const put = (id, v) => { v = v == null ? '' : String(v).trim(); if (!v || snap[id] !== '' || (g(id).value !== '' && g(id).value !== (sf.looked || {})[id])) return; g(id).value = v; n++; };
   put('f-name', info.name);
   put('f-region', info.region);
   put('f-country', info.land);
@@ -26644,8 +26644,8 @@ async function handleScanBack(e) {
 }
 
 async function handleScan(e) { const ok = await handleScan0(e); fillFocus(); if (ok) autoLookupAfterScan(); }
-// Nach dem Etikett-Scan Preis und Bild nachschlagen (abschaltbar, ein weiterer KI-Aufruf). Ist die Rückseite noch angeboten,
-// bleiben die übrigen Felder leer: die liest die Rückseite genauer als die Websuche.
+// Nach dem Etikett-Scan Preis, Bild und fehlende Angaben nachschlagen (abschaltbar, ein weiterer KI-Aufruf).
+// Ist die Rückseite noch angeboten, merkt sich die App die nachgeschlagenen Werte: ein Foto der Rückseite darf sie ersetzen.
 async function autoLookupAfterScan() {
   const g = id => document.getElementById(id), tok = formToken;
   const name = g('f-name').value.trim(), year = g('f-year').value.trim();
@@ -26657,12 +26657,12 @@ async function autoLookupAfterScan() {
   try {
     const info = await lookupWineData(name, year);
     if (tok !== formToken || !info) return;
-    if (!scanFront) {
-      setIfEmpty('f-region', info.region); setIfEmpty('f-country', info.land); setIfEmpty('f-grape', info.grape);
-      setIfEmpty('f-age', info.age); setIfEmpty('f-abv', info.abv); setIfEmpty('f-cask', info.cask);
-      setIfEmpty('f-temp-from', info.tempFrom != null ? tempToDisplay(info.tempFrom) : null);
-      setIfEmpty('f-temp-to', info.tempTo != null ? tempToDisplay(info.tempTo) : null);
-    }
+    const empty = ['f-region', 'f-country', 'f-grape', 'f-age', 'f-abv', 'f-cask', 'f-temp-from', 'f-temp-to'].filter(id => g(id).value === '');
+    setIfEmpty('f-region', info.region); setIfEmpty('f-country', info.land); setIfEmpty('f-grape', info.grape);
+    setIfEmpty('f-age', info.age); setIfEmpty('f-abv', info.abv); setIfEmpty('f-cask', info.cask);
+    setIfEmpty('f-temp-from', info.tempFrom != null ? tempToDisplay(info.tempFrom) : null);
+    setIfEmpty('f-temp-to', info.tempTo != null ? tempToDisplay(info.tempTo) : null);
+    if (scanFront) { scanFront.looked = {}; empty.forEach(id => { if (g(id).value !== '') scanFront.looked[id] = g(id).value; }); }
     if (info.price != null) { setIfEmpty('f-price', info.price); showToast(t('toast_price_ok', { p: fmtMoney(Math.round(info.price)) })); }
     if (g('f-photo').value) return;   // das eigene Foto der Flasche bleibt
     const img = await resolveWineImage(info, formCriteria());
@@ -29143,50 +29143,6 @@ function glassId(name) {
   return null;
 }
 function glassViewText() { return t('sx_glass_view'); }
-// ---- Regeln: Stichwort in Name/Destillerie/Fass/Region -> Genussarten, Garnitur, Speisen ----
-const SERVE_RULES = [
-  [/torf|peat|rauch|smok|islay|laphroaig|ardbeg|lagavulin|caol ila|bowmore|talisker/i, { w: ['water', 'neat'], g: [], f: 'peat' }],
-  [/sherry|oloroso|pedro|ximenez|\bpx\b|macallan|glendronach/i, { w: ['water', 'neat'], g: ['orange'], f: 'sherry' }],
-  [/bourbon|\brye\b|tennessee|maker'?s|buffalo|jim beam|jack daniel|four roses|wild turkey|woodford/i, { w: ['rocks', 'oldfashioned', 'highball'], g: ['orange', 'cherry'], f: 'bourbon' }],
-  [/irish|jameson|redbreast|bushmills|teeling/i, { w: ['neat', 'highball'], g: ['lemon', 'ginger'], f: 'blend' }]
-];
-function serveByRules(g) {
-  const text = [g.name, g.grape, g.cask, g.region].filter(Boolean).join(' ');
-  const ways = [], garn = [];
-  let food = null;
-  SERVE_RULES.forEach(([re, eff]) => {
-    if (re.test(text)) {
-      eff.w.forEach(x => { if (!ways.includes(x)) ways.push(x); });
-      eff.g.forEach(x => { if (!garn.includes(x)) garn.push(x); });
-      if (!food) food = eff.f;
-    }
-  });
-  if (styleFam(g.type) === 'weiß') {        // Bourbon/Rye
-    ['rocks', 'oldfashioned', 'highball'].forEach(x => { if (!ways.includes(x)) ways.push(x); });
-    ['orange', 'cherry'].forEach(x => { if (!garn.includes(x)) garn.push(x); });
-    if (!food) food = 'bourbon';
-  } else if (styleFam(g.type) === 'rosé') { // Blended
-    ['highball', 'rocks'].forEach(x => { if (!ways.includes(x)) ways.push(x); });
-    if (!garn.includes('lemon')) garn.push('lemon');
-    if (!food) food = 'blend';
-  } else if (styleFam(g.type) === 'sekt') { // World
-    ['neat', 'rocks'].forEach(x => { if (!ways.includes(x)) ways.push(x); });
-    if (!food) food = 'world';
-  } else {                        // Single Malt und Sonstiges
-    ['water', 'neat'].forEach(x => { if (!ways.includes(x)) ways.push(x); });
-    if (!food) food = 'malt';
-  }
-  const top = ways.slice(0, 3);
-  const first = top[0];
-  const glass = (first === 'neat' || first === 'water') ? t('sx_glass_glencairn') : first === 'highball' ? t('sx_glass_highball') : t('sx_glass_tumbler');
-  const ice = (first === 'neat' || first === 'water') ? t('sx_ice_none') : first === 'highball' ? t('sx_ice_cubes') : t('sx_ice_big');
-  const ratio = first === 'water' ? t('sx_water_drops') : first === 'highball' ? t('sx_mix_soda') : first === 'oldfashioned' ? t('sx_mix_cocktail') : '';
-  return {
-    tips: top.map(id => ({ n: t('way_' + id + '_n'), why: t('way_' + id + '_why') })),
-    garnish: garn.slice(0, 4).map(id => ingName(id)), ratio, glass, ice,
-    food: t('food_' + food)
-  };
-}
 async function aiServe(g) {
   const lang = aiLangName();
   const resp = await aiFetch(AI_PROXY_URL, {
@@ -29275,18 +29231,14 @@ function serveApply(r, src) {
   serveRenderReco();
   showToast(t('sx_applied'));
 }
-async function serveFill(mode) {
+async function serveFill() {
   const g = serveItemFromForm();
   if (!g.name) { showToast(t('sx_need_name')); return; }
-  if (mode === 'ai') {
-    showToast(t('sx_busy'));
-    let r = null;
-    try { r = await aiServe(g); } catch (e) { if (e && (e.noCredits || e.noConsent)) return; }
-    if (!r) { showToast(t('sx_none')); return; }
-    serveApply(r, 'ai');
-  } else {
-    serveApply(serveByRules(g), 'rules');
-  }
+  showToast(t('sx_busy'));
+  let r = null;
+  try { r = await aiServe(g); } catch (e) { if (e && (e.noCredits || e.noConsent)) return; }
+  if (!r) { showToast(t('sx_none')); return; }
+  serveApply(r, 'ai');
 }
 function serveSetFav(i) {
   const x = serveTips[i];
