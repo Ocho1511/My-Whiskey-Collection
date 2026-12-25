@@ -24445,7 +24445,7 @@ async function tonightAsk() {
     });
     out.innerHTML = picks.length ? picks.slice(0, 3).map(({ w, why }) => {
       const st = tonightState(w);
-      return '<div class="stats-card tonight-pick" onclick="closeModal(\'tonight-modal\');goToWine(\'' + w.id + '\')"><div><span class="tp-name">' + esc(w.name) + '</span>' + (st ? '<span class="tp-tag" style="color:var(--gold)">' + esc(t('tonight_' + st)) + '</span>' : '') + (tasteMatch(w, tp) === 'like' ? '<span class="tp-tag" style="color:var(--gold)">♥ ' + esc(t('taste_match')) + '</span>' : '') + '</div><div class="tp-why">' + esc(why) + '</div></div>';
+      return '<div class="stats-card tonight-pick" onclick="closeModal(\'tonight-modal\');goToWine(\'' + w.id + '\')"><div><span class="tp-name">' + esc(w.name) + '</span>' + (st ? '<span class="tp-tag" style="color:var(--gold)">' + esc(t('tonight_' + st)) + '</span>' : '') + (tasteMatch(w, tp) === 'like' ? '<span class="tp-tag" style="color:var(--gold)">♥ ' + esc(t('taste_match')) + '</span>' : '') + '</div><div class="tp-why">' + esc(why) + '</div><button type="button" class="wine-btn primary" style="width:100%;margin-top:8px" onclick="event.stopPropagation();closeModal(\'tonight-modal\');drinkOne(\'' + w.id + '\')">' + esc(t('btn_drink')) + '</button></div>';
     }).join('') : '<div class="stats-card" style="color:var(--text-muted);font-size:13px">' + esc(t('tonight_none')) + '</div>';
   } catch (e) {
     out.innerHTML = '';
