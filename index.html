@@ -26031,30 +26031,30 @@ const KIND_PHOTO_I18N = {
 Object.keys(KIND_PHOTO_I18N).forEach(l => { if (I18N[l]) I18N[l].kind_photo = KIND_PHOTO_I18N[l]; });
 // Schalter im Setup: nach dem Etikett-Scan Preis und Bild suchen
 const AUTO_LOOKUP_I18N = {
-  de: ['Nach dem Etikett-Scan Preis und Bild suchen', 'Ein zusätzlicher KI-Aufruf je Scan'],
-  en: ['Look up price and picture after a label scan', 'One extra AI call per scan'],
-  es: ['Buscar precio e imagen tras escanear la etiqueta', 'Una llamada de IA más por escaneo'],
-  sv: ['Sök pris och bild efter etikettskanning', 'Ett extra AI-anrop per skanning'],
-  da: ['Søg pris og billede efter etiketscanning', 'Ét ekstra AI-kald pr. scanning'],
-  fi: ['Hae hinta ja kuva etiketin skannauksen jälkeen', 'Yksi ylimääräinen tekoälykutsu per skannaus'],
-  ru: ['Искать цену и фото после сканирования этикетки', 'Один дополнительный запрос к ИИ на скан'],
-  it: ['Cerca prezzo e immagine dopo la scansione', 'Una chiamata IA in più per scansione'],
-  fr: ['Chercher prix et image après le scan de l’étiquette', 'Un appel IA supplémentaire par scan'],
-  pl: ['Po skanie etykiety wyszukaj cenę i zdjęcie', 'Jedno dodatkowe wywołanie AI na skan'],
-  hu: ['Címkebeolvasás után ár és kép keresése', 'Beolvasásonként egy további MI-hívás'],
-  cs: ['Po skenu etikety vyhledat cenu a obrázek', 'Jedno další volání AI na sken'],
-  sk: ['Po skene etikety vyhľadať cenu a obrázok', 'Jedno ďalšie volanie AI na sken'],
-  ro: ['Caută prețul și imaginea după scanarea etichetei', 'Un apel AI în plus la fiecare scanare'],
-  hr: ['Nakon skeniranja etikete potraži cijenu i sliku', 'Jedan dodatni AI poziv po skeniranju'],
-  pt: ['Procurar preço e imagem após ler o rótulo', 'Mais uma chamada de IA por leitura'],
-  no: ['Søk opp pris og bilde etter etikettskanning', 'Ett ekstra KI-kall per skanning'],
-  nl: ['Na het etiket scannen prijs en afbeelding zoeken', 'Eén extra AI-aanroep per scan'],
-  el: ['Αναζήτηση τιμής και εικόνας μετά τη σάρωση', 'Μία επιπλέον κλήση AI ανά σάρωση'],
-  uk: ['Шукати ціну й фото після сканування етикетки', 'Один додатковий запит до ШІ на скан'],
-  ja: ['ラベルのスキャン後に価格と画像を検索', 'スキャンごとにAI呼び出しが1回増えます'],
-  ko: ['라벨 스캔 후 가격과 사진 검색', '스캔마다 AI 호출이 1회 추가됩니다'],
-  zh: ['扫描酒标后查询价格和图片', '每次扫描多一次 AI 调用'],
-  hi: ['लेबल स्कैन के बाद कीमत और तस्वीर खोजें', 'हर स्कैन पर एक अतिरिक्त AI कॉल']
+  de: ['Nach dem Etikett-Scan Preis, Bild und Perfect Serve ergänzen', 'Bis zu zwei zusätzliche KI-Aufrufe je Scan'],
+  en: ['Add price, picture and perfect serve after a label scan', 'Up to two extra AI calls per scan'],
+  es: ['Añadir precio, imagen y servicio perfecto tras escanear', 'Hasta dos llamadas de IA más por escaneo'],
+  sv: ['Fyll i pris, bild och Perfect Serve efter skanning', 'Upp till två extra AI-anrop per skanning'],
+  da: ['Tilføj pris, billede og Perfect Serve efter scanning', 'Op til to ekstra AI-kald pr. scanning'],
+  fi: ['Lisää hinta, kuva ja Perfect Serve skannauksen jälkeen', 'Enintään kaksi ylimääräistä tekoälykutsua per skannaus'],
+  ru: ['После сканирования добавить цену, фото и идеальную подачу', 'До двух дополнительных запросов к ИИ на скан'],
+  it: ['Aggiungi prezzo, immagine e perfect serve dopo la scansione', 'Fino a due chiamate IA in più per scansione'],
+  fr: ['Ajouter prix, image et service parfait après le scan', 'Jusqu’à deux appels IA supplémentaires par scan'],
+  pl: ['Po skanie uzupełnij cenę, zdjęcie i perfect serve', 'Do dwóch dodatkowych wywołań AI na skan'],
+  hu: ['Beolvasás után ár, kép és Perfect Serve kitöltése', 'Beolvasásonként legfeljebb két további MI-hívás'],
+  cs: ['Po skenu doplnit cenu, obrázek a Perfect Serve', 'Až dvě další volání AI na sken'],
+  sk: ['Po skene doplniť cenu, obrázok a Perfect Serve', 'Až dve ďalšie volania AI na sken'],
+  ro: ['Completează prețul, imaginea și Perfect Serve după scanare', 'Până la două apeluri AI în plus la fiecare scanare'],
+  hr: ['Nakon skeniranja dodaj cijenu, sliku i Perfect Serve', 'Do dva dodatna AI poziva po skeniranju'],
+  pt: ['Adicionar preço, imagem e Perfect Serve após a leitura', 'Até mais duas chamadas de IA por leitura'],
+  no: ['Fyll inn pris, bilde og Perfect Serve etter skanning', 'Opptil to ekstra KI-kall per skanning'],
+  nl: ['Na het scannen prijs, afbeelding en Perfect Serve aanvullen', 'Tot twee extra AI-aanroepen per scan'],
+  el: ['Προσθήκη τιμής, εικόνας και Perfect Serve μετά τη σάρωση', 'Έως δύο επιπλέον κλήσεις AI ανά σάρωση'],
+  uk: ['Після сканування додати ціну, фото й ідеальну подачу', 'До двох додаткових запитів до ШІ на скан'],
+  ja: ['ラベルのスキャン後に価格・画像・パーフェクトサーブを追加', 'スキャンごとにAI呼び出しが最大2回増えます'],
+  ko: ['라벨 스캔 후 가격·사진·퍼펙트 서브 추가', '스캔마다 AI 호출이 최대 2회 추가됩니다'],
+  zh: ['扫描酒标后补充价格、图片和完美饮法', '每次扫描最多多两次 AI 调用'],
+  hi: ['लेबल स्कैन के बाद कीमत, तस्वीर और परफ़ेक्ट सर्व जोड़ें', 'हर स्कैन पर अधिकतम दो अतिरिक्त AI कॉल']
 };
 Object.keys(AUTO_LOOKUP_I18N).forEach(l => { if (I18N[l]) { I18N[l].auto_lookup = AUTO_LOOKUP_I18N[l][0]; I18N[l].auto_lookup_desc = AUTO_LOOKUP_I18N[l][1]; } });
 document.getElementById('auto-lookup').checked = !settings.noAutoLookup;
@@ -26643,7 +26643,20 @@ async function handleScanBack(e) {
   }
 }
 
-async function handleScan(e) { const ok = await handleScan0(e); fillFocus(); if (ok) autoLookupAfterScan(); }
+async function handleScan(e) { const ok = await handleScan0(e); fillFocus(); if (ok) { const tok = formToken; autoLookupAfterScan().then(() => autoServeAfterScan(tok)); } }
+// Zuletzt die Perfect-Serve-Empfehlung (gleicher Schalter): nur in ein noch leeres Perfect Serve
+async function autoServeAfterScan(tok) {
+  const g = id => document.getElementById(id);
+  const empty = () => ['f-serve-garnish', 'f-serve-ratio', 'f-serve-glass', 'f-serve-ice', 'f-serve-food'].every(id => !g(id) || !g(id).value.trim());
+  if (settings.noAutoLookup || tok !== formToken || !g('f-name').value.trim() || !empty()) return;
+  if ((isNativeApp() && aiOutOfCredits) || !hasAiConsent()) return;
+  showToast(t('sx_busy'));
+  beginSingleProgress('🤖 ' + g('f-name').value.trim());
+  try {
+    const r = await aiServe(serveItemFromForm());
+    if (r && tok === formToken && empty()) serveApply(r, 'ai');
+  } catch (e) {} finally { endSingleProgress(); }
+}
 // Nach dem Etikett-Scan Preis, Bild und fehlende Angaben nachschlagen (abschaltbar, ein weiterer KI-Aufruf).
 // Ist die Rückseite noch angeboten, merkt sich die App die nachgeschlagenen Werte: ein Foto der Rückseite darf sie ersetzen.
 async function autoLookupAfterScan() {
