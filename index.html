@@ -1364,7 +1364,7 @@ input[type="file"] { display: none; }
         <a class="contact-line" href="mailto:t.knecht@web.de">✉️ t.knecht@web.de</a>
         <a class="contact-line" href="tel:+491722644305">📞 +49 172 2644305</a>
         <div class="contact-copyright">© 2026 Thomas Knecht. All rights reserved.</div>
-        <div class="contact-build" id="last-build">2026-12-25</div>
+        <div class="contact-build" id="last-build">2026-12-27</div>
       </div>
     </details>
   </div>
@@ -2222,7 +2222,7 @@ input[type="file"] { display: none; }
 // DATA
 // ═══════════════════════════════════════
 const APP_VERSION = '1.0';   // = MARKETING_VERSION im iOS-Projekt (ios/App/App.xcodeproj): bei jeder neuen App-Version beide ändern
-const BUILD_DATE = '2026-12-25';   // bei jedem Build auf das aktuelle Datum setzen (Anzeige: Kontakt → Last Build)
+const BUILD_DATE = '2026-12-27';   // bei jedem Build auf das aktuelle Datum setzen (Anzeige: Kontakt → Last Build)
 const SCAN_PROXY_URL = 'https://weinkeller-scan-proxy.scan-proxy.workers.dev';   // Sync, Barcode, Webseiten-Bild, KI, Kurse (ein gemeinsamer Worker mit den Weinkeller-Apps)
 // KI-Aufrufe, Wechselkurse und Konto der Store-Version laufen über den bestehenden Worker mit dem Anthropic-Key.
 const AI_PROXY_URL = 'https://weinkeller-scan-proxy.scan-proxy.workers.dev';
@@ -26662,6 +26662,9 @@ function setStar(n) {
 }
 
 function saveWine() {
+  // von Hand getippter Barcode: nur mit gültiger Länge und Prüfziffer speichern, sonst ginge er beim nächsten Laden verloren
+  const eanVal = document.getElementById('f-ean').value.replace(/[\s-]+/g, '');
+  if (eanVal && !validEan(eanVal)) { showToast(t('barcode_invalid')); document.getElementById('f-ean').focus(); return; }
   const goStore = storeFromScan && !editId;   // closeModal setzt den Ablauf zurück, daher hier merken
   let savedId = null;
   const name = document.getElementById('f-name').value.trim();
@@ -26710,7 +26713,7 @@ function saveWine() {
     imageUser: imgUser,
     rating: currentStar||null,
     note: document.getElementById('f-note').value.trim()||null,
-    ean: document.getElementById('f-ean').value.replace(/\s+/g, '') || null,
+    ean: eanVal || null,
     photo: document.getElementById('f-photo').value || null,
     photoCloud: !!document.getElementById('f-photo').value && (photoCloudOn() ? document.getElementById('f-photo-where').value === 'cloud' : !!(editId && (wines.find(x => x.id === editId) || {}).photoCloud)),
     minMax: readMinMaxFields(),
